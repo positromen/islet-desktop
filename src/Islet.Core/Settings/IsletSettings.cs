@@ -27,6 +27,8 @@ public sealed record IsletSettings
 
     public Controls.ControlsSettings Controls { get; set; } = new();
 
+    public SystemStatus.StatusSettings Status { get; set; } = new();
+
     /// <summary>Returns a copy with out-of-range values pulled back into range.</summary>
     public IsletSettings Normalized() => this with
     {
@@ -40,6 +42,7 @@ public sealed record IsletSettings
         Agents = (Agents ?? new AgentSettings()).Normalized(),
         Pet = (Pet ?? new Pet.PetSettings()).Normalized(),
         Controls = (Controls ?? new Controls.ControlsSettings()).Normalized(),
+        Status = (Status ?? new SystemStatus.StatusSettings()).Normalized(),
     };
 }
 

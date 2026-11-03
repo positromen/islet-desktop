@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M6 — System status (M4 and M5 built; owner's live checks open)
-Current task: M6 task 1, metrics sampler
+Current task: M6 task 2, processes and apps
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -61,7 +61,7 @@ M1 (docs/plans/M1.md), self-verified:
 - [x] 8. Accent, island settings page, developer activities, exit demo
 
 M6 (docs/plans/M6.md):
-- [ ] 1. Metrics sampler
+- [x] 1. Metrics sampler: CPU (GetSystemTimes), per-core and GPU (PDH wildcards; GPU = busiest engine summed over processes), RAM (GlobalMemoryStatusEx), network (GetIfTable2, physical interfaces), disk (PDH), fixed drives; shared sampler runs at the fastest demand and stops with none (SYS-18); checks: RAM 84.7% vs WMI 84.1%, C: 85% of 475.8 GB matches; CPU vs Task Manager is an owner check; Developer → Log a system sample
 - [ ] 2. Processes and apps
 - [ ] 3. Battery health and power
 - [ ] 4. Status mode in the island

@@ -3,6 +3,7 @@ using Islet.App.Pet;
 using Islet.App.Shell;
 using Islet.Core.Activities;
 using Islet.Core.Pet;
+using Microsoft.Extensions.Logging;
 
 namespace Islet.App.Developer;
 
@@ -13,11 +14,11 @@ public sealed record DeveloperAction(string Id, string? Group, string Label, Act
 /// SPEC §3.3 developer tools (DEBUG builds): the single list behind the tray's Developer menu and
 /// the <c>--dev &lt;id&gt;</c> switch, so scripts exercise exactly what the menu items run.
 /// </summary>
-public sealed class DeveloperActions(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island)
+public sealed class DeveloperActions(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, ILogger<DeveloperActions> logger)
 {
     public const string HudId = "hud";
 
-    public IReadOnlyList<DeveloperAction> All { get; } = Build(shell, pet, reactions, power, activities, island);
+    public IReadOnlyList<DeveloperAction> All { get; } = Build(shell, pet, reactions, power, activities, island, sampler, logger);
 
     public bool Run(string id)
     {
@@ -26,7 +27,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         return action is not null;
     }
 
-    private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island)
+    private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, ILogger<DeveloperActions> logger)
     {
         var all = new List<DeveloperAction> { new(HudId, null, "Show HUD", shell.ToggleHud) };
         foreach (var priority in new[] { ActivityPriority.Critical, ActivityPriority.High, ActivityPriority.Normal, ActivityPriority.Low, ActivityPriority.Ambient })
@@ -72,6 +73,25 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         {
             all.Add(new($"open-{mode}", "Open island on", mode, () => island.Open(mode)));
         }
+
+        // SYS-01..09: sample for 3 s and log the readings, to compare with Task Manager.
+        all.Add(new("status-sample", null, "Log a system sample", () =>
+        {
+            sampler.Demand("developer", TimeSpan.FromSeconds(1));
+            _ = Task.Delay(TimeSpan.FromSeconds(3.2)).ContinueWith(_ => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+            {
+                sampler.Demand("developer", null);
+                if (sampler.Latest is { } s)
+                {
+                    logger.LogInformation(
+                        "Sample: CPU {Cpu:0.0}%, GPU {Gpu}, RAM {Ram:0.0}% ({Used}/{Total}), up {Up}, down {Down}, disk {Disk}, cores [{Cores}], drives [{Drives}]",
+                        s.CpuPercent, s.GpuPercent is { } g ? $"{g:0.0}%" : "n/a", s.MemoryPercent, Islet.Core.SystemStatus.Metrics.Size(s.MemoryUsedBytes), Islet.Core.SystemStatus.Metrics.Size(s.MemoryTotalBytes),
+                        Islet.Core.SystemStatus.Metrics.Rate(s.UploadBytesPerSecond), Islet.Core.SystemStatus.Metrics.Rate(s.DownloadBytesPerSecond), s.DiskBusyPercent is { } d ? $"{d:0.0}%" : "n/a",
+                        string.Join(" ", s.CorePercents.Select(c => c.ToString("0", System.Globalization.CultureInfo.InvariantCulture))),
+                        string.Join(", ", s.Drives.Select(x => $"{x.Name} {x.UsedPercent:0}% of {Islet.Core.SystemStatus.Metrics.Size(x.TotalBytes)}")));
+                }
+            }), TaskScheduler.Default);
+        }));
 
         all.Add(new("pet-hot", null, "Pet: hot CPU", reactions.FakeHot));
         all.Add(new("crash", null, "Crash now", shell.CrashNow));

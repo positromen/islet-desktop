@@ -100,6 +100,7 @@ internal static class AppHost
             sp.GetRequiredService<Islet.App.Controls.PowerControls>(),
             sp.GetRequiredService<Islet.App.Controls.ConnectivityControls>(),
             sp.GetRequiredService<Islet.App.Controls.DeviceControls>()));
+        builder.Services.AddSingleton<Islet.App.SystemStatus.SystemSampler>();
         builder.Services.AddSingleton<Islet.App.Developer.DeveloperActions>();
         builder.Services.AddSingleton<Islet.Core.Music.IMediaSource, Islet.Platform.Media.GsmtcMediaSource>();
         builder.Services.AddSingleton<Islet.App.Music.MusicService>();

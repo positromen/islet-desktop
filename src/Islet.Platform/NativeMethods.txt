@@ -83,3 +83,13 @@ WM_KEYDOWN
 WM_KEYUP
 WM_SYSKEYDOWN
 WM_SYSKEYUP
+PdhOpenQuery
+PdhAddEnglishCounter
+PdhCollectQueryData
+PdhGetFormattedCounterArray
+PdhCloseQuery
+PDH_FMT_COUNTERVALUE_ITEM_W
+GlobalMemoryStatusEx
+GetIfTable2
+FreeMibTable
+MIB_IF_TABLE2
