@@ -1,0 +1,124 @@
+<Page x:Class="Islet.App.Settings.Pages.DiagnosticsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:local="clr-namespace:Islet.App.Settings.Pages"
+      Title="Diagnostics"
+      Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+  <Page.Resources>
+    <BooleanToVisibilityConverter x:Key="Visible" />
+    <Style x:Key="Secondary" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    </Style>
+  </Page.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="32,20,32,32">
+      <Grid Margin="0,0,0,16">
+        <ui:TextBlock Text="Diagnostics" FontTypography="Title" VerticalAlignment="Center" />
+        <ui:Button HorizontalAlignment="Right"
+                   Appearance="Primary"
+                   Icon="{ui:SymbolIcon Copy24}"
+                   Content="{Binding CopyButtonText}"
+                   Command="{Binding CopyReportCommand}"
+                   ToolTip="Copies versions, capabilities, recent errors and the last 200 log lines, with your user name, PC name and emails removed." />
+      </Grid>
+
+      <!-- About this build -->
+      <ui:TextBlock Text="About this build" FontTypography="BodyStrong" Margin="0,0,0,8" />
+      <ui:Card Padding="16,12">
+        <ItemsControl ItemsSource="{Binding About}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type local:InfoRow}">
+              <Grid Margin="0,3">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="160" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Label}" Style="{StaticResource Secondary}" />
+                <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ui:Card>
+
+      <!-- Capabilities (PLT-08) -->
+      <ui:TextBlock Text="Capabilities" FontTypography="BodyStrong" Margin="0,20,0,8" />
+      <ItemsControl ItemsSource="{Binding Capabilities}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type local:CapabilityRow}">
+            <ui:Card Padding="16,10" Margin="0,0,0,4">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Ellipse Width="10" Height="10" Fill="{Binding StateBrush}" Margin="0,5,12,0" VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1">
+                  <TextBlock>
+                    <Run Text="{Binding Name, Mode=OneWay}" />
+                    <Run Text="·" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <Run Text="{Binding StateText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                  </TextBlock>
+                  <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" Style="{StaticResource Secondary}" FontSize="12" />
+                </StackPanel>
+                <ui:Button Grid.Column="2"
+                           Margin="12,0,0,0"
+                           VerticalAlignment="Center"
+                           Content="{Binding FixLabel}"
+                           Visibility="{Binding HasFix, Converter={StaticResource Visible}}"
+                           Command="{Binding DataContext.OpenFixCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                           CommandParameter="{Binding FixTarget}" />
+              </Grid>
+            </ui:Card>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- Recent errors -->
+      <ui:TextBlock Text="Recent errors" FontTypography="BodyStrong" Margin="0,20,0,8" />
+      <ui:Card Padding="16,12">
+        <StackPanel>
+          <TextBlock Text="No warnings or errors since Islet started."
+                     Style="{StaticResource Secondary}"
+                     Visibility="{Binding HasNoProblems, Converter={StaticResource Visible}}" />
+          <ItemsControl ItemsSource="{Binding Problems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type local:InfoRow}">
+                <Grid Margin="0,3">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="160" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="{Binding Label}" Style="{StaticResource Secondary}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ui:Card>
+
+      <!-- Performance -->
+      <ui:TextBlock Text="Performance" FontTypography="BodyStrong" Margin="0,20,0,8" />
+      <ui:Card Padding="16,12">
+        <ItemsControl ItemsSource="{Binding Performance}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type local:InfoRow}">
+              <Grid Margin="0,3">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="160" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Label}" Style="{StaticResource Secondary}" />
+                <TextBlock Grid.Column="1" Text="{Binding Value}" Typography.NumeralAlignment="Tabular" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ui:Card>
+    </StackPanel>
+  </ScrollViewer>
+</Page>

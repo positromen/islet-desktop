@@ -13,7 +13,10 @@ public interface ICapabilityRegistry
 
     void Set(Capability capability);
 
-    /// <summary>Runs every probe; a probe that throws is recorded as unavailable with the reason.</summary>
+    /// <summary>
+    /// Runs every probe on the thread pool; a probe that throws is recorded as unavailable with the reason.
+    /// <see cref="Changed"/> may fire on any thread.
+    /// </summary>
     Task ProbeAllAsync(IEnumerable<ICapabilityProbe> probes, CancellationToken cancellationToken);
 
     event EventHandler<CapabilityChangedEventArgs>? Changed;
@@ -57,7 +60,8 @@ public sealed class CapabilityRegistry(ILogger<CapabilityRegistry> logger) : ICa
             Set(new Capability(probe.Id, probe.Name, CapabilityState.Unknown, "Checking"));
         }
 
-        await Task.WhenAll(list.Select(p => ProbeOneAsync(p, cancellationToken)));
+        // Thread pool: a slow probe never blocks the caller (the UI thread at startup).
+        await Task.WhenAll(list.Select(p => Task.Run(() => ProbeOneAsync(p, cancellationToken), cancellationToken)));
     }
 
     private async Task ProbeOneAsync(ICapabilityProbe probe, CancellationToken cancellationToken)

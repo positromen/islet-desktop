@@ -397,7 +397,8 @@
       "islet.platform": {
         "type": "Project",
         "dependencies": {
-          "Islet.Core": "[0.1.0, )"
+          "Islet.Core": "[0.1.0, )",
+          "System.Management": "[10.0.14, )"
         }
       },
       "Microsoft.Data.Sqlite": {
@@ -419,6 +420,12 @@
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.14"
         }
+      },
+      "System.Management": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.14, )",
+        "resolved": "10.0.14",
+        "contentHash": "ywAltakc72Oe7liNatclpyq8oiLYx0VMSjQvphlsbPbiQ9glrV3JKvn5M2xFbsOzzh8sV3QAiUdmu2AV/ffN7Q=="
       }
     }
   }

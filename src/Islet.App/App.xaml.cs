@@ -6,9 +6,11 @@ using System.Windows.Media;
 using Islet.App.Developer;
 using Islet.App.Diagnostics;
 using Islet.App.Hosting;
+using Islet.App.Settings;
 using Islet.App.Shell;
 using Islet.App.Tray;
 using Islet.Core;
+using Islet.Core.Capabilities;
 using Islet.Core.Diagnostics;
 using Islet.Core.Settings;
 using Islet.Core.Startup;
@@ -29,6 +31,7 @@ public partial class App : Application, IShell
     private IHost? _host;
     private SingleInstance? _instance;
     private HudWindow? _hud;
+    private SettingsWindow? _settingsWindow;
     private bool _quitting;
 
     private IServiceProvider Services => _host?.Services ?? throw new InvalidOperationException("Islet hasn't started yet.");
@@ -113,6 +116,7 @@ public partial class App : Application, IShell
             Services.GetRequiredService<TrayIconHost>().Create();
             _instance.Listen(command => Dispatcher.BeginInvoke(() => OnInstanceCommand(command)));
             _ = MarkHealthyLaterAsync(crashPolicy, _lifetime.Token);
+            _ = ProbeCapabilitiesAsync(_lifetime.Token);
 
             Log.Information("Started in {Elapsed} ms", clock.ElapsedMilliseconds);
             if (options.OpenSettings || settings.LoadWarning is not null)
@@ -133,7 +137,21 @@ public partial class App : Application, IShell
             return;
         }
 
-        Log.Information("Settings requested");
+        if (_settingsWindow is null)
+        {
+            _settingsWindow = ActivatorUtilities.CreateInstance<SettingsWindow>(Services, Services);
+            _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+            _settingsWindow.Show();
+            Log.Information("Settings window opened");
+            return;
+        }
+
+        if (_settingsWindow.WindowState == WindowState.Minimized)
+        {
+            _settingsWindow.WindowState = WindowState.Normal;
+        }
+
+        _settingsWindow.Activate();
     }
 
     public void ToggleHud()
@@ -162,6 +180,7 @@ public partial class App : Application, IShell
         Log.Information("Quitting");
         await _lifetime.CancelAsync();
         _hud?.Close();
+        _settingsWindow?.Close();
         if (_host is not null)
         {
             await _host.StopAsync(TimeSpan.FromSeconds(5));
@@ -189,6 +208,20 @@ public partial class App : Application, IShell
                 break;
             default:
                 break;
+        }
+    }
+
+    private async Task ProbeCapabilitiesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var registry = Services.GetRequiredService<ICapabilityRegistry>();
+            await registry.ProbeAllAsync(Services.GetServices<ICapabilityProbe>(), cancellationToken);
+            Log.Information("Capabilities checked: {Available} of {Total} available", registry.All.Count(c => c.IsAvailable), registry.All.Count);
+        }
+        catch (OperationCanceledException)
+        {
+            // Quitting.
         }
     }
 

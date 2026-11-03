@@ -9,6 +9,7 @@ using Islet.Core.Settings;
 using Islet.Core.Signals;
 using Islet.Core.Startup;
 using Islet.Core.Storage;
+using Islet.Platform.Capabilities;
 using Islet.Platform.Startup;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -70,6 +71,10 @@ internal static class AppHost
         builder.Services.AddSingleton<IStartupRegistration, RunKeyStartupRegistration>();
         builder.Services.AddSingleton<StartWithWindows>();
         builder.Services.AddSingleton<TrayIconHost>();
+        foreach (var probe in Probes.All)
+        {
+            builder.Services.AddSingleton(probe);
+        }
 
         return builder.Build();
     }
