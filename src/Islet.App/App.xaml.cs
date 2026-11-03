@@ -142,6 +142,7 @@ public partial class App : Application, IShell
             Services.GetRequiredService<Islet.App.Controls.AudioControls>().Start();
             Services.GetRequiredService<Islet.App.Controls.BrightnessControls>().Start();
             Services.GetRequiredService<Islet.App.Controls.PowerControls>().Start();
+            Services.GetRequiredService<Islet.App.Controls.ConnectivityControls>().Start();
             Services.GetRequiredService<Islet.App.Music.VisualizerController>().Start();
             Services.GetRequiredService<Islet.App.Music.NowPlayingAnnouncer>().Start();
             Services.GetRequiredService<Islet.App.Agents.DecisionBroker>().Start();

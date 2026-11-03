@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M5 — Command center (M4 built; owner's live checks still open)
-Current task: M5 task 5, network, radios, Do Not Disturb
+Current task: M5 task 6, devices and USB alerts
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -65,7 +65,7 @@ M5 (docs/plans/M5.md):
 - [x] 2. Per-app mixer: sessions on the default speakers grouped by app (browser helpers together; names from the session or the exe description; playing first, system sounds last); per-app volume and mute; real-device test plays silence from the test process, changes only its own session and leaves the master untouched; MixerView rows (icon, name, slider, mute) refresh once a second only while shown; it appears in the Controls mode (task 7)
 - [x] 3. Brightness: built-in panel via WMI (detected at 50% here), external monitors via DDC/CI with an unsupported monitor listed with its reason, all off the UI thread; Islet's brightness OSD from WmiMonitorBrightnessEvent; Windows' own OSD can't be suppressed (FEASIBILITY.md). Owner check: the external monitor
 - [x] 4. Battery and power: PowerManager readings (hidden without a battery); island alerts for plugged in (green), unplugged, fully charged and low at 20/10/5% (configurable; each once per discharge, one alert for a big drop, the lowest red at High priority); battery saver state with an ms-settings fallback (no public toggle, FEASIBILITY.md); glyphs checked against Segoe Fluent Icons; tray Developer → Fake battery drives both the island and the pet
-- [ ] 5. Network, radios, Do Not Disturb
+- [x] 5. Network, radios, Do Not Disturb: offline/limited/online live with SSID, bars and band (here: Wi-Fi · GharConnect · 5 GHz); island activities when going offline and coming back; Wi-Fi and Bluetooth switchable through Windows.Devices.Radios (access Allowed, both on; switching is an owner check), else ms-settings with the reason; DND = Islet's own, Windows' has no public toggle (FEASIBILITY.md)
 - [ ] 6. Devices and USB alerts
 - [ ] 7. Controls mode in the island
 - [ ] 8. Volume keys OSD, exit demo, measurements

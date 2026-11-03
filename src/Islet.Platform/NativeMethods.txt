@@ -71,3 +71,10 @@ GetMonitorBrightness
 SetMonitorBrightness
 DestroyPhysicalMonitors
 PHYSICAL_MONITOR
+WlanOpenHandle
+WlanCloseHandle
+WlanEnumInterfaces
+WlanQueryInterface
+WlanFreeMemory
+WLAN_INTF_OPCODE
+WLAN_INTERFACE_INFO_LIST

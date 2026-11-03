@@ -50,3 +50,8 @@ Template:
 ## CTL-10 battery saver (M5 task 4, 2026-11-04)
 - State: `PowerManager.EnergySaverStatus` reads correctly as a standard user (also used by MUS-19).
 - Toggle: Windows has no public API to switch battery saver (or Energy Saver on 24H2+) from an app; the setting lives in the shell. Islet shows the state and its button opens `ms-settings:batterysaver`. Documented fallback, as SPEC CTL-10 allows.
+
+## CTL-01 / CTL-02 / CTL-03 / CTL-11 radios, DND, network (M5 task 5, 2026-11-04)
+- Network: `NetworkInformation.GetInternetConnectionProfile()` with `NetworkStatusChanged` gives offline, limited and online live; SSID and signal bars from the profile; the band from Native WiFi's channel number (`WlanQueryInterface`, channel 1–14 = 2.4 GHz). On the dev laptop: "Wi-Fi · GharConnect · 5 GHz".
+- Radios: `Windows.Devices.Radios` works for this unpackaged app. `RequestAccessAsync` returns Allowed, and Wi-Fi and Bluetooth both read as on and switchable. Switching wasn't exercised automatically, to avoid cutting the connection mid-session; owner check. When access is denied or the adapter is disabled, the button opens `ms-settings:network-wifi` or `ms-settings:bluetooth` with the reason.
+- Do Not Disturb: Windows 11's notification DND has no public API to set it, and reading it needs undocumented WNF state, so Islet doesn't pretend. The Controls toggle is Islet's own DND (ACT-14), which always works, and the button links to `ms-settings:notifications`. Documented fallback, as SPEC CTL-03 allows.
