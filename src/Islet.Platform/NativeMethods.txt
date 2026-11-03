@@ -37,3 +37,6 @@ WM_MBUTTONDOWN
 GetForegroundWindow
 SetForegroundWindow
 GetWindowRect
+SHAppBarMessage
+APPBARDATA
+GetCursorPos

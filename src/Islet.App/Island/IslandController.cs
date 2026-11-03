@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
 using Islet.App.Hosting;
 using Islet.App.Island.Modes;
@@ -8,58 +7,81 @@ using Islet.App.Motion;
 using Islet.App.Shell;
 using Islet.App.Themes;
 using Islet.Core.Island;
-using Islet.Core.Motion;
 using Islet.Core.Settings;
 using Islet.Platform.Displays;
 using Islet.Platform.Input;
-using Islet.Platform.Windows;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 
 namespace Islet.App.Island;
 
-/// <summary>
-/// Owns the island windows, drives the state machine from pointer, click and keyboard input,
-/// and applies island settings live. UI thread only (state-machine events are marshalled here).
-/// </summary>
-public sealed class IslandController : IDisposable
+/// <summary>What an <see cref="IslandInstance"/> needs from its owner.</summary>
+internal interface IslandHost
 {
-    private static readonly TimeSpan HideFade = TimeSpan.FromMilliseconds(400);
+    IslandSettings Settings { get; }
 
+    IslandModuleSet Modules { get; }
+
+    IslandPalette Palette { get; }
+
+    RenderLoop RenderLoop { get; }
+
+    bool ReducedMotion { get; }
+
+    void OnStateChanged(IslandInstance instance, IslandState state, bool pinned);
+
+    void SavePosition(string display, IslandPosition position);
+
+    void ShowMenu(IslandInstance instance, bool pinned, Action togglePin);
+}
+
+/// <summary>
+/// Plans which displays show an island (ISL-06), keeps one <see cref="IslandInstance"/> per display,
+/// re-plans on hot-plug and DPI changes, and applies island settings live. UI thread only.
+/// </summary>
+public sealed class IslandController : IslandHost, IDisposable
+{
     private readonly ISettingsService _settings;
-    private readonly RenderLoop _renderLoop;
     private readonly AppInfo _info;
     private readonly MouseClickWatcher _clicks;
-    private readonly ILogger<IslandController> _logger;
     private readonly IShell _shell;
-    private readonly IslandStateMachine _machine = new(TimeProvider.System);
+    private readonly ILogger<IslandController> _logger;
+    private readonly Dictionary<string, IslandInstance> _instances = [];
     private IslandModuleSet? _modules;
     private string _modulesKey = "";
-    private ExpandedView? _view;
-    private IslandWindow? _window;
-    private IslandPalette? _palette;
-    private int _hideVersion;
-    private nint _focusToRestore;
+    private IslandEdge _edge;
+    private bool _clickHookOn;
 
     public IslandController(ISettingsService settings, RenderLoop renderLoop, AppInfo info, MouseClickWatcher clicks, IShell shell, ILogger<IslandController> logger)
     {
-        _shell = shell;
         _settings = settings;
-        _renderLoop = renderLoop;
+        RenderLoop = renderLoop;
         _info = info;
         _clicks = clicks;
+        _shell = shell;
         _logger = logger;
-        _machine.Changed += (_, _) => Application.Current.Dispatcher.BeginInvoke(OnStateChanged);
     }
 
     public IslandSettings Settings => _settings.Current.Island;
 
-    public IslandState State => _machine.State;
+    public RenderLoop RenderLoop { get; }
+
+    public IslandPalette Palette { get; private set; } = IslandPalette.Resolve(new IslandSettings { Theme = Islet.Core.Island.ThemeMode.Dark }, IslandPalette.Lagoon);
+
+    public bool ReducedMotion => _info.SafeMode || !SystemParameters.ClientAreaAnimation;
+
+    IslandModuleSet IslandHost.Modules => _modules ?? throw new InvalidOperationException("Island not started.");
+
+    /// <summary>The display of the active window; set by the foreground watcher (ISL-06 follow mode).</summary>
+    public string? ActiveDisplay { get; set; }
+
+    public int IslandCount => _instances.Count;
 
     public void Start()
     {
         _settings.Changed += OnSettingsChanged;
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         Apply();
     }
 
@@ -67,160 +89,99 @@ public sealed class IslandController : IDisposable
     public void ToggleVisible() =>
         _settings.Update(s => s with { Island = s.Island with { Visible = !s.Island.Visible } });
 
-    /// <summary>Ctrl+Alt+I: open the island (taking keyboard focus if allowed) or close it.</summary>
+    /// <summary>Ctrl+Alt+I: open or close the island on the display under the pointer (or the main one).</summary>
     public void ToggleFromShortcut()
     {
         if (!Settings.Visible)
         {
             _settings.Update(s => s with { Island = s.Island with { Visible = true } });
+            Apply();
         }
 
-        var opening = _machine.State != IslandState.Expanded;
-        if (opening && Settings.TakeFocusWithShortcut && _window is not null)
-        {
-            _focusToRestore = Focus.Foreground();
-            if (Focus.Give(_window.Handle))
-            {
-                _window.Focus();
-            }
-        }
-
-        _machine.Toggle();
+        var pointerDisplay = Displays.UnderCursor()?.DeviceName;
+        var target = (pointerDisplay is not null ? _instances.GetValueOrDefault(pointerDisplay) : null)
+            ?? _instances.Values.FirstOrDefault();
+        target?.ToggleFromShortcut(Settings.TakeFocusWithShortcut);
     }
 
     public void Dispose()
     {
         _settings.Changed -= OnSettingsChanged;
         SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
-        _machine.Dispose();
+        SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        RemoveAll();
         _modules?.Dispose();
-        _window?.Close();
-        _window = null;
     }
 
-    private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
-    {
-        // Switching modes only saves LastMode; that alone needs no re-apply.
-        if (e.Previous.Island with { LastMode = string.Empty } != e.Current.Island with { LastMode = string.Empty })
-        {
-            Application.Current.Dispatcher.BeginInvoke(Apply);
-        }
-    }
-
-    // Windows theme, accent or "animation effects" changed.
-    private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
-    {
-        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle or UserPreferenceCategory.Color)
-        {
-            Application.Current.Dispatcher.BeginInvoke(Apply);
-        }
-    }
-
-    private void Apply()
+    /// <summary>Re-plans displays (hot-plug, follow-active-window) and applies settings. Safe to call often.</summary>
+    public void Apply()
     {
         var island = Settings;
-        _machine.HoverDelay = TimeSpan.FromMilliseconds(island.HoverDelayMs);
-        _machine.AutoCollapse = TimeSpan.FromSeconds(island.AutoCollapseSeconds);
-        if (!island.Visible)
-        {
-            _machine.Escape();
-            _ = HideAnimatedAsync();
-            return;
-        }
-
-        var window = EnsureWindow(island.Edge);
-        window.ReducedMotion = _info.SafeMode || !SystemParameters.ClientAreaAnimation;
-        _palette = IslandPalette.Resolve(island, AccentFor(island));
-        window.SetPalette(_palette, island.Opacity / 100.0);
+        Palette = IslandPalette.Resolve(island, AccentFor(island));
         EnsureModules(island);
-        _view ??= new ExpandedView(_modules!, _palette, _renderLoop);
-        _view.SetPalette(_palette);
-        _view.ReducedMotion = window.ReducedMotion;
-        window.SetExpandedContent(_view);
-        UpdatePeekText();
-        if (!window.IsVisible)
+
+        // Changing the edge rebuilds the windows (their size and shape orientation differ).
+        if (island.Edge != _edge)
         {
-            _hideVersion++;
-            window.SetTarget(Target(IslandState.Hidden), IslandState.Collapsed, SpringParameters.Smooth);
-            window.Show();
-            Place(window);
+            RemoveAll();
+            _edge = island.Edge;
         }
 
-        window.SetTarget(Target(_machine.State), _machine.State, SpringParameters.Smooth);
-    }
-
-    private ShapeTarget Target(IslandState state) =>
-        IslandLayout.For(Settings.Style, state, Settings.Edge, IslandLayout.DefaultExpandedWidth, _modules?.Current?.ExpandedHeight ?? 180);
-
-    /// <summary>CUS-09: modules are (re)built only when the disabled list changes; disabled ones aren't created.</summary>
-    private void EnsureModules(IslandSettings island)
-    {
-        var key = string.Join(',', island.DisabledModules.Order(StringComparer.Ordinal));
-        if (_modules is not null && key == _modulesKey)
+        var displays = Displays.All();
+        var wanted = IslandPlacementPlanner.DisplaysFor(island, displays, ActiveDisplay);
+        foreach (var gone in _instances.Keys.Except(wanted.Select(d => d.DeviceName)).ToList())
         {
-            return;
+            _instances[gone].Dispose();
+            _instances.Remove(gone);
+            _logger.LogInformation("Island removed from {Display}", gone);
         }
 
-        _modules?.Dispose();
-        _modules = new IslandModuleSet(PlaceholderModule.Registrations, island.DisabledModules, island.LastMode);
-        _modules.Switched += (_, direction) => OnModeSwitched(direction);
-        _modulesKey = key;
-        _view = null;
-        _logger.LogInformation("Island modules: {Modules}", string.Join(", ", _modules.Modules.Select(m => m.Id)));
-    }
-
-    private void OnModeSwitched(int direction)
-    {
-        var id = _modules?.Current?.Id;
-        if (id is null || _window is null)
+        foreach (var display in wanted)
         {
-            return;
-        }
+            if (!_instances.TryGetValue(display.DeviceName, out var instance))
+            {
+                instance = new IslandInstance(this, display, island.Edge);
+                _instances[display.DeviceName] = instance;
+                _logger.LogInformation("Island on {Display} ({Edge}, scale {Scale})", display.DeviceName, island.Edge, display.Scale);
+            }
 
-        _settings.Update(s => s with { Island = s.Island with { LastMode = id } });
-        _view?.ShowCurrent(direction);
-        UpdatePeekText();
-        if (_machine.State == IslandState.Expanded)
-        {
-            _window.SetTarget(Target(IslandState.Expanded), IslandState.Expanded, SpringParameters.Smooth);
-        }
-
-        _logger.LogDebug("Island mode {Mode}", id);
-    }
-
-    private void UpdatePeekText()
-    {
-        if (_window is not null && _modules?.Current is { } module)
-        {
-            _window.SetPeekText($"{module.Title} · {module.PeekSummary}");
+            instance.Apply(display, island, Palette);
         }
     }
 
-    private void SwitchMode(int direction)
+    void IslandHost.OnStateChanged(IslandInstance instance, IslandState state, bool pinned)
     {
-        if (_machine.State != IslandState.Expanded || _modules is null)
+        _logger.LogDebug("Island {State}{Pinned} on {Display}", state, pinned ? " (pinned)" : string.Empty, instance.DisplayName);
+        var anyExpanded = _instances.Values.Any(i => i.State == IslandState.Expanded);
+        if (anyExpanded && !_clickHookOn)
         {
-            return;
+            _clickHookOn = true;
+            _ = _clicks.StartAsync((x, y) => Application.Current.Dispatcher.BeginInvoke(() =>
+            {
+                foreach (var i in _instances.Values)
+                {
+                    i.OnGlobalClick(x, y);
+                }
+            }));
         }
-
-        if (direction > 0)
+        else if (!anyExpanded && _clickHookOn)
         {
-            _modules.Next();
-        }
-        else
-        {
-            _modules.Previous();
+            _clickHookOn = false;
+            _ = _clicks.StopAsync();
         }
     }
 
-    /// <summary>Right click: style, dock, pin, settings (DESIGN.md §6).</summary>
-    private void ShowMenu()
-    {
-        if (_window is null)
+    void IslandHost.SavePosition(string display, IslandPosition position) =>
+        _settings.Update(s => s with
         {
-            return;
-        }
+            Island = s.Island with
+            {
+                Positions = new Dictionary<string, IslandPosition>(s.Island.Positions) { [display] = position },
+            },
+        });
 
+    void IslandHost.ShowMenu(IslandInstance instance, bool pinned, Action togglePin)
+    {
         var island = Settings;
         var style = new MenuItem { Header = "Style" };
         foreach (var (value, label) in new[] { (IslandStyle.Notch, "Notch"), (IslandStyle.Capsule, "Capsule"), (IslandStyle.Minimal, "Minimal") })
@@ -234,14 +195,14 @@ public sealed class IslandController : IDisposable
             dock.Items.Add(Choice(label, island.Edge == value, () => _settings.Update(s => s with { Island = s.Island with { Edge = value } })));
         }
 
-        var pin = new MenuItem { Header = _machine.Pinned ? "Unpin" : "Pin open" };
-        pin.Click += (_, _) => _machine.DoubleClick();
+        var pin = new MenuItem { Header = pinned ? "Unpin" : "Pin open" };
+        pin.Click += (_, _) => togglePin();
         var settingsItem = new MenuItem { Header = "Open settings" };
         settingsItem.Click += (_, _) => _shell.ShowSettings();
         var hide = new MenuItem { Header = "Hide island" };
         hide.Click += (_, _) => ToggleVisible();
 
-        var menu = new ContextMenu { PlacementTarget = _window, Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
+        var menu = new ContextMenu { PlacementTarget = instance.Window, Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
         menu.Items.Add(style);
         menu.Items.Add(dock);
         menu.Items.Add(pin);
@@ -251,165 +212,79 @@ public sealed class IslandController : IDisposable
         menu.IsOpen = true;
     }
 
+    private void RemoveAll()
+    {
+        foreach (var instance in _instances.Values)
+        {
+            instance.Dispose();
+        }
+
+        _instances.Clear();
+    }
+
+    private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
+    {
+        // Mode switches and drags only save LastMode/Positions; those alone need no re-apply.
+        var before = e.Previous.Island with { LastMode = string.Empty, Positions = e.Current.Island.Positions };
+        if (before != e.Current.Island with { LastMode = string.Empty })
+        {
+            Application.Current.Dispatcher.BeginInvoke(Apply);
+        }
+    }
+
+    private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle or UserPreferenceCategory.Color)
+        {
+            Application.Current.Dispatcher.BeginInvoke(Apply);
+        }
+    }
+
+    // A display was added, removed or re-arranged, or scaling changed (ISL-06: re-place within 2 s).
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e)
+    {
+        _logger.LogInformation("Displays changed; re-placing islands");
+        Application.Current.Dispatcher.BeginInvoke(Apply);
+    }
+
+    /// <summary>CUS-09: modules are (re)built only when the disabled list changes; disabled ones aren't created.</summary>
+    private void EnsureModules(IslandSettings island)
+    {
+        var key = string.Join(',', island.DisabledModules.Order(StringComparer.Ordinal));
+        if (_modules is not null && key == _modulesKey)
+        {
+            return;
+        }
+
+        RemoveAll();
+        _modules?.Dispose();
+        _modules = new IslandModuleSet(PlaceholderModule.Registrations, island.DisabledModules, island.LastMode);
+        _modules.Switched += (_, direction) => OnModeSwitched(direction);
+        _modulesKey = key;
+        _logger.LogInformation("Island modules: {Modules}", string.Join(", ", _modules.Modules.Select(m => m.Id)));
+    }
+
+    private void OnModeSwitched(int direction)
+    {
+        if (_modules?.Current?.Id is not { } id)
+        {
+            return;
+        }
+
+        _settings.Update(s => s with { Island = s.Island with { LastMode = id } });
+        foreach (var instance in _instances.Values)
+        {
+            instance.OnModeSwitched(direction);
+        }
+
+        _logger.LogDebug("Island mode {Mode}", id);
+    }
+
     private static MenuItem Choice(string label, bool selected, Action choose)
     {
         var item = new MenuItem { Header = label, IsCheckable = true, IsChecked = selected };
         item.Click += (_, _) => choose();
         return item;
-    }
-
-
-    private void OnStateChanged()
-    {
-        if (_window is null || !Settings.Visible)
-        {
-            return;
-        }
-
-        var state = _machine.State;
-        var motion = state == IslandState.Peek ? SpringParameters.Snappy : SpringParameters.Smooth;
-        _window.SetTarget(Target(state), state, motion);
-        _logger.LogDebug("Island {State}{Pinned}", state, _machine.Pinned ? " (pinned)" : string.Empty);
-
-        if (state == IslandState.Expanded)
-        {
-            _ = _clicks.StartAsync((x, y) => Application.Current.Dispatcher.BeginInvoke(() => OnGlobalClick(x, y)));
-        }
-        else
-        {
-            _ = _clicks.StopAsync();
-        }
-
-        if (state == IslandState.Collapsed && _focusToRestore != 0)
-        {
-            Focus.Give(_focusToRestore);
-            _focusToRestore = 0;
-        }
-    }
-
-    private void OnGlobalClick(int x, int y)
-    {
-        if (_window is null || _machine.State != IslandState.Expanded)
-        {
-            return;
-        }
-
-        var point = _window.PointFromScreen(new Point(x, y));
-        if (!_window.ShapeBounds.Contains(point))
-        {
-            _machine.ClickAway();
-        }
-    }
-
-    private IslandWindow EnsureWindow(IslandEdge edge)
-    {
-        if (_window is not null && _window.Edge == edge)
-        {
-            return _window;
-        }
-
-        if (_window is not null)
-        {
-            // The expanded view moves to the new window; detach it first.
-            _window.SetExpandedContent(new object());
-            _window.Close();
-        }
-
-        var window = new IslandWindow(_renderLoop);
-        window.SetEdge(edge);
-        window.PointerEntered += (_, _) => _machine.PointerEntered();
-        window.PointerExited += (_, _) => _machine.PointerExited();
-        window.Clicked += (_, count) =>
-        {
-            if (count >= 2)
-            {
-                _machine.DoubleClick();
-            }
-            else if (_machine.State != IslandState.Expanded)
-            {
-                _machine.Click();
-            }
-        };
-        window.KeyPressed += (_, e) =>
-        {
-            switch (e.Key)
-            {
-                case Key.Escape:
-                    _machine.Escape();
-                    e.Handled = true;
-                    break;
-                case Key.Left or Key.Up:
-                    SwitchMode(-1);
-                    e.Handled = true;
-                    break;
-                case Key.Right or Key.Down:
-                    SwitchMode(+1);
-                    e.Handled = true;
-                    break;
-                default:
-                    break;
-            }
-        };
-        window.Wheel += (_, e) =>
-        {
-            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
-            {
-                SwitchMode(e.Delta < 0 ? +1 : -1);
-                e.Handled = true;
-            }
-        };
-        window.RightClicked += (_, _) => ShowMenu();
-        window.KeyboardFocusChanged += (_, focused) => _machine.KeyboardFocused = focused;
-
-        var displays = Displays.All();
-        var display = displays.FirstOrDefault(d => d.IsPrimary) ?? displays[0];
-        window.DisplayName = display.DeviceName;
-
-        // Rough DIP position so the window is created on the right display; Place() sets exact pixels.
-        window.Left = display.Bounds.Left / display.Scale;
-        window.Top = display.Bounds.Top / display.Scale;
-        _logger.LogInformation("Island window created on {Display} ({Edge}, scale {Scale})", display.DeviceName, edge, display.Scale);
-        _window = window;
-        return window;
-    }
-
-    private static void Place(IslandWindow window)
-    {
-        var display = Displays.All().FirstOrDefault(d => d.DeviceName == window.DisplayName)
-            ?? Displays.ForWindow(window.Handle);
-        if (display is null)
-        {
-            return;
-        }
-
-        var scale = VisualTreeHelper.GetDpi(window).DpiScaleX;
-        var width = (int)Math.Round(window.Width * scale);
-        var height = (int)Math.Round(window.Height * scale);
-        var b = display.Bounds;
-        var (x, y) = window.Edge switch
-        {
-            IslandEdge.Left => (b.Left, b.Top + ((b.Height - height) / 2)),
-            IslandEdge.Right => (b.Right - width, b.Top + ((b.Height - height) / 2)),
-            _ => (b.Left + ((b.Width - width) / 2), b.Top),
-        };
-        Displays.Move(window.Handle, x, y);
-    }
-
-    private async Task HideAnimatedAsync()
-    {
-        if (_window is not { IsVisible: true } window)
-        {
-            return;
-        }
-
-        var version = ++_hideVersion;
-        window.SetTarget(Target(IslandState.Hidden), IslandState.Collapsed, SpringParameters.Snappy);
-        await Task.Delay(HideFade);
-        if (version == _hideVersion && !Settings.Visible)
-        {
-            window.Hide();
-            _logger.LogInformation("Island hidden");
-        }
     }
 
     private static Color AccentFor(IslandSettings island) => island.Accent switch

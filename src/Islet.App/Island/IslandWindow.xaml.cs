@@ -38,6 +38,8 @@ public partial class IslandWindow : Window, IAnimated
     private IslandState _wantedContent = IslandState.Collapsed;
     private IslandState _shownContent = IslandState.Collapsed;
     private double _contentOpacity;
+    private DragKind _dragging;
+    private Point _dragStart;
 
     public IslandWindow(RenderLoop renderLoop)
     {
@@ -64,7 +66,71 @@ public partial class IslandWindow : Window, IAnimated
         Root.PreviewMouseWheel += (_, e) => Wheel?.Invoke(this, e);
         PreviewKeyDown += (_, e) => KeyPressed?.Invoke(this, e);
         IsKeyboardFocusWithinChanged += (_, e) => KeyboardFocusChanged?.Invoke(this, (bool)e.NewValue);
+        DpiChanged += (_, _) => DisplayChanged?.Invoke(this, EventArgs.Empty);
+
+        // Alt+drag moves the island along its edge (ISL-04).
+        Root.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
+            {
+                _dragging = DragKind.Move;
+                Root.CaptureMouse();
+                e.Handled = true;
+            }
+        };
+        ResizeGrip.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            _dragging = DragKind.Resize;
+            _dragStart = e.GetPosition(this);
+            ResizeGrip.CaptureMouse();
+            e.Handled = true;
+        };
+        PreviewMouseMove += (_, e) =>
+        {
+            if (_dragging == DragKind.Move)
+            {
+                MoveDragged?.Invoke(this, PointToScreen(e.GetPosition(this)));
+            }
+            else if (_dragging == DragKind.Resize)
+            {
+                var now = e.GetPosition(this);
+                ResizeDragged?.Invoke(this, (_edge == IslandEdge.Top ? now.X - _dragStart.X : now.Y - _dragStart.Y) * 2);
+                _dragStart = now;
+            }
+        };
+        PreviewMouseLeftButtonUp += (_, e) =>
+        {
+            if (_dragging == DragKind.None)
+            {
+                return;
+            }
+
+            var kind = _dragging;
+            _dragging = DragKind.None;
+            Mouse.Capture(null);
+            e.Handled = true;
+            DragEnded?.Invoke(this, kind == DragKind.Move);
+        };
     }
+
+    private enum DragKind
+    {
+        None,
+        Move,
+        Resize,
+    }
+
+    /// <summary>Alt+drag: the pointer in screen pixels.</summary>
+    public event EventHandler<Point>? MoveDragged;
+
+    /// <summary>Resize grip: change in expanded width (DIP).</summary>
+    public event EventHandler<double>? ResizeDragged;
+
+    /// <summary>A drag finished; true for a move, false for a resize.</summary>
+    public event EventHandler<bool>? DragEnded;
+
+    /// <summary>The window's DPI changed (moved to another display or scaling changed).</summary>
+    public event EventHandler? DisplayChanged;
 
     public event EventHandler<bool>? KeyboardFocusChanged;
 
@@ -236,6 +302,15 @@ public partial class IslandWindow : Window, IAnimated
             ExpandedHost.Height = Math.Max(0, final.Height - (2 * ContentPadding));
             Canvas.SetLeft(ExpandedHost, bounds.Left + ContentPadding);
             Canvas.SetTop(ExpandedHost, bounds.Top + ContentPadding);
+        }
+
+        ResizeGrip.Visibility = expanded && fade > 0.5 ? Visibility.Visible : Visibility.Collapsed;
+        if (ResizeGrip.Visibility == Visibility.Visible)
+        {
+            GripGlyph.Foreground = _palette.TextSecondary;
+            ResizeGrip.Cursor = _edge == IslandEdge.Top ? Cursors.SizeWE : Cursors.SizeNS;
+            Canvas.SetLeft(ResizeGrip, bounds.Right - ResizeGrip.Width - 6);
+            Canvas.SetTop(ResizeGrip, bounds.Bottom - ResizeGrip.Height - 6);
         }
     }
 }

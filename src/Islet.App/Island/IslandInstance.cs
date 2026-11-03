@@ -1,0 +1,285 @@
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using Islet.App.Themes;
+using Islet.Core.Island;
+using Islet.Core.Motion;
+using Islet.Platform.Displays;
+using Islet.Platform.Windows;
+
+namespace Islet.App.Island;
+
+/// <summary>
+/// The island on one display: its window, state machine, expanded view, position and optional
+/// AppBar strip. The controller owns one per display in use. UI thread only.
+/// </summary>
+internal sealed class IslandInstance : IDisposable
+{
+    private static readonly TimeSpan HideFade = TimeSpan.FromMilliseconds(400);
+
+    private readonly IslandHost _host;
+    private readonly IslandStateMachine _machine = new(TimeProvider.System);
+    private readonly ExpandedView _view;
+    private AppBarReservation? _appBar;
+    private DisplayInfo _display;
+    private double _along;
+    private double _width;
+    private int _hideVersion;
+    private nint _focusToRestore;
+
+    public IslandInstance(IslandHost host, DisplayInfo display, IslandEdge edge)
+    {
+        _host = host;
+        _display = display;
+        Window = new IslandWindow(host.RenderLoop);
+        Window.SetEdge(edge);
+        Window.DisplayName = display.DeviceName;
+        Window.Left = display.Bounds.Left / display.Scale;
+        Window.Top = display.Bounds.Top / display.Scale;
+        _view = new ExpandedView(host.Modules, host.Palette, host.RenderLoop);
+        Window.SetExpandedContent(_view);
+        Wire();
+        _machine.Changed += (_, _) => Application.Current.Dispatcher.BeginInvoke(OnStateChanged);
+    }
+
+    public IslandWindow Window { get; }
+
+    public string DisplayName => _display.DeviceName;
+
+    public IslandEdge Edge => Window.Edge;
+
+    public IslandState State => _machine.State;
+
+    public void Apply(DisplayInfo display, IslandSettings island, IslandPalette palette)
+    {
+        _display = display;
+        _machine.HoverDelay = TimeSpan.FromMilliseconds(island.HoverDelayMs);
+        _machine.AutoCollapse = TimeSpan.FromSeconds(island.AutoCollapseSeconds);
+        var position = island.Positions.GetValueOrDefault(display.DeviceName) ?? new IslandPosition();
+        _along = position.AlongEdge;
+        _width = position.ExpandedWidth;
+
+        if (!island.Visible)
+        {
+            _machine.Escape();
+            ReleaseAppBar();
+            _ = HideAnimatedAsync();
+            return;
+        }
+
+        Window.ReducedMotion = _host.ReducedMotion;
+        _view.ReducedMotion = _host.ReducedMotion;
+        Window.SetPalette(palette, island.Opacity / 100.0);
+        _view.SetPalette(palette);
+        UpdatePeekText();
+        if (!Window.IsVisible)
+        {
+            _hideVersion++;
+            Window.SetTarget(Target(IslandState.Hidden), IslandState.Collapsed, SpringParameters.Smooth);
+            Window.Show();
+        }
+
+        Place();
+        UpdateAppBar(island);
+        Window.SetTarget(Target(_machine.State), _machine.State, SpringParameters.Smooth);
+    }
+
+    public void ToggleFromShortcut(bool takeFocus)
+    {
+        if (_machine.State != IslandState.Expanded && takeFocus)
+        {
+            _focusToRestore = Focus.Foreground();
+            if (Focus.Give(Window.Handle))
+            {
+                Window.Focus();
+            }
+        }
+
+        _machine.Toggle();
+    }
+
+    public void OnModeSwitched(int direction)
+    {
+        _view.ShowCurrent(direction);
+        UpdatePeekText();
+        if (_machine.State == IslandState.Expanded)
+        {
+            Window.SetTarget(Target(IslandState.Expanded), IslandState.Expanded, SpringParameters.Smooth);
+        }
+    }
+
+    public void OnGlobalClick(int x, int y)
+    {
+        if (_machine.State == IslandState.Expanded && !Window.ShapeBounds.Contains(Window.PointFromScreen(new Point(x, y))))
+        {
+            _machine.ClickAway();
+        }
+    }
+
+    public void Dispose()
+    {
+        ReleaseAppBar();
+        _machine.Dispose();
+        Window.SetExpandedContent(new object());
+        Window.Close();
+    }
+
+    private ShapeTarget Target(IslandState state) =>
+        IslandLayout.For(_host.Settings.Style, state, Window.Edge, _width, _host.Modules.Current?.ExpandedHeight ?? 180);
+
+    private void Wire()
+    {
+        Window.PointerEntered += (_, _) => _machine.PointerEntered();
+        Window.PointerExited += (_, _) => _machine.PointerExited();
+        Window.Clicked += (_, count) =>
+        {
+            if (count >= 2)
+            {
+                _machine.DoubleClick();
+            }
+            else if (_machine.State != IslandState.Expanded)
+            {
+                _machine.Click();
+            }
+        };
+        Window.KeyPressed += (_, e) =>
+        {
+            switch (e.Key)
+            {
+                case Key.Escape:
+                    _machine.Escape();
+                    e.Handled = true;
+                    break;
+                case Key.Left or Key.Up:
+                    SwitchMode(-1);
+                    e.Handled = true;
+                    break;
+                case Key.Right or Key.Down:
+                    SwitchMode(+1);
+                    e.Handled = true;
+                    break;
+                default:
+                    break;
+            }
+        };
+        Window.Wheel += (_, e) =>
+        {
+            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+            {
+                SwitchMode(e.Delta < 0 ? +1 : -1);
+                e.Handled = true;
+            }
+        };
+        Window.RightClicked += (_, _) => _host.ShowMenu(this, _machine.Pinned, () => _machine.DoubleClick());
+        Window.KeyboardFocusChanged += (_, focused) => _machine.KeyboardFocused = focused;
+        Window.DisplayChanged += (_, _) => Place();
+        Window.MoveDragged += (_, screen) =>
+        {
+            var (w, h) = PixelSize();
+            _along = IslandPlacementPlanner.AlongFor(Window.Edge, _display.Bounds, w, h, (int)screen.X, (int)screen.Y);
+            Place();
+        };
+        Window.ResizeDragged += (_, delta) =>
+        {
+            _width = Math.Clamp(_width + delta, IslandLayout.MinExpandedWidth, IslandLayout.MaxExpandedWidth);
+            Window.SetTarget(Target(_machine.State), _machine.State, SpringParameters.Snappy);
+        };
+        Window.DragEnded += (_, _) => _host.SavePosition(_display.DeviceName, new IslandPosition(_along, _width));
+    }
+
+    private void SwitchMode(int direction)
+    {
+        if (_machine.State != IslandState.Expanded)
+        {
+            return;
+        }
+
+        if (direction > 0)
+        {
+            _host.Modules.Next();
+        }
+        else
+        {
+            _host.Modules.Previous();
+        }
+    }
+
+    private void OnStateChanged()
+    {
+        if (!_host.Settings.Visible)
+        {
+            return;
+        }
+
+        var state = _machine.State;
+        Window.SetTarget(Target(state), state, state == IslandState.Peek ? SpringParameters.Snappy : SpringParameters.Smooth);
+        _host.OnStateChanged(this, state, _machine.Pinned);
+        if (state == IslandState.Collapsed && _focusToRestore != 0)
+        {
+            Focus.Give(_focusToRestore);
+            _focusToRestore = 0;
+        }
+    }
+
+    private void UpdatePeekText()
+    {
+        if (_host.Modules.Current is { } module)
+        {
+            Window.SetPeekText($"{module.Title} · {module.PeekSummary}");
+        }
+    }
+
+    private (int Width, int Height) PixelSize()
+    {
+        var scale = VisualTreeHelper.GetDpi(Window).DpiScaleX;
+        return ((int)Math.Round(Window.Width * scale), (int)Math.Round(Window.Height * scale));
+    }
+
+    private void Place()
+    {
+        if (!Window.IsVisible)
+        {
+            return;
+        }
+
+        var (w, h) = PixelSize();
+        var (x, y) = IslandPlacementPlanner.WindowOrigin(Window.Edge, _display.Bounds, w, h, _along);
+        Displays.Move(Window.Handle, x, y);
+    }
+
+    private void UpdateAppBar(IslandSettings island)
+    {
+        if (!island.ReserveSpace)
+        {
+            ReleaseAppBar();
+            return;
+        }
+
+        var collapsed = IslandLayout.For(island.Style, IslandState.Collapsed, Window.Edge);
+        var thickness = (int)Math.Ceiling((collapsed.Across + collapsed.Gap) * _display.Scale);
+        _appBar ??= new AppBarReservation(Window.Handle);
+        _appBar.Reserve(Window.Edge, _display.Bounds, thickness);
+    }
+
+    private void ReleaseAppBar()
+    {
+        _appBar?.Dispose();
+        _appBar = null;
+    }
+
+    private async Task HideAnimatedAsync()
+    {
+        if (!Window.IsVisible)
+        {
+            return;
+        }
+
+        var version = ++_hideVersion;
+        Window.SetTarget(Target(IslandState.Hidden), IslandState.Collapsed, SpringParameters.Snappy);
+        await Task.Delay(HideFade);
+        if (version == _hideVersion && !_host.Settings.Visible)
+        {
+            Window.Hide();
+        }
+    }
+}

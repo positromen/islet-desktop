@@ -32,6 +32,12 @@ public static class Displays
     public static DisplayInfo? ForWindow(nint hwnd) =>
         Describe(PInvoke.MonitorFromWindow(new HWND(hwnd), MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST));
 
+    /// <summary>The display under the mouse pointer.</summary>
+    public static DisplayInfo? UnderCursor() =>
+        PInvoke.GetCursorPos(out var point)
+            ? Describe(PInvoke.MonitorFromPoint(point, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST))
+            : null;
+
     /// <summary>Moves a window to a physical-pixel position without resizing or activating it.</summary>
     public static void Move(nint hwnd, int x, int y)
     {
