@@ -50,6 +50,9 @@
         <ui:NavigationViewItem Content="Island"
                                TargetPageType="{x:Type pages:IslandPage}"
                                Icon="{ui:SymbolIcon PanelTopContract20}" />
+        <ui:NavigationViewItem Content="Pet"
+                               TargetPageType="{x:Type pages:PetPage}"
+                               Icon="{ui:SymbolIcon AnimalCat24}" />
         <ui:NavigationViewItem Content="Agents"
                                TargetPageType="{x:Type pages:AgentsPage}"
                                Icon="{ui:SymbolIcon Bot24}" />

@@ -65,6 +65,8 @@ public partial class App : Application, IShell
                 { Quit: true } => InstanceCommand.Quit,
                 { DevCrash: true } => InstanceCommand.DevCrash,
                 { OpenAgentSettings: true } => InstanceCommand.ShowAgentSettings,
+                { OpenPetSettings: true } => InstanceCommand.ShowPetSettings,
+                { FindPet: true } => InstanceCommand.FindPet,
                 _ => InstanceCommand.ShowSettings,
             });
             Shutdown();
@@ -150,6 +152,10 @@ public partial class App : Application, IShell
                 {
                     _settingsWindow?.ShowPage(typeof(Settings.Pages.AgentsPage));
                 }
+                else if (options.OpenPetSettings)
+                {
+                    _settingsWindow?.ShowPage(typeof(Settings.Pages.PetPage));
+                }
             }
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
@@ -157,6 +163,9 @@ public partial class App : Application, IShell
             Log.Information("Startup cancelled because Islet is quitting");
         }
     }
+
+    /// <summary>PET-09: the pet pops up next to the pointer.</summary>
+    public void FindPet() => Services.GetRequiredService<Islet.App.Pet.PetController>().FindMe();
 
     public void ShowSettings()
     {
@@ -296,6 +305,13 @@ public partial class App : Application, IShell
                 ShowSettings();
                 _settingsWindow?.ShowPage(typeof(Settings.Pages.AgentsPage));
                 break;
+            case InstanceCommand.ShowPetSettings:
+                ShowSettings();
+                _settingsWindow?.ShowPage(typeof(Settings.Pages.PetPage));
+                break;
+            case InstanceCommand.FindPet:
+                FindPet();
+                break;
             case InstanceCommand.DevCrash when AppInfo.IsDebugBuild:
                 CrashNow();
                 break;
@@ -325,6 +341,7 @@ public partial class App : Application, IShell
         var shortcuts = new List<(string Id, string Name, KeyChord Chord, Action Action)>
         {
             ("shortcut.toggle-island", "Shortcut: show or hide the island", KeyChord.ToggleIsland, ToggleIsland),
+            ("shortcut.find-pet", "Shortcut: Find My Pet", KeyChord.FindPet, FindPet),
         };
         if (AppInfo.IsDebugBuild)
         {

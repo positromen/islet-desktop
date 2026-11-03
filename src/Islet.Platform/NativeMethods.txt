@@ -62,3 +62,6 @@ CREDENTIALW
 IsWindowVisible
 GetLastInputInfo
 GetSystemTimes
+RegisterRawInputDevices
+RAWINPUTDEVICE
+WM_INPUT

@@ -42,6 +42,9 @@ public sealed class HookThread : IDisposable
     /// <summary>WM_HOTKEY arrived; argument is the hotkey id. Raised on the hook thread.</summary>
     internal event Action<int>? HotkeyPressed;
 
+    /// <summary>PET-16: a WM_INPUT from the keyboard arrived (only while raw keyboard input is registered). Raised on the hook thread.</summary>
+    internal event Action? RawKeyboardEvent;
+
     internal HWND Window => _window;
 
     /// <summary>Runs <paramref name="action"/> on the hook thread and waits for its result.</summary>
@@ -133,6 +136,10 @@ public sealed class HookThread : IDisposable
             case PInvoke.WM_HOTKEY:
                 HotkeyPressed?.Invoke((int)wParam.Value);
                 return default;
+            case PInvoke.WM_INPUT:
+                // Only counted, never read: the event says a key moved, not which one.
+                RawKeyboardEvent?.Invoke();
+                return PInvoke.DefWindowProc(hwnd, message, wParam, lParam);
             case WorkMessage:
                 while (_work.TryDequeue(out var action))
                 {

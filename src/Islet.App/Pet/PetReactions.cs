@@ -7,6 +7,7 @@ using Islet.Core.Activities;
 using Islet.Core.Agents;
 using Islet.Core.Music;
 using Islet.Core.Pet;
+using Islet.Core.Settings;
 using Islet.Core.Signals;
 using Islet.Platform.Audio;
 using Microsoft.Extensions.Logging;
@@ -20,12 +21,14 @@ namespace Islet.App.Pet;
 /// sprout pulses and the mood turns focused. Everything is event-driven except a 5 s CPU sample
 /// while the pet shows.
 /// </summary>
-public sealed class PetReactions(PetController pet, MusicService music, ISignalBus bus, IActivityEngine activities, AgentHub agents, ILogger<PetReactions> logger) : IDisposable
+public sealed class PetReactions(PetController pet, MusicService music, ISignalBus bus, IActivityEngine activities, AgentHub agents, ISettingsService settings, Islet.Platform.Input.KeyboardActivity keyboard, ILogger<PetReactions> logger) : IDisposable
 {
     private readonly BeatDetector _beats = new();
     private readonly HeatTracker _heat = new();
     private readonly SystemLoad _load = new();
     private readonly HashSet<string> _working = [];
+    private readonly TypingRate _typing = new();
+    private bool _typingOn;
     private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
     private SignalSubscription<AudioBands>? _bands;
     private DispatcherTimer? _cpu;
@@ -42,6 +45,8 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
         SystemLoad.BatteryChanged += (_, _) => Ui(OnBattery);
         _cpu = UiTimers.Create(TimeSpan.FromSeconds(5), (_, _) => SampleCpu(), Application.Current.Dispatcher);
         UiTimers.Start(_cpu);
+        settings.Changed += OnSettingsChanged;
+        ApplyTyping(settings.Current.Pet.Normalized());
         OnBattery();
         OnMusicChanged(null, EventArgs.Empty);
     }
@@ -51,6 +56,7 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
         music.Changed -= OnMusicChanged;
         activities.Changed -= OnActivitiesChanged;
         agents.EventApplied -= OnAgentEvent;
+        settings.Changed -= OnSettingsChanged;
         if (_cpu is not null)
         {
             UiTimers.Stop(_cpu);
@@ -104,10 +110,48 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
         }
     }
 
-    // PET-14
-    private void OnBattery()
+    /// <summary>Developer menu: pretends the battery reads this (the real reading returns with the next change).</summary>
+    public void FakeBattery(BatteryReading reading) => OnBattery(reading);
+
+    /// <summary>Developer menu: pretends the CPU has been hot for 30 s.</summary>
+    public void FakeHot()
     {
-        if (SystemLoad.Battery() is not { } now)
+        pet.Hold(PetSignal.HighCpu, true);
+        pet.Say("hot");
+        pet.React("panic", 3);
+    }
+
+    // PET-16: the typing counter runs only while the owner's switch is on and the pet shows.
+    private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
+    {
+        if (e.Current.Pet != e.Previous.Pet)
+        {
+            Ui(() => ApplyTyping(e.Current.Pet.Normalized()));
+        }
+    }
+
+    private void ApplyTyping(PetSettings current)
+    {
+        var on = current.TypingRateEnabled && current.Visible;
+        if (on == _typingOn)
+        {
+            return;
+        }
+
+        _typingOn = on;
+        _ = keyboard.SetEnabledAsync(on);
+        if (!on)
+        {
+            pet.Hold(PetSignal.Typing, false);
+        }
+    }
+
+    // PET-14
+    private void OnBattery() => OnBattery(SystemLoad.Battery());
+
+    private void OnBattery(BatteryReading? reading)
+    {
+        if (reading is not { } now)
         {
             return;
         }
@@ -142,6 +186,11 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
         if (!pet.IsShowing)
         {
             return;
+        }
+
+        if (_typingOn)
+        {
+            pet.Hold(PetSignal.Typing, TypingRate.IsTyping(_typing.Feed(_clock.Elapsed, keyboard.Events)));
         }
 
         var percent = _load.CpuPercent();

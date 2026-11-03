@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M4 — Pet v1 (Pip)
-Current task: M4 task 7, tray, Find My Pet, petting, settings page, developer menu (+ PET-16 typing rate)
+Current task: M4 task 8, exit demo and measurements
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -68,7 +68,7 @@ M4 (docs/plans/M4.md):
 - [x] 4. Mood engine, behaviours, sleep: signals → scores with half-lives, 4 s dwell and a margin (no flicker); utility picker (wander, idle, sit, look at cursor, nap) from mood and needs, never three in a row; asleep after N idle minutes (GetLastInputInfo) via the drowsy pose, wakes with a yawn; live: varied picks over 90 s, 0.54% CPU including walks
 - [x] 5. Speech bubbles: Baloo 2 (OFL, bundled with OFL.txt), typewriter at 40 chars/s, 4 s hold and fade, up to 3 waiting, repeats dropped, cut to two lines, kept inside the work area with the tail on the pet (below it when there's no room above); talking pose while typing; says hello on start and speaks on tap, shake, landing, sleep, waking and curiosity
 - [x] 6. Reactions: music → dance on detected beats (bass onsets, ±60 ms on a synthetic 120 BPM track); battery low / charging / full (PowerManager); CPU ≥85% for 30 s → panic and sweat (GetSystemTimes every 5 s while showing); new activities → look up; Claude done → victory + bubble (verified live with a replayed Stop), error → cry, needs input → peek; agents working → Focused and the sprout pulses. Typing rate (PET-16, opt-in Raw Input) moves to task 7 with its settings switch
-- [ ] 7. Tray, Find My Pet, petting, settings page, developer menu
+- [x] 7. Tray, Find My Pet, petting, settings page, developer menu: tray Hide pet (walks to the tray at 4× pace, then hides) / Show pet / Find My Pet; Ctrl+Alt+P and `--find-pet` pop him next to the pointer on its display with a ring, a chirp and a bubble (verified live); stroking back and forth pets → In love (flowers + bubble); Pet settings page (show, character Shin-chan/Pip, size, opacity, sleep after, typing, sounds; `--open-settings pet`), size verified live via UIA (135 → 203 px at 150%); PET-16 typing rate opt-in via Raw Input event counts only (on/off verified); developer menu: force mood, fake battery, hot CPU
 - [ ] 8. Exit demo and measurements
 
 M3 (docs/plans/M3.md), self-verified with recorded hook events replayed through isletctl:

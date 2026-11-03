@@ -6,6 +6,8 @@ public enum InstanceCommand
     Quit,
     DevCrash,
     ShowAgentSettings,
+    ShowPetSettings,
+    FindPet,
 }
 
 /// <summary>

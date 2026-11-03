@@ -19,6 +19,9 @@ public sealed record KeyChord(KeyModifiers Modifiers, int Key)
 
     public static KeyChord DeveloperHud { get; } = Parse("Ctrl+Alt+Shift+D");
 
+    /// <summary>PET-09: Find My Pet.</summary>
+    public static KeyChord FindPet { get; } = Parse("Ctrl+Alt+P");
+
     /// <summary>Ctrl+Alt is AltGr on many non-US layouts, so these chords may clash with typing.</summary>
     public bool UsesAltGr => Modifiers.HasFlag(KeyModifiers.Control) && Modifiers.HasFlag(KeyModifiers.Alt);
 

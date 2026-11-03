@@ -49,6 +49,9 @@ public sealed class PetWalker
 
     public bool Walking => Target is not null;
 
+    /// <summary>Speed multiplier (1 = stroll; the walk to the tray hurries).</summary>
+    public double Pace { get; set; } = 1;
+
     public void WalkTo(double x)
     {
         Target = x;
@@ -72,7 +75,7 @@ public sealed class PetWalker
         }
 
         target = floor.Clamp(target, halfWidth);
-        var step = Speed * scale * Math.Clamp(seconds, 0, 0.25);
+        var step = Speed * Pace * scale * Math.Clamp(seconds, 0, 0.25);
         var distance = target - X;
         if (Math.Abs(distance) <= step)
         {

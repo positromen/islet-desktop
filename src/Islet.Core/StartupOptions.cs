@@ -12,6 +12,7 @@ public sealed record StartupOptions
     public const string WaitForPidSwitch = "--wait-for-pid";
     public const string DevCrashSwitch = "--dev-crash";
     public const string DevPipSheetSwitch = "--dev-pip-sheet";
+    public const string FindPetSwitch = "--find-pet";
 
     /// <summary>Started by Windows at sign-in: tray only, honour the start delay.</summary>
     public bool Background { get; init; }
@@ -21,8 +22,14 @@ public sealed record StartupOptions
 
     public bool OpenSettings { get; init; }
 
-    /// <summary>"--open-settings agents": open on the Agents page (the only page with a deep link so far).</summary>
+    /// <summary>"--open-settings agents": open on the Agents page.</summary>
     public bool OpenAgentSettings { get; init; }
+
+    /// <summary>"--open-settings pet": open on the Pet page.</summary>
+    public bool OpenPetSettings { get; init; }
+
+    /// <summary>PET-09: asks the running instance to bring the pet next to the pointer (scripts, a desktop shortcut).</summary>
+    public bool FindPet { get; init; }
 
     /// <summary>Asks the running instance to quit (used by scripts/stop.ps1).</summary>
     public bool Quit { get; init; }
@@ -57,7 +64,15 @@ public sealed record StartupOptions
                         options = options with { OpenAgentSettings = true };
                         i++;
                     }
+                    else if (i + 1 < args.Count && string.Equals(args[i + 1], "pet", StringComparison.OrdinalIgnoreCase))
+                    {
+                        options = options with { OpenPetSettings = true };
+                        i++;
+                    }
 
+                    break;
+                case FindPetSwitch:
+                    options = options with { FindPet = true };
                     break;
                 case QuitSwitch:
                     options = options with { Quit = true };

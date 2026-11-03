@@ -15,7 +15,7 @@ namespace Islet.App.Tray;
 /// PLT-17: the tray icon and its menu. Show/hide Pip and "Pause 1 h" join the menu in M4,
 /// when those features exist.
 /// </summary>
-internal sealed class TrayIconHost(IShell shell, ILogger<TrayIconHost> logger) : IDisposable
+internal sealed class TrayIconHost(IShell shell, Islet.App.Pet.PetController pet, Islet.App.Pet.PetReactions reactions, ILogger<TrayIconHost> logger) : IDisposable
 {
     private TaskbarIcon? _icon;
     private System.Drawing.Icon? _image;
@@ -27,6 +27,22 @@ internal sealed class TrayIconHost(IShell shell, ILogger<TrayIconHost> logger) :
         var island = Item("Hide island", shell.ToggleIslandVisible);
         menu.Items.Add(island);
         menu.Opened += (_, _) => island.Header = shell.IsIslandVisible ? "Hide island" : "Show island";
+
+        // PET-08/09
+        var petItem = Item("Hide pet", () =>
+        {
+            if (pet.IsShowing)
+            {
+                pet.HideToTray();
+            }
+            else
+            {
+                pet.ShowPet();
+            }
+        });
+        menu.Items.Add(petItem);
+        menu.Items.Add(Item("Find My Pet", pet.FindMe));
+        menu.Opened += (_, _) => petItem.Header = pet.IsShowing ? "Hide pet" : "Show pet";
 
         if (AppInfo.IsDebugBuild)
         {
@@ -41,6 +57,19 @@ internal sealed class TrayIconHost(IShell shell, ILogger<TrayIconHost> logger) :
             }
 
             developer.Items.Add(post);
+            var mood = new MenuItem { Header = "Pet mood" };
+            foreach (var m in Enum.GetValues<Islet.Core.Pet.PetMood>())
+            {
+                mood.Items.Add(Item(m.ToString(), () => pet.ForceMood(m)));
+            }
+
+            developer.Items.Add(mood);
+            var battery = new MenuItem { Header = "Pet battery" };
+            battery.Items.Add(Item("15%, on battery", () => reactions.FakeBattery(new(15, false))));
+            battery.Items.Add(Item("Plugged in", () => reactions.FakeBattery(new(40, true))));
+            battery.Items.Add(Item("Full", () => reactions.FakeBattery(new(100, true))));
+            developer.Items.Add(battery);
+            developer.Items.Add(Item("Pet: hot CPU", reactions.FakeHot));
             developer.Items.Add(Item("Crash now", shell.CrashNow));
             menu.Opened += (_, _) => hud.IsChecked = shell.IsHudVisible;
             menu.Items.Add(new Separator());

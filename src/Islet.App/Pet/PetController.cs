@@ -70,6 +70,12 @@ public sealed class PetController : IAnimated, IDisposable
     private TimeSpan _lastCurious = TimeSpan.FromMinutes(-10);
     private bool _greeted;
     private bool _dancing;
+    private bool _hiding;
+    private bool _findPending;
+    private double _ringAge = RingSeconds;
+    private readonly PettingDetector _petting = new();
+    private TimeSpan _lastPetLine = TimeSpan.FromMinutes(-10);
+    private const double RingSeconds = 0.9;
     private bool _beatFlip;
 
     /// <summary>A press that moves less than this is a tap, not a drag (DIPs).</summary>
@@ -149,6 +155,107 @@ public sealed class PetController : IAnimated, IDisposable
         _reactionLeft = seconds;
         _walker.Stop();
         Wake();
+    }
+
+    /// <summary>PET-09: pops up next to the pointer on whichever display it's on, with a ring and a chirp.</summary>
+    public void FindMe()
+    {
+        if (!_settings.Current.Pet.Visible)
+        {
+            // Shown by the settings change; the find happens once the window is up.
+            _findPending = true;
+            _settings.Update(s => s with { Pet = s.Pet with { Visible = true } });
+            return;
+        }
+
+        DoFind();
+    }
+
+    /// <summary>PET-08: walks off toward the tray (right end of the taskbar), then hides.</summary>
+    public void HideToTray()
+    {
+        if (_window?.IsVisible != true || _activity is not (PetActivity.Standing or PetActivity.Walking or PetActivity.Sitting or PetActivity.Napping))
+        {
+            _settings.Update(s => s with { Pet = s.Pet with { Visible = false } });
+            return;
+        }
+
+        if (_asleep)
+        {
+            WakeUp();
+        }
+
+        _hiding = true;
+        _reaction = null;
+        _behaviour = PetBehaviour.Idle;
+        _walker.Pace = 4;
+        Say("bye");
+        WalkTo(_floor.Right);
+    }
+
+    public void ShowPet()
+    {
+        _settings.Update(s => s with { Pet = s.Pet with { Visible = true } });
+    }
+
+    private void DoFind()
+    {
+        if (_window is null || _fullscreen || Displays.UnderCursor() is not { } display || UserInput.CursorPosition() is not { } pointer)
+        {
+            return;
+        }
+
+        if (_asleep)
+        {
+            WakeUp();
+        }
+
+        _hiding = false;
+        _walker.Pace = 1;
+        _walker.Stop();
+        _physics.Stop();
+        _activity = PetActivity.Standing;
+        _floor = PetWorld.FloorFor(display);
+        _walker.X = pointer.X / display.Scale;
+        _behaviour = PetBehaviour.Idle;
+        _behaviourLeft = 6;
+        Place();
+        WindowStyles.KeepTopmost(_window.Handle);
+        _ringAge = 0;
+        if (_settings.Current.Pet.Sounds)
+        {
+            System.Media.SystemSounds.Asterisk.Play();
+        }
+
+        _mood.Push(PetSignal.CursorNear);
+        React("peek", 2);
+        Say("found");
+        _logger.LogInformation("Find My Pet on {Display}", display.DeviceName);
+        Wake();
+    }
+
+    // PET-12: stroking back and forth over the pet.
+    private void OnHovered(Point pointer)
+    {
+        if (_activity is not (PetActivity.Standing or PetActivity.Sitting or PetActivity.Napping) || !_petting.Feed(_clock.Elapsed, pointer.X))
+        {
+            return;
+        }
+
+        _mood.Push(PetSignal.Petted);
+        _needs.Played(0.08);
+        if (_asleep)
+        {
+            WakeUp();
+        }
+
+        Sense();
+        if (_mood.Mood == PetMood.InLove && _clock.Elapsed - _lastPetLine > TimeSpan.FromMinutes(1))
+        {
+            _lastPetLine = _clock.Elapsed;
+            React("flowers", 2.5);
+            Say("petted");
+        }
     }
 
     /// <summary>PET-13: dance while music plays (behaviours pause; each beat bounces and swaps the pose).</summary>
@@ -237,7 +344,14 @@ public sealed class PetController : IAnimated, IDisposable
         }
         else if (_walker.Walking)
         {
-            if (_walker.Tick(seconds, _floor, _window.Pip.HalfWidth * _scale, _scale))
+            if (_walker.Tick(seconds, _floor, _window.Pip.HalfWidth * _scale, _scale) && _hiding)
+            {
+                // PET-08: reached the tray side; now actually hide.
+                _hiding = false;
+                _walker.Pace = 1;
+                _settings.Update(s => s with { Pet = s.Pet with { Visible = false } });
+            }
+            else if (!_walker.Walking)
             {
                 // Arrived: a short pause before the next choice.
                 _behaviour = PetBehaviour.Idle;
@@ -268,6 +382,11 @@ public sealed class PetController : IAnimated, IDisposable
         }
 
         UpdateBubble(seconds);
+        if (_ringAge < RingSeconds)
+        {
+            _ringAge += seconds;
+            _window.SetRing(_ringAge < RingSeconds ? _ringAge / RingSeconds : null, _island.Palette.Accent);
+        }
 
         var onGround = _activity is PetActivity.Standing or PetActivity.Walking or PetActivity.Talking or PetActivity.Sitting or PetActivity.Napping;
         if (onGround)
@@ -282,7 +401,7 @@ public sealed class PetController : IAnimated, IDisposable
 
         _pip.Walking = _walker.Walking && onGround;
         _pip.Facing = _walker.Facing;
-        var busy = _pip.Tick(seconds) || !onGround || Talking;
+        var busy = _pip.Tick(seconds) || !onGround || Talking || _ringAge < RingSeconds;
         _window.Pip.Show(_pip.Pose, _pip.Expression, _activity, _reaction);
         if (!busy && !idle)
         {
@@ -433,7 +552,7 @@ public sealed class PetController : IAnimated, IDisposable
     // PET-03: when the current behaviour runs out, the picker chooses the next one.
     private void Live(double seconds)
     {
-        if (!Wandering || _asleep || _dancing || _reaction is not null)
+        if (!Wandering || _asleep || _dancing || _hiding || _reaction is not null)
         {
             return;
         }
@@ -621,6 +740,8 @@ public sealed class PetController : IAnimated, IDisposable
             _window.PointerPressed += (_, p) => OnPressed(p);
             _window.PointerDragged += (_, p) => OnDragged(p);
             _window.PointerReleased += (_, p) => OnReleased(p);
+            _window.Hovered += (_, p) => OnHovered(p);
+            _window.HoverEnded += (_, _) => _petting.Reset();
             _window.Pip.SetAccent(_island.Palette.Accent);
             if (UpdateFloor())
             {
@@ -639,6 +760,13 @@ public sealed class PetController : IAnimated, IDisposable
         }
 
         Wake();
+        if (_findPending)
+        {
+            _findPending = false;
+            DoFind();
+            greet = false;
+        }
+
         if (greet)
         {
             // A hello when the pet first appears this session.

@@ -133,6 +133,9 @@ public static class BubbleLines
         ["music"] = ["Ooh, I love this one!", "Dance break!"],
         ["hot"] = ["Phew, it's getting hot in here", "Your PC is working so hard"],
         ["hello"] = ["Here I am!", "You called?"],
+        ["found"] = ["Over here!", "Peekaboo!", "Right here, next to you"],
+        ["bye"] = ["See you soon!", "Off for a nap in the tray"],
+        ["petted"] = ["Hehe, more please!", "I like you too!", "Mmm, that's nice"],
     };
 
     private static readonly Dictionary<string, int> LastPick = [];
