@@ -166,7 +166,7 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 ## Performance log
 | Milestone | Idle CPU | Active CPU | RAM | Notes |
 |---|---|---|---|---|
-| M4 | 0.72% awake (60 s: breathing at 12 fps plus walks; asleep figure pending) | walking 0.52% | 71.6 MB | Sprite pet 24→31 frames decoded once; render loop only while moving |
+| M4 | 0.72% awake (60 s: breathing at 12 fps plus walks; asleep figure pending) | walking 0.52% | 71.6 MB | Sprite frames decoded once and frozen; render loop only while moving |
 | M3 | not re-measured (no new idle work: pipe waits on I/O, cards and alerts only on events) | hook 38.5 ms running / 21.8 ms closed (median) | n/a | Decision card timeout 45 s by default (10–55) |
 | M2 | 0.002% (60 s, music mode on, nothing playing) | 0.29% music + visualizer (notch) | 37.9 MB | Capture stops 40 ms after playback ends; lyrics only with the owner's switch on |
 | M1 | 0.000% (60 s, island visible) | ~1 frame per state change; render loop detached at rest | 38.8 MB private working set (island visible) | Warm start ~250–600 ms. Fixed: system-wide WinEvent location hook cost 0.44% idle; now scoped to the foreground process |
