@@ -86,6 +86,7 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.App.Music.MusicService>();
         builder.Services.AddSingleton<Islet.Platform.Audio.LoopbackBandsProducer>();
         builder.Services.AddSingleton<Islet.App.Music.VisualizerController>();
+        builder.Services.AddSingleton<Islet.App.Music.NowPlayingAnnouncer>();
         builder.Services.AddSingleton<Islet.App.Island.Modes.IslandModuleCatalog>();
         builder.Services.AddSingleton<Islet.App.Themes.AccentResolver>();
         builder.Services.AddSingleton<IActivityEngine, ActivityEngine>();

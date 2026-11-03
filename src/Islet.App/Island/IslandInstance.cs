@@ -196,12 +196,13 @@ internal sealed class IslandInstance : IDisposable
     }
 
     private IslandStyle EffectiveStyle =>
-        _suppression == IslandSuppression.Compact && _machine.State == IslandState.Collapsed ? IslandStyle.Minimal : _host.Settings.Style;
+        _suppression == IslandSuppression.Compact && _machine.State == IslandState.Collapsed && _activity is null ? IslandStyle.Minimal : _host.Settings.Style;
 
     private ShapeTarget Target(IslandState state)
     {
-        // An activity shows in the collapsed island at peek size (DESIGN.md §4.5).
-        if (state == IslandState.Collapsed && _activity is not null && _suppression != IslandSuppression.Compact)
+        // An activity shows in the collapsed island at peek size (DESIGN.md §4.5), even when a
+        // maximized window keeps the idle island Minimal: banners are brief and are the point.
+        if (state == IslandState.Collapsed && _activity is not null)
         {
             state = IslandState.Peek;
         }
@@ -210,7 +211,7 @@ internal sealed class IslandInstance : IDisposable
     }
 
     private IslandState ContentFor(IslandState state) =>
-        state == IslandState.Collapsed && _activity is not null && _suppression != IslandSuppression.Compact ? IslandState.Peek : state;
+        state == IslandState.Collapsed && _activity is not null ? IslandState.Peek : state;
 
     private void Wire()
     {
