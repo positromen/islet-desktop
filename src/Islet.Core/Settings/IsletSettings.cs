@@ -21,6 +21,8 @@ public sealed record IsletSettings
 
     public MusicSettings Music { get; set; } = new();
 
+    public AgentSettings Agents { get; set; } = new();
+
     /// <summary>Returns a copy with out-of-range values pulled back into range.</summary>
     public IsletSettings Normalized() => this with
     {
@@ -31,6 +33,32 @@ public sealed record IsletSettings
         },
         Island = (Island ?? new IslandSettings()).Normalized(),
         Music = Music ?? new MusicSettings(),
+        Agents = (Agents ?? new AgentSettings()).Normalized(),
+    };
+}
+
+public sealed record AgentSettings
+{
+    public const int MinTimeoutSeconds = 10;
+    public const int MaxTimeoutSeconds = 55;
+
+    /// <summary>AGT-12: how long a card waits before the terminal prompt takes over (hook timeout is 60 s).</summary>
+    public int DecisionTimeoutSeconds { get; set; } = 45;
+
+    /// <summary>AGT-11: sounds per event type.</summary>
+    public bool SoundOnDone { get; set; } = true;
+
+    public bool SoundOnNeedsInput { get; set; } = true;
+
+    public bool SoundOnError { get; set; } = true;
+
+    /// <summary>AGT-17: days of agent history to keep.</summary>
+    public int HistoryDays { get; set; } = 30;
+
+    public AgentSettings Normalized() => this with
+    {
+        DecisionTimeoutSeconds = Math.Clamp(DecisionTimeoutSeconds, MinTimeoutSeconds, MaxTimeoutSeconds),
+        HistoryDays = Math.Clamp(HistoryDays, 1, 365),
     };
 }
 

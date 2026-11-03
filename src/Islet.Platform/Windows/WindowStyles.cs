@@ -37,6 +37,14 @@ public static class WindowStyles
         }
     }
 
+    /// <summary>Lets an overlay take focus (clears WS_EX_NOACTIVATE), e.g. so the owner can type a note.</summary>
+    public static void AllowActivation(nint hwnd)
+    {
+        var handle = new HWND(hwnd);
+        var current = PInvoke.GetWindowLongPtr(handle, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
+        _ = PInvoke.SetWindowLongPtr(handle, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE, current & ~(nint)WINDOW_EX_STYLE.WS_EX_NOACTIVATE);
+    }
+
     /// <summary>Small-icon size in physical pixels at the system DPI (tray icons).</summary>
     public static int SmallIconSize()
     {

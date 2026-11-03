@@ -121,6 +121,7 @@ public partial class App : Application, IShell
             Services.GetRequiredService<IslandController>().Start();
             Services.GetRequiredService<Islet.App.Music.VisualizerController>().Start();
             Services.GetRequiredService<Islet.App.Music.NowPlayingAnnouncer>().Start();
+            Services.GetRequiredService<Islet.App.Agents.DecisionBroker>().Start();
             Services.GetRequiredService<Islet.App.Agents.AgentBridge>().Start();
             await RegisterShortcutsAsync();
             _instance.Listen(command => Dispatcher.BeginInvoke(() => OnInstanceCommand(command)));

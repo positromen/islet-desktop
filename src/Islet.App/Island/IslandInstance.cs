@@ -52,6 +52,8 @@ internal sealed class IslandInstance : IDisposable
 
     public IslandEdge Edge => Window.Edge;
 
+    public DisplayInfo Display => _display;
+
     public IslandState State => _machine.State;
 
     public void Apply(DisplayInfo display, IslandSettings island, IslandPalette palette)

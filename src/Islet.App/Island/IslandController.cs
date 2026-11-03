@@ -151,6 +151,15 @@ public sealed class IslandController : IslandHost, IDisposable
         target?.ToggleFromShortcut(Settings.TakeFocusWithShortcut);
     }
 
+    /// <summary>Where a decision card goes: the island on the display under the pointer, else the first one.</summary>
+    public (DisplayInfo Display, IslandEdge Edge)? CardAnchor()
+    {
+        var pointerDisplay = Displays.UnderCursor()?.DeviceName;
+        var target = (pointerDisplay is not null ? _instances.GetValueOrDefault(pointerDisplay) : null)
+            ?? _instances.Values.FirstOrDefault();
+        return target is null ? null : (target.Display, target.Edge);
+    }
+
     public void Dispose()
     {
         _settings.Changed -= OnSettingsChanged;
