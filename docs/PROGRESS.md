@@ -1,7 +1,7 @@
 # Progress
 
-Current milestone: M1 — Island shell (not started; needs docs/DESIGN.md approval first)
-Current task: none
+Current milestone: M1 — Island shell (DESIGN.md approved 2026-11-03)
+Current task: M1 task 5 (modes, module toggles, mouse gestures)
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -50,6 +50,16 @@ M0 (docs/plans/M0.md), all self-verified:
 - [x] 7. Settings window shell, diagnostics and network-use pages
 - [x] 8. isletctl stub, exit demo and measurements
 
+M1 (docs/plans/M1.md), self-verified:
+- [x] 1. Spring animator and activity engine
+- [x] 2. HookThread, global shortcuts, render loop tracking
+- [x] 3. Island window and surface: three styles, themes, opacity
+- [x] 4. States and motion: peek, expand, collapse, pin
+- [ ] 5. Modes, module toggles, mouse gestures
+- [ ] 6. Docking, multiple monitors, move and resize (+ ISL-19 AppBar, off by default)
+- [ ] 7. Fullscreen hide and maximized compaction
+- [ ] 8. Accent, island settings page, developer activities, exit demo
+
 ## M0 exit demo (all seen in the real app, screenshots in artifacts/screens/)
 - [x] Tray icon appears; menu: Open settings, Developer (Show HUD, Crash now), Quit Islet
 - [x] A settings toggle survives a restart (Start with Windows on → quit → start → still on; Run entry written, and removed when off)
@@ -59,6 +69,10 @@ M0 (docs/plans/M0.md), all self-verified:
 - [x] `/verify` all green: build with warnings as errors, 57 tests, format
 
 ## Wins
+- ✅ Island states: hover peeks, click expands with the spring, click-away/Esc/auto-collapse, double-click pins; Ctrl+Alt+I opens with keyboard focus and hands it back
+- ✅ Notch (concave ears), capsule and minimal render live; only the shape catches clicks
+- ✅ Hook thread + global shortcuts with conflict reporting; HUD shows fps, render callbacks, timers
+- ✅ Spring animator (exact damped oscillator) and activity engine
 - ✅ isletctl.exe: 1.6 MB NativeAOT, starts and exits in ~12 ms
 - ✅ Settings window with search, General, Network use and Diagnostics; redacted report copies to the clipboard
 - ✅ Tray icon and menu, start with Windows, click-through developer HUD
@@ -79,9 +93,11 @@ M0 (docs/plans/M0.md), all self-verified:
 - Windows 11 puts new tray icons in the overflow; drag it to the taskbar to keep it visible.
 - Tray "Show/hide island", "Show/hide Pip" and "Pause 1 h" arrive with M1 and M4. HUD fps and timers, and the Ctrl+Alt+Shift+D hotkey, arrive with the render loop and HookThread in M1.
 - Settings windows use the Windows accent colour (orange on this PC) through WPF-UI. DESIGN.md (M1) should say whether conventional windows keep the Windows accent or use lagoon.
+- Ctrl+Alt+I means open/close (with focus); show/hide moved to the tray menu (DESIGN.md §6).
 - Second-launch forwarding uses named events for now; full argument forwarding over the secured pipe comes with PLT-03 (M3).
 
 ## Session handoff
-- M0 done: 8 tasks, 57 tests, exit demo seen in the app, budgets met.
-- Next: M1 planning. First write docs/DESIGN.md for owner approval, and ask the ISL-19 question (Appendix A: AppBar reservation).
+- M1 tasks 1–4 done (126 tests). Owner decisions: DESIGN approved; ISL-19 AppBar built but off by default; shortcut focus is a setting (on by default); Ctrl+Alt+I opens/closes, tray shows/hides.
+- Next: task 5 (IIslandModule + four placeholder modes, mode row, Shift+wheel and ←/→, right-click menu).
+- Settings records use `set` (not `init`): the STJ source generator wipes defaults of missing init keys.
 - Local commits only; nothing pushed.
