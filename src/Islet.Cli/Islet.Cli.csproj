@@ -2,7 +2,7 @@
   <!-- isletctl.exe: NativeAOT, no reflection, source-generated JSON only. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <AssemblyName>isletctl</AssemblyName>
     <RootNamespace>Islet.Cli</RootNamespace>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
@@ -11,4 +11,12 @@
     <UseSystemResourceKeys>true</UseSystemResourceKeys>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The wire protocol is shared with Islet by source, so the CLI stays free of Core's dependencies. -->
+    <Compile Include="..\Islet.Core\Ipc\IpcProtocol.cs" Link="Ipc\IpcProtocol.cs" />
+    <Compile Include="..\Islet.Core\Ipc\IpcToken.cs" Link="Ipc\IpcToken.cs" />
+  </ItemGroup>
 </Project>

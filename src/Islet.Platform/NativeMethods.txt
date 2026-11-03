@@ -54,3 +54,8 @@ WINEVENT_SKIPOWNPROCESS
 IDesktopWallpaper
 DesktopWallpaper
 ShowWindow
+CredWrite
+CredRead
+CredDelete
+CredFree
+CREDENTIALW
