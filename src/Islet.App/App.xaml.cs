@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -132,7 +133,7 @@ public partial class App : Application, IShell
 
     public void ShowSettings()
     {
-        if (_quitting)
+        if (_quitting || CrashHandler.IsCrashing)
         {
             return;
         }
@@ -140,7 +141,11 @@ public partial class App : Application, IShell
         if (_settingsWindow is null)
         {
             _settingsWindow = ActivatorUtilities.CreateInstance<SettingsWindow>(Services, Services);
-            _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+            _settingsWindow.Closed += (_, _) =>
+            {
+                _ = ReleaseClosedWindowAsync(new WeakReference(_settingsWindow));
+                _settingsWindow = null;
+            };
             _settingsWindow.Show();
             Log.Information("Settings window opened");
             return;
@@ -156,6 +161,11 @@ public partial class App : Application, IShell
 
     public void ToggleHud()
     {
+        if (CrashHandler.IsCrashing)
+        {
+            return;
+        }
+
         if (_hud is { IsVisible: true })
         {
             _hud.Close();
@@ -194,6 +204,12 @@ public partial class App : Application, IShell
     // Event handler (async void allowed).
     private async void OnInstanceCommand(InstanceCommand command)
     {
+        // The crash prompt's modal loop still pumps messages; a crashing app does nothing else.
+        if (CrashHandler.IsCrashing)
+        {
+            return;
+        }
+
         Log.Information("Command from a second launch: {Command}", command);
         switch (command)
         {
@@ -223,6 +239,33 @@ public partial class App : Application, IShell
         {
             // Quitting.
         }
+    }
+
+    /// <summary>
+    /// Lazy windows give their memory back after closing (SPEC §6). An idle tray app allocates too
+    /// little to trigger a GC by itself, and WPF can hold a closed window briefly (last mouse-over or
+    /// focus element), so collect a few times until the window is gone.
+    /// </summary>
+    private static async Task ReleaseClosedWindowAsync(WeakReference closed)
+    {
+        foreach (var wait in (int[])[2, 8, 20])
+        {
+            await Task.Delay(TimeSpan.FromSeconds(wait));
+            await Task.Run(() =>
+            {
+                GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                GC.WaitForPendingFinalizers();
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            });
+            if (!closed.IsAlive)
+            {
+                Log.Debug("Closed window collected");
+                return;
+            }
+        }
+
+        Log.Warning("A closed window is still in memory after 30 s; it may be leaking");
     }
 
     private static async Task MarkHealthyLaterAsync(CrashPolicy policy, CancellationToken cancellationToken)

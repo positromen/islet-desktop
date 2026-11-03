@@ -16,7 +16,10 @@ namespace Islet.App.Diagnostics;
 /// </summary>
 internal sealed class CrashHandler(IsletPaths paths, CrashPolicy policy, RecentLog recentLog, AppInfo info)
 {
-    private int _handling;
+    private static int _handling;
+
+    /// <summary>True once a crash is being handled; the app then ignores commands and menus.</summary>
+    public static bool IsCrashing => Volatile.Read(ref _handling) == 1;
 
     public void Install(Application app)
     {
