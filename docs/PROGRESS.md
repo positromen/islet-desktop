@@ -1,7 +1,7 @@
 # Progress
 
-Current milestone: M4 — Pet v1 (Pip)
-Current task: M4 exit: owner's live checks (list under M4 exit demo)
+Current milestone: M5 — Command center (M4 built; owner's live checks still open)
+Current task: M5 task 1, audio endpoints
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -59,6 +59,16 @@ M1 (docs/plans/M1.md), self-verified:
 - [x] 6. Docking, multiple monitors, move and resize (+ ISL-19 AppBar, off by default)
 - [x] 7. Fullscreen hide and maximized compaction
 - [x] 8. Accent, island settings page, developer activities, exit demo
+
+M5 (docs/plans/M5.md):
+- [ ] 1. Audio endpoints: volume, mute, mic, headphones
+- [ ] 2. Per-app mixer
+- [ ] 3. Brightness
+- [ ] 4. Battery and power
+- [ ] 5. Network, radios, Do Not Disturb
+- [ ] 6. Devices and USB alerts
+- [ ] 7. Controls mode in the island
+- [ ] 8. Volume keys OSD, exit demo, measurements
 
 M4 (docs/plans/M4.md):
 - [x] 1. Pip rig and pet window: 11 expressions, breathing and blinks, 50–200% and 20–100% live (sheet: `Islet.exe --dev-pip-sheet <png>`, DEBUG); awake idle 0.19% CPU, 45 MB private working set
