@@ -86,6 +86,7 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.App.Pet.PetReactions>();
         builder.Services.AddSingleton<Islet.Platform.Input.KeyboardActivity>();
         builder.Services.AddSingleton<Islet.Platform.Audio.AudioEndpoints>();
+        builder.Services.AddSingleton<Islet.Platform.Input.VolumeKeyHook>();
         builder.Services.AddSingleton<Islet.App.Controls.AudioControls>();
         builder.Services.AddSingleton<Islet.Platform.Displays.BrightnessWatcher>();
         builder.Services.AddSingleton<Islet.App.Controls.BrightnessControls>();

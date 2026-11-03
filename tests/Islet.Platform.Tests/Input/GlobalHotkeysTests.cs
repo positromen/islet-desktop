@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Islet.Platform.Tests.Input;
 
+[Collection("HookThread")]
 public sealed class GlobalHotkeysTests : IDisposable
 {
     // An unlikely chord so the test doesn't fight the owner's real shortcuts.

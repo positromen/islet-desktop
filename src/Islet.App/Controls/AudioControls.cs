@@ -12,7 +12,7 @@ namespace Islet.App.Controls;
 /// republishes its state on the UI thread, and turns a headphone connection into an activity with
 /// an accent glow flash.
 /// </summary>
-public sealed class AudioControls(AudioEndpoints endpoints, IActivityEngine activities, ISettingsService settings, ILogger<AudioControls> logger) : IDisposable
+public sealed class AudioControls(AudioEndpoints endpoints, IActivityEngine activities, ISettingsService settings, Islet.Platform.Input.VolumeKeyHook keys, ILogger<AudioControls> logger) : IDisposable
 {
     public const string HeadphonesActivity = Islet.Core.Pet.PetActivityReactions.HeadphonesId;
 
@@ -30,6 +30,8 @@ public sealed class AudioControls(AudioEndpoints endpoints, IActivityEngine acti
         endpoints.OutputLeft += OnLeft;
         endpoints.Start();
         _shown = endpoints.State;
+        settings.Changed += OnSettingsChanged;
+        ApplyKeys(settings.Current.Controls.Normalized());
     }
 
     public void SetVolume(float level) => endpoints.SetVolume(level);
@@ -45,6 +47,8 @@ public sealed class AudioControls(AudioEndpoints endpoints, IActivityEngine acti
         endpoints.Changed -= OnChanged;
         endpoints.OutputArrived -= OnArrived;
         endpoints.OutputLeft -= OnLeft;
+        settings.Changed -= OnSettingsChanged;
+        keys.Dispose();
         endpoints.Dispose();
     }
 
@@ -60,6 +64,31 @@ public sealed class AudioControls(AudioEndpoints endpoints, IActivityEngine acti
             _shown = state;
             Changed?.Invoke(this, state);
         });
+
+    // CTL-14: the volume-key hook runs only while the owner's switch is on.
+    private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
+    {
+        if (e.Current.Controls.ReplaceVolumeFlyout != e.Previous.Controls.ReplaceVolumeFlyout)
+        {
+            ApplyKeys(e.Current.Controls.Normalized());
+        }
+    }
+
+    private void ApplyKeys(ControlsSettings controls) =>
+        _ = controls.ReplaceVolumeFlyout ? keys.StartAsync(OnVolumeKey) : keys.StopAsync();
+
+    // Thread pool: Core Audio's callback then raises the island's OSD (ACT-03).
+    private void OnVolumeKey(VolumeKey key)
+    {
+        if (key == VolumeKey.Mute)
+        {
+            endpoints.SetMuted(!endpoints.State.Muted);
+        }
+        else
+        {
+            endpoints.ChangeVolume(VolumeKeys.Step(key, settings.Current.Controls.Normalized().WheelStepPercent));
+        }
+    }
 
     private void OnLeft(object? sender, (string Name, AudioFormFactor Form) device)
     {

@@ -7,6 +7,7 @@ public enum InstanceCommand
     DevCrash,
     ShowAgentSettings,
     ShowPetSettings,
+    ShowControlsSettings,
     FindPet,
     DevAction,
 }

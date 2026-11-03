@@ -1,0 +1,56 @@
+<Page x:Class="Islet.App.Settings.Pages.ControlsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      Title="Controls"
+      Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+  <!-- CTL-14/16/18/19: the Command center's options. -->
+  <StackPanel Margin="32,20,32,32">
+    <ui:TextBlock Text="Controls" FontTypography="Title" Margin="0,0,0,8" />
+    <ui:TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,16"
+                  Text="Volume, brightness, radios and devices in the island's Controls mode, and the alerts they raise." />
+
+    <ui:TextBlock Text="Volume" FontTypography="BodyStrong" Margin="0,0,0,8" />
+    <ui:CardControl Icon="{ui:SymbolIcon Keyboard24}">
+      <ui:CardControl.Header>
+        <StackPanel>
+          <ui:TextBlock Text="Show Islet's volume instead of Windows'" FontTypography="Body" />
+          <ui:TextBlock TextWrapping="Wrap" FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="The volume keys work as before, but the island shows the change and Windows' flyout stays away. Islet only looks at the three volume keys; every other key goes straight through." />
+        </StackPanel>
+      </ui:CardControl.Header>
+      <ui:ToggleSwitch IsChecked="{Binding ReplaceFlyout}" AutomationProperties.Name="Show Islet's volume instead of Windows'" />
+    </ui:CardControl>
+    <ui:CardControl Icon="{ui:SymbolIcon Options24}" Margin="0,4,0,0">
+      <ui:CardControl.Header>
+        <StackPanel>
+          <ui:TextBlock Text="Volume step" FontTypography="Body" />
+          <ui:TextBlock Text="{Binding StepLabel}" FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+      </ui:CardControl.Header>
+      <Slider Width="200" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Step}" AutomationProperties.Name="Volume step" />
+    </ui:CardControl>
+
+    <ui:TextBlock Text="Alerts" FontTypography="BodyStrong" Margin="0,20,0,8" />
+    <ui:CardControl Icon="{ui:SymbolIcon HeadphonesSoundWave24}">
+      <ui:CardControl.Header>
+        <ui:TextBlock Text="When headphones connect or disconnect" FontTypography="Body" />
+      </ui:CardControl.Header>
+      <ui:ToggleSwitch IsChecked="{Binding HeadphoneAlerts}" AutomationProperties.Name="Headphone alerts" />
+    </ui:CardControl>
+    <ui:CardControl Icon="{ui:SymbolIcon UsbStick24}" Margin="0,4,0,0">
+      <ui:CardControl.Header>
+        <ui:TextBlock Text="When a USB drive is plugged in or removed" FontTypography="Body" />
+      </ui:CardControl.Header>
+      <ui:ToggleSwitch IsChecked="{Binding UsbAlerts}" AutomationProperties.Name="USB alerts" />
+    </ui:CardControl>
+    <ui:CardControl Icon="{ui:SymbolIcon Battery624}" Margin="0,4,0,0">
+      <ui:CardControl.Header>
+        <StackPanel>
+          <ui:TextBlock Text="Low battery alerts" FontTypography="Body" />
+          <ui:TextBlock Text="At 20, 10 and 5%. The last one is urgent." FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+      </ui:CardControl.Header>
+    </ui:CardControl>
+  </StackPanel>
+</Page>

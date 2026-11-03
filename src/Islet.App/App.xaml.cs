@@ -71,6 +71,7 @@ public partial class App : Application, IShell
                 { DevCrash: true } => InstanceCommand.DevCrash,
                 { OpenAgentSettings: true } => InstanceCommand.ShowAgentSettings,
                 { OpenPetSettings: true } => InstanceCommand.ShowPetSettings,
+                { OpenControlsSettings: true } => InstanceCommand.ShowControlsSettings,
                 { FindPet: true } => InstanceCommand.FindPet,
                 { DevAction: not null } when AppInfo.IsDebugBuild => InstanceCommand.DevAction,
                 _ => InstanceCommand.ShowSettings,
@@ -166,6 +167,10 @@ public partial class App : Application, IShell
                 else if (options.OpenPetSettings)
                 {
                     _settingsWindow?.ShowPage(typeof(Settings.Pages.PetPage));
+                }
+                else if (options.OpenControlsSettings)
+                {
+                    _settingsWindow?.ShowPage(typeof(Settings.Pages.ControlsPage));
                 }
             }
         }
@@ -335,6 +340,10 @@ public partial class App : Application, IShell
             case InstanceCommand.ShowPetSettings:
                 ShowSettings();
                 _settingsWindow?.ShowPage(typeof(Settings.Pages.PetPage));
+                break;
+            case InstanceCommand.ShowControlsSettings:
+                ShowSettings();
+                _settingsWindow?.ShowPage(typeof(Settings.Pages.ControlsPage));
                 break;
             case InstanceCommand.FindPet:
                 FindPet();
