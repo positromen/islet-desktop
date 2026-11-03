@@ -95,7 +95,7 @@ public sealed class ExpandedView : Grid, IAnimated
             var current = ReferenceEquals(module, _modules.Current);
             var label = new TextBlock
             {
-                Text = module.Title,
+                Text = RowLabel(module.Title),
                 FontFamily = TextFont,
                 FontSize = 13,
                 FontWeight = current ? FontWeights.SemiBold : FontWeights.Normal,
@@ -108,7 +108,7 @@ public sealed class ExpandedView : Grid, IAnimated
                 Margin = new Thickness(0, 4, 0, 0),
                 Background = current ? new SolidColorBrush(_palette.Accent) : Brushes.Transparent,
             };
-            var tab = new StackPanel { Margin = new Thickness(0, 0, 18, 0), Background = Brushes.Transparent, Cursor = Cursors.Hand };
+            var tab = new StackPanel { Margin = new Thickness(0, 0, 14, 0), Background = Brushes.Transparent, Cursor = Cursors.Hand };
             tab.Children.Add(label);
             tab.Children.Add(underline);
             AutomationPropertiesHelper.Name(tab, module.Title);
@@ -132,6 +132,14 @@ public sealed class ExpandedView : Grid, IAnimated
             aware.ApplyPalette(_palette);
         }
     }
+
+    /// <summary>The mode row uses short labels so five modes fit in 420 DIP (DESIGN.md §8).</summary>
+    private static string RowLabel(string title) => title switch
+    {
+        "Command center" => "Controls",
+        "System status" => "Status",
+        _ => title,
+    };
 
     private StackPanel Placeholder(ModePlaceholder placeholder) => new()
     {

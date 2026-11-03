@@ -171,7 +171,7 @@ Render hook attached only while a spring is moving. Brushes and geometries froze
 ## 8. Copy glossary
 | Use | Say | Don't say |
 |---|---|---|
-| Mode names | Music, Command center, System status, Calendar | Dashboard, Hub |
+| Mode names | Music, Agents, Command center, System status, Calendar (mode row: Music, Agents, Controls, Status, Calendar) | Dashboard, Hub |
 | Shape names (settings) | Notch, Capsule, Minimal | Dynamic Island, pill thing |
 | Show / hide | Show island, Hide island | Toggle |
 | Pinning | Pin open, Unpin | Lock |

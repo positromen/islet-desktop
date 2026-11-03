@@ -138,6 +138,7 @@ internal sealed class IslandInstance : IDisposable
             }
         }
 
+        Serilog.Log.Debug("Island input: shortcut");
         _machine.Toggle();
     }
 
@@ -183,6 +184,7 @@ internal sealed class IslandInstance : IDisposable
     {
         if (_machine.State == IslandState.Expanded && !Window.ShapeBounds.Contains(Window.PointFromScreen(new Point(x, y))))
         {
+            Serilog.Log.Debug("Island input: click away at {X},{Y}", x, y);
             _machine.ClickAway();
         }
     }
@@ -219,12 +221,18 @@ internal sealed class IslandInstance : IDisposable
         Window.PointerExited += (_, _) => _machine.PointerExited();
         Window.Clicked += (_, count) =>
         {
+            Serilog.Log.Debug("Island input: click x{Count}", count);
             if (count >= 2)
             {
                 _machine.DoubleClick();
             }
             else if (_machine.State != IslandState.Expanded)
             {
+                if (_activity?.Id.StartsWith(Agents.AgentHub.ActivityPrefix, StringComparison.Ordinal) == true)
+                {
+                    _host.Modules.Select("agents");
+                }
+
                 _machine.Click();
             }
         };
@@ -233,6 +241,7 @@ internal sealed class IslandInstance : IDisposable
             switch (e.Key)
             {
                 case Key.Escape:
+                    Serilog.Log.Debug("Island input: Escape");
                     _machine.Escape();
                     e.Handled = true;
                     break;

@@ -65,17 +65,3 @@ public sealed class AgentBridge(PipeServer pipe, BridgeInstaller installer, IAge
         }
     }
 }
-
-/// <summary>Task 2 placeholder: logs event names only (never prompts, commands or file contents).</summary>
-public sealed class LoggingAgentSink(ILogger<LoggingAgentSink> logger) : IAgentEventSink
-{
-    public Task<string?> HandleAsync(IpcRequest request, CancellationToken cancellationToken)
-    {
-        using var doc = System.Text.Json.JsonDocument.Parse(request.Payload);
-        var root = doc.RootElement;
-        var name = root.TryGetProperty("hook_event_name", out var n) ? n.GetString() : "?";
-        var tool = root.TryGetProperty("tool_name", out var t) ? t.GetString() : null;
-        logger.LogInformation("Agent event {Agent} {Event} {Tool} (decision: {Decision}, {Depth} ancestors)", request.Agent, name, tool, request.WantsDecision, request.Ancestry.Count);
-        return Task.FromResult<string?>(null);
-    }
-}

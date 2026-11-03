@@ -1,0 +1,193 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using Islet.App.Agents;
+using Islet.App.Motion;
+using Islet.App.Themes;
+using Islet.Core.Agents;
+using Islet.Core.Island;
+
+namespace Islet.App.Island.Modes;
+
+/// <summary>AGT-05: the Agents mode — every running agent session with what it's doing now.</summary>
+public sealed class AgentsModule : IIslandModule, IIslandModuleUpdates, IDisposable
+{
+    private readonly AgentHub _hub;
+
+    public AgentsModule(AgentHub hub)
+    {
+        _hub = hub;
+        _hub.Changed += OnChanged;
+    }
+
+    public event EventHandler? Updated;
+
+    public string Id => "agents";
+
+    public string Title => "Agents";
+
+    public string Glyph => "";
+
+    public int Order => 2;
+
+    public double ExpandedHeight => 220;
+
+    public string PeekSummary => _hub.Sessions.Count switch
+    {
+        0 => "No agents running",
+        1 => $"{_hub.Sessions[0].Project}: {_hub.Sessions[0].Action}",
+        var n => $"{n} sessions",
+    };
+
+    public object CreateExpandedView() => new AgentsView(_hub);
+
+    public void Activate()
+    {
+        // The view refreshes itself while on screen.
+    }
+
+    public void Deactivate()
+    {
+        // Nothing to stop; events arrive from the bridge either way.
+    }
+
+    public void Dispose() => _hub.Changed -= OnChanged;
+
+    private void OnChanged(object? sender, EventArgs e) => Updated?.Invoke(this, EventArgs.Empty);
+}
+
+/// <summary>Session rows: state dot, project, current action, elapsed. Click a row → its terminal.</summary>
+public sealed class AgentsView : StackPanel, IPaletteAware
+{
+    private const int MaxRows = 4;
+    private static readonly FontFamily TextFont = new("Segoe UI Variable Text, Segoe UI");
+    private static readonly FontFamily DisplayFont = new("Segoe UI Variable Display, Segoe UI");
+
+    private readonly AgentHub _hub;
+    private readonly DispatcherTimer _timer;
+    private IslandPalette? _palette;
+
+    public AgentsView(AgentHub hub)
+    {
+        _hub = hub;
+        Margin = new Thickness(4, 10, 4, 0);
+        _timer = UiTimers.Create(TimeSpan.FromSeconds(1), (_, _) => Rebuild(), Dispatcher);
+        Loaded += (_, _) =>
+        {
+            _hub.Changed += OnChanged;
+            UiTimers.Start(_timer);
+            Rebuild();
+        };
+        Unloaded += (_, _) =>
+        {
+            _hub.Changed -= OnChanged;
+            UiTimers.Stop(_timer);
+        };
+    }
+
+    public void ApplyPalette(IslandPalette palette)
+    {
+        _palette = palette;
+        Rebuild();
+    }
+
+    private void OnChanged(object? sender, EventArgs e) => Rebuild();
+
+    private void Rebuild()
+    {
+        if (_palette is not { } p)
+        {
+            return;
+        }
+
+        Children.Clear();
+        var sessions = _hub.Sessions;
+        if (sessions.Count == 0)
+        {
+            VerticalAlignment = VerticalAlignment.Center;
+            Children.Add(new TextBlock { Text = "No agents running", FontFamily = DisplayFont, FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = p.TextPrimary, HorizontalAlignment = HorizontalAlignment.Center });
+            Children.Add(new TextBlock { Text = "Connect Claude Code in settings to see its work here.", FontFamily = TextFont, FontSize = 13, Foreground = p.TextSecondary, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) });
+            return;
+        }
+
+        VerticalAlignment = VerticalAlignment.Top;
+        foreach (var session in sessions.Take(MaxRows))
+        {
+            Children.Add(Row(session, p));
+        }
+
+        if (sessions.Count > MaxRows)
+        {
+            Children.Add(new TextBlock { Text = $"{sessions.Count - MaxRows} more", FontFamily = TextFont, FontSize = 12, Foreground = p.TextSecondary, Margin = new Thickness(20, 4, 0, 0) });
+        }
+    }
+
+    private Border Row(AgentSession s, IslandPalette p)
+    {
+        var dot = new Ellipse { Width = 8, Height = 8, Fill = StateBrush(s.State, p), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+        var text = new StackPanel();
+        text.Children.Add(new TextBlock { Text = s.Project, FontFamily = TextFont, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = p.TextPrimary, TextTrimming = TextTrimming.CharacterEllipsis });
+        text.Children.Add(new TextBlock
+        {
+            Text = s.State == AgentState.Error ? $"{s.Action} ({s.LastError})" : s.Action,
+            FontFamily = TextFont,
+            FontSize = 12,
+            Foreground = p.TextSecondary,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            ToolTip = s.Detail,
+        });
+        var elapsed = DateTimeOffset.UtcNow - s.StartedAt;
+        var time = new TextBlock
+        {
+            Text = elapsed.TotalHours >= 1 ? elapsed.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture) : elapsed.ToString(@"m\:ss", CultureInfo.InvariantCulture),
+            FontFamily = TextFont,
+            FontSize = 12,
+            Foreground = p.TextSecondary,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(12, 0, 0, 0),
+        };
+        System.Windows.Documents.Typography.SetNumeralAlignment(time, FontNumeralAlignment.Tabular);
+
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(text, 1);
+        Grid.SetColumn(time, 2);
+        grid.Children.Add(dot);
+        grid.Children.Add(text);
+        grid.Children.Add(time);
+
+        var row = new Border { Child = grid, Padding = new Thickness(10, 6, 10, 6), CornerRadius = new CornerRadius(12), Background = Brushes.Transparent, Cursor = Cursors.Hand, Margin = new Thickness(0, 0, 0, 2) };
+        row.MouseEnter += (_, _) => row.Background = p.Raised;
+        row.MouseLeave += (_, _) => row.Background = Brushes.Transparent;
+        var id = s.Id;
+        row.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            _hub.Focus(id);
+        };
+        System.Windows.Automation.AutomationProperties.SetName(row, $"{s.Project}: {s.Action}. Open its terminal");
+        return row;
+    }
+
+    private static Brush StateBrush(AgentState state, IslandPalette p) => state switch
+    {
+        AgentState.Working => new SolidColorBrush(p.Accent),
+        AgentState.NeedsInput => Frozen(0xFF, 0xB0, 0x20),
+        AgentState.Done => Frozen(0x34, 0xC7, 0x7B),
+        AgentState.Error => Frozen(0xFF, 0x4D, 0x4F),
+        _ => p.TextSecondary,
+    };
+
+    private static SolidColorBrush Frozen(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+}

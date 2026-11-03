@@ -35,8 +35,8 @@ public sealed class PlaceholderModule(string id, string title, string glyph, int
     public static IReadOnlyList<IslandModuleRegistration> Registrations { get; } =
     [
         new("music", 1, () => new PlaceholderModule("music", "Music", "", 1, 180, "Nothing playing", new("Nothing playing", "Start music in any app to see it here."))),
-        new("controls", 2, () => new PlaceholderModule("controls", "Command center", "", 2, 300, "Quick controls", new("Command center", "Volume, brightness and quick toggles arrive here."))),
-        new("status", 3, () => new PlaceholderModule("status", "System status", "", 3, 220, "All quiet", new("System status", "CPU, memory and battery arrive here."))),
-        new("calendar", 4, () => new PlaceholderModule("calendar", "Calendar", "", 4, 260, "No calendar yet", new("No calendar yet", "Add a calendar feed in settings to see today here."))),
+        new("controls", 3, () => new PlaceholderModule("controls", "Command center", "", 3, 300, "Quick controls", new("Command center", "Volume, brightness and quick toggles arrive here."))),
+        new("status", 4, () => new PlaceholderModule("status", "System status", "", 4, 220, "All quiet", new("System status", "CPU, memory and battery arrive here."))),
+        new("calendar", 5, () => new PlaceholderModule("calendar", "Calendar", "", 5, 260, "No calendar yet", new("No calendar yet", "Add a calendar feed in settings to see today here."))),
     ];
 }

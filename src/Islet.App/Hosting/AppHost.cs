@@ -97,7 +97,9 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.App.Music.NowPlayingAnnouncer>();
         builder.Services.AddSingleton<Islet.Platform.Ipc.PipeServer>();
         builder.Services.AddSingleton<Islet.App.Agents.BridgeInstaller>();
-        builder.Services.AddSingleton<Islet.App.Agents.IAgentEventSink, Islet.App.Agents.LoggingAgentSink>();
+        builder.Services.AddSingleton<Islet.Core.Agents.AgentSessionTracker>();
+        builder.Services.AddSingleton<Islet.App.Agents.AgentHub>();
+        builder.Services.AddSingleton<Islet.App.Agents.IAgentEventSink>(sp => sp.GetRequiredService<Islet.App.Agents.AgentHub>());
         builder.Services.AddSingleton<Islet.App.Agents.AgentBridge>();
         builder.Services.AddSingleton<Islet.Core.Secrets.ISecretStore, Islet.Platform.Secrets.CredentialStore>();
         builder.Services.AddSingleton<Islet.App.Island.Modes.IslandModuleCatalog>();
