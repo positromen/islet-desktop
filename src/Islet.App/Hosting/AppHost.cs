@@ -1,8 +1,10 @@
 using System.IO;
 using Islet.App.Diagnostics;
+using Islet.App.Motion;
 using Islet.App.Shell;
 using Islet.App.Tray;
 using Islet.Core;
+using Islet.Core.Activities;
 using Islet.Core.Capabilities;
 using Islet.Core.Diagnostics;
 using Islet.Core.Settings;
@@ -10,6 +12,7 @@ using Islet.Core.Signals;
 using Islet.Core.Startup;
 using Islet.Core.Storage;
 using Islet.Platform.Capabilities;
+using Islet.Platform.Input;
 using Islet.Platform.Startup;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -71,6 +74,10 @@ internal static class AppHost
         builder.Services.AddSingleton<IStartupRegistration, RunKeyStartupRegistration>();
         builder.Services.AddSingleton<StartWithWindows>();
         builder.Services.AddSingleton<TrayIconHost>();
+        builder.Services.AddSingleton<HookThread>();
+        builder.Services.AddSingleton<GlobalHotkeys>();
+        builder.Services.AddSingleton<RenderLoop>();
+        builder.Services.AddSingleton<IActivityEngine, ActivityEngine>();
         foreach (var probe in Probes.All)
         {
             builder.Services.AddSingleton(probe);

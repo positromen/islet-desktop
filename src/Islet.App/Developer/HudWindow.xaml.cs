@@ -3,42 +3,43 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Islet.App.Hosting;
+using Islet.App.Motion;
 using Islet.Core.Signals;
 using Islet.Platform.Windows;
 
 namespace Islet.App.Developer;
 
 /// <summary>
-/// Developer HUD stub: working set, GC counts, active producers and uptime, refreshed once a second
-/// while visible. fps and timers arrive with the render loop in M1; the Ctrl+Alt+Shift+D hotkey
-/// arrives with the HookThread in M1.
+/// Developer HUD (DEBUG, Ctrl+Alt+Shift+D): fps, render callbacks, timers, producers, memory,
+/// GC counts. Refreshes once a second while visible.
 /// </summary>
 public partial class HudWindow : Window
 {
     private readonly ISignalBus _bus;
     private readonly AppInfo _info;
+    private readonly RenderLoop _renderLoop;
     private readonly DispatcherTimer _timer;
 
-    public HudWindow(ISignalBus bus, AppInfo info)
+    public HudWindow(ISignalBus bus, AppInfo info, RenderLoop renderLoop)
     {
         _bus = bus;
         _info = info;
+        _renderLoop = renderLoop;
         InitializeComponent();
-        _timer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Refresh(), Dispatcher);
-        _timer.Stop();
+        _timer = UiTimers.Create(TimeSpan.FromSeconds(1), (_, _) => Refresh(), Dispatcher);
         IsVisibleChanged += (_, _) =>
         {
             if (IsVisible)
             {
+                UiTimers.Start(_timer);
                 Refresh();
-                _timer.Start();
             }
             else
             {
-                _timer.Stop();
+                UiTimers.Stop(_timer);
             }
         };
-        Closed += (_, _) => _timer.Stop();
+        Closed += (_, _) => UiTimers.Stop(_timer);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -53,11 +54,14 @@ public partial class HudWindow : Window
         var producers = _bus.ActiveProducers;
         (string Label, string Value)[] rows =
         [
-            ("fps", "— (render loop in M1)"),
+            ("fps", _renderLoop.Fps > 0 ? _renderLoop.Fps.ToString("0", c) : "idle"),
+            ("animations", _renderLoop.ActiveAnimations.ToString(c)),
+            ("render callbacks", _renderLoop.TotalCallbacks.ToString(c)),
+            ("timers", UiTimers.Running.ToString(c)),
+            ("producers", producers.Count == 0 ? "none" : string.Join(", ", producers)),
             ("working set", string.Create(c, $"{Environment.WorkingSet / (1024.0 * 1024):0.0} MB")),
             ("managed heap", string.Create(c, $"{GC.GetTotalMemory(false) / (1024.0 * 1024):0.0} MB")),
             ("GC 0 / 1 / 2", string.Create(c, $"{GC.CollectionCount(0)} / {GC.CollectionCount(1)} / {GC.CollectionCount(2)}")),
-            ("producers", producers.Count == 0 ? "none" : string.Join(", ", producers)),
             ("uptime", _info.Uptime.ToString(@"hh\:mm\:ss", c)),
             ("safe mode", _info.SafeMode ? "on" : "off"),
         ];

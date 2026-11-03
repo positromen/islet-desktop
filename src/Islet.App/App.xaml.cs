@@ -13,9 +13,11 @@ using Islet.App.Tray;
 using Islet.Core;
 using Islet.Core.Capabilities;
 using Islet.Core.Diagnostics;
+using Islet.Core.Input;
 using Islet.Core.Settings;
 using Islet.Core.Startup;
 using Islet.Core.Storage;
+using Islet.Platform.Input;
 using Islet.Platform.Process;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -115,6 +117,7 @@ public partial class App : Application, IShell
             }
 
             Services.GetRequiredService<TrayIconHost>().Create();
+            await RegisterShortcutsAsync();
             _instance.Listen(command => Dispatcher.BeginInvoke(() => OnInstanceCommand(command)));
             _ = MarkHealthyLaterAsync(crashPolicy, _lifetime.Token);
             _ = ProbeCapabilitiesAsync(_lifetime.Token);
@@ -157,6 +160,17 @@ public partial class App : Application, IShell
         }
 
         _settingsWindow.Activate();
+    }
+
+    /// <summary>Ctrl+Alt+I. The island itself arrives in M1 task 3.</summary>
+    public void ToggleIsland()
+    {
+        if (CrashHandler.IsCrashing)
+        {
+            return;
+        }
+
+        Log.Information("Toggle island requested");
     }
 
     public void ToggleHud()
@@ -224,6 +238,30 @@ public partial class App : Application, IShell
                 break;
             default:
                 break;
+        }
+    }
+
+    /// <summary>ISL-17: default shortcuts. A conflict becomes a capability row with the fix, never a crash.</summary>
+    private async Task RegisterShortcutsAsync()
+    {
+        var hotkeys = Services.GetRequiredService<GlobalHotkeys>();
+        var registry = Services.GetRequiredService<ICapabilityRegistry>();
+        var shortcuts = new List<(string Id, string Name, KeyChord Chord, Action Action)>
+        {
+            ("shortcut.toggle-island", "Shortcut: show or hide the island", KeyChord.ToggleIsland, ToggleIsland),
+        };
+        if (AppInfo.IsDebugBuild)
+        {
+            shortcuts.Add(("shortcut.hud", "Shortcut: developer HUD", KeyChord.DeveloperHud, ToggleHud));
+        }
+
+        foreach (var (id, name, chord, action) in shortcuts)
+        {
+            // Hotkeys fire on the hook thread; hand the work to the UI thread and return at once.
+            var result = await hotkeys.RegisterAsync(id, chord, () => Dispatcher.BeginInvoke(action));
+            registry.Set(result.Registered
+                ? new Capability(id, name, CapabilityState.Available, $"{chord} is ready")
+                : new Capability(id, name, CapabilityState.Unavailable, result.Problem));
         }
     }
 

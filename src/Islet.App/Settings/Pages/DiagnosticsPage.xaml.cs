@@ -9,6 +9,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Islet.App.Hosting;
+using Islet.App.Motion;
 using Islet.Core;
 using Islet.Core.Capabilities;
 using Islet.Core.Diagnostics;
@@ -29,19 +30,18 @@ public sealed partial class DiagnosticsPage : Page, IDisposable
         InitializeComponent();
 
         // Counters refresh once a second, only while the page is on screen.
-        _timer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => _viewModel.Refresh(), Dispatcher);
-        _timer.Stop();
+        _timer = UiTimers.Create(TimeSpan.FromSeconds(1), (_, _) => _viewModel.Refresh(), Dispatcher);
         Loaded += (_, _) =>
         {
             _viewModel.Refresh();
-            _timer.Start();
+            UiTimers.Start(_timer);
         };
-        Unloaded += (_, _) => _timer.Stop();
+        Unloaded += (_, _) => UiTimers.Stop(_timer);
     }
 
     public void Dispose()
     {
-        _timer.Stop();
+        UiTimers.Stop(_timer);
         _viewModel.Dispose();
     }
 }

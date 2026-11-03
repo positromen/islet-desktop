@@ -5,6 +5,8 @@ public interface IShell
 {
     void ShowSettings();
 
+    void ToggleIsland();
+
     Task QuitAsync();
 
     bool IsHudVisible { get; }
