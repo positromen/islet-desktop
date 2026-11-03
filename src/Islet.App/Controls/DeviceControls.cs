@@ -13,7 +13,7 @@ namespace Islet.App.Controls;
 /// </summary>
 public sealed class DeviceControls(DeviceWatchers watchers, IActivityEngine activities, ISettingsService settings, TimeProvider time, ILogger<DeviceControls> logger) : IDisposable
 {
-    public const string ActivityId = "controls.usb";
+    public const string ActivityId = Islet.Core.Pet.PetActivityReactions.UsbId;
 
     private readonly DeviceAlertGate _gate = new(time);
 
@@ -66,6 +66,12 @@ public sealed class DeviceControls(DeviceWatchers watchers, IActivityEngine acti
         foreach (var device in watchers.Devices.Where(d => d.Kind == DeviceKind.Bluetooth))
         {
             logger.LogInformation("Bluetooth: {Connected}, battery {Battery}", device.Connected ? "connected" : "paired", device.Battery is { } b ? $"{b}%" : "not reported");
+        }
+
+        var batteries = await DeviceWatchers.BatteryByContainerAsync().ConfigureAwait(false);
+        foreach (var (_, (name, level)) in batteries)
+        {
+            logger.LogInformation("Battery on a device: {Level}% ({Name})", level, name);
         }
 
         logger.LogInformation("Devices: {Usb} USB drives, {Bluetooth} paired Bluetooth devices", watchers.Devices.Count(d => d.Kind == DeviceKind.UsbStorage), watchers.Devices.Count(d => d.Kind == DeviceKind.Bluetooth));

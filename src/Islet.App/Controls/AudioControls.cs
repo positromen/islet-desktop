@@ -14,7 +14,7 @@ namespace Islet.App.Controls;
 /// </summary>
 public sealed class AudioControls(AudioEndpoints endpoints, IActivityEngine activities, ISettingsService settings, ILogger<AudioControls> logger) : IDisposable
 {
-    public const string HeadphonesActivity = "controls.headphones";
+    public const string HeadphonesActivity = Islet.Core.Pet.PetActivityReactions.HeadphonesId;
 
     /// <summary>Raised on the UI thread with the current speakers and microphone state.</summary>
     public event EventHandler<EndpointState>? Changed;

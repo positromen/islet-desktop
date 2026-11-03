@@ -16,7 +16,7 @@ namespace Islet.App.Controls;
 /// </summary>
 public sealed class ConnectivityControls(IActivityEngine activities, ILogger<ConnectivityControls> logger)
 {
-    public const string ActivityId = "controls.network";
+    public const string ActivityId = Islet.Core.Pet.PetActivityReactions.NetworkId;
 
     /// <summary>Raised on the UI thread when the connection changes.</summary>
     public event EventHandler<NetworkState>? Changed;

@@ -16,6 +16,8 @@ public sealed class DeviceWatchers(ILogger<DeviceWatchers> logger) : IDisposable
 {
     private const string IsConnected = "System.Devices.Aep.IsConnected";
     private const string IsPaired = "System.Devices.Aep.IsPaired";
+    private const string AepContainer = "System.Devices.Aep.ContainerId";
+    private const string Container = "System.Devices.ContainerId";
 
     // DEVPKEY_Bluetooth_Battery-style level some drivers publish on the endpoint (spike, CTL-20).
     private const string Battery = "{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2";
@@ -57,7 +59,7 @@ public sealed class DeviceWatchers(ILogger<DeviceWatchers> logger) : IDisposable
             _usb.EnumerationCompleted += (_, _) => _usbReady = true;
             _usb.Start();
 
-            _bluetooth = DeviceInformation.CreateWatcher(BluetoothAqs, [IsConnected, IsPaired, Battery], DeviceInformationKind.AssociationEndpoint);
+            _bluetooth = DeviceInformation.CreateWatcher(BluetoothAqs, [IsConnected, IsPaired, Battery, AepContainer], DeviceInformationKind.AssociationEndpoint);
             _bluetooth.Added += (_, info) => Add(info.Id, DeviceKind.Bluetooth, info.Name, Flag(info.Properties, IsConnected), Level(info.Properties), announce: false);
             _bluetooth.Updated += (_, update) => UpdateBluetooth(update);
             _bluetooth.Removed += (_, update) => Remove(update.Id, announce: false);
@@ -69,6 +71,31 @@ public sealed class DeviceWatchers(ILogger<DeviceWatchers> logger) : IDisposable
         {
             logger.LogWarning(ex, "Device watchers couldn't start");
         }
+    }
+
+    /// <summary>
+    /// CTL-20: battery levels Windows keeps on the PnP devices of a Bluetooth headset (the hands-free
+    /// device carries it), keyed by container. One level per device; no left, right or case.
+    /// </summary>
+    public static async Task<IReadOnlyDictionary<Guid, (string Name, int Level)>> BatteryByContainerAsync()
+    {
+        var result = new Dictionary<Guid, (string, int)>();
+        try
+        {
+            var all = await DeviceInformation.FindAllAsync("System.Devices.Present:=System.StructuredQueryType.Boolean#True", [Battery, Container], DeviceInformationKind.Device);
+            foreach (var device in all)
+            {
+                if (Level(device.Properties) is { } level && device.Properties.TryGetValue(Container, out var c) && c is Guid container)
+                {
+                    result[container] = (device.Name, level);
+                }
+            }
+        }
+        catch (COMException)
+        {
+        }
+
+        return result;
     }
 
     public void Dispose()

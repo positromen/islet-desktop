@@ -16,7 +16,7 @@ namespace Islet.App.Controls;
 /// </summary>
 public sealed class PowerControls(IActivityEngine activities, ISettingsService settings, ILogger<PowerControls> logger)
 {
-    public const string ActivityId = "controls.battery";
+    public const string ActivityId = Islet.Core.Pet.PetActivityReactions.BatteryId;
 
     private readonly BatteryAlerts _alerts = new();
 

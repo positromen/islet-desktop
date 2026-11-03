@@ -211,16 +211,22 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
     // PET-27: a new activity owning the island gets a look up (agent and music items have their own reactions).
     private void OnActivitiesChanged(object? sender, ActivitySnapshot snapshot) => Ui(() =>
     {
+        // Keyed by id and title: the headphone or USB item can be replaced in place (connect, then disconnect).
         var owner = snapshot.Owner;
-        if (owner?.Id == _activityOwner)
+        var key = owner is null ? null : $"{owner.Id}|{owner.Title}";
+        if (key == _activityOwner)
         {
             return;
         }
 
-        _activityOwner = owner?.Id;
-        if (owner is not null && owner.Source is not ("agent" or "music" or "volume"))
+        _activityOwner = key;
+        if (owner is not null && PetActivityReactions.For(owner.Id, owner.Source, owner.Title) is { } reaction)
         {
-            pet.React("surprised", 1.4);
+            pet.React(reaction.Clip, reaction.Seconds);
+            if (reaction.Moment is { } moment)
+            {
+                pet.Say(moment);
+            }
         }
     });
 

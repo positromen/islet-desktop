@@ -13,11 +13,11 @@ public sealed record DeveloperAction(string Id, string? Group, string Label, Act
 /// SPEC §3.3 developer tools (DEBUG builds): the single list behind the tray's Developer menu and
 /// the <c>--dev &lt;id&gt;</c> switch, so scripts exercise exactly what the menu items run.
 /// </summary>
-public sealed class DeveloperActions(IShell shell, PetController pet, PetReactions reactions, PowerControls power)
+public sealed class DeveloperActions(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities)
 {
     public const string HudId = "hud";
 
-    public IReadOnlyList<DeveloperAction> All { get; } = Build(shell, pet, reactions, power);
+    public IReadOnlyList<DeveloperAction> All { get; } = Build(shell, pet, reactions, power, activities);
 
     public bool Run(string id)
     {
@@ -26,7 +26,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         return action is not null;
     }
 
-    private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power)
+    private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities)
     {
         var all = new List<DeveloperAction> { new(HudId, null, "Show HUD", shell.ToggleHud) };
         foreach (var priority in new[] { ActivityPriority.Critical, ActivityPriority.High, ActivityPriority.Normal, ActivityPriority.Low, ActivityPriority.Ambient })
@@ -52,6 +52,20 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
                 reactions.FakeBattery(reading);
                 power.Fake(reading);
             }));
+        }
+
+        // The same island items the Controls services post, so the island and the pet react as for real.
+        foreach (var (id, label, activity) in new (string, string, ActivityRequest)[]
+        {
+            ("event-headphones-on", "Headphones connected", new(PetActivityReactions.HeadphonesId, "controls", ActivityPriority.Normal, "Headphones connected", "Test buds", "\uE7F6", "#2FD3C0", TimeSpan.FromSeconds(3), CoalesceKey: PetActivityReactions.HeadphonesId)),
+            ("event-headphones-off", "Headphones disconnected", new(PetActivityReactions.HeadphonesId, "controls", ActivityPriority.Normal, "Headphones disconnected", "Now playing on Speakers", "\uE7F6", "#FFB020", TimeSpan.FromSeconds(3.5), CoalesceKey: PetActivityReactions.HeadphonesId)),
+            ("event-usb-in", "USB drive connected", new(PetActivityReactions.UsbId + ".Test drive", "usb", ActivityPriority.Normal, "Test drive connected", "USB drive", "\uE88E", "#2FD3C0", TimeSpan.FromSeconds(3))),
+            ("event-usb-out", "USB drive removed", new(PetActivityReactions.UsbId + ".Test drive", "usb", ActivityPriority.Normal, "Test drive removed", null, "\uE88E", null, TimeSpan.FromSeconds(3))),
+            ("event-offline", "Offline", new(PetActivityReactions.NetworkId, "network", ActivityPriority.Normal, "You're offline", null, "\uEB5E", "#FFB020", TimeSpan.FromSeconds(3))),
+            ("event-online", "Back online", new(PetActivityReactions.NetworkId, "network", ActivityPriority.Low, "Back online", "Wi-Fi · Test", "\uE701", null, TimeSpan.FromSeconds(3))),
+        })
+        {
+            all.Add(new(id, "Fake device event", label, () => activities.Post(activity)));
         }
 
         all.Add(new("pet-hot", null, "Pet: hot CPU", reactions.FakeHot));

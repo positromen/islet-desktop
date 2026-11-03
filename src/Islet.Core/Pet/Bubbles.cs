@@ -136,6 +136,13 @@ public static class BubbleLines
         ["found"] = ["Over here!", "Peekaboo!", "Right here, next to you"],
         ["bye"] = ["See you soon!", "Off for a nap in the tray"],
         ["petted"] = ["Hehe, more please!", "I like you too!", "Mmm, that's nice"],
+        ["headphones-on"] = ["Ooh, headphones! Music time?", "Private concert mode!"],
+        ["headphones-off"] = ["Hey, where did the music go?", "Back to the speakers"],
+        ["usb-in"] = ["Ooh, a new drive! What's on it?", "Something just plugged in!"],
+        ["usb-out"] = ["Bye bye, drive!", "And it's gone"],
+        ["offline"] = ["Uh oh, we're offline!", "The internet ran away!"],
+        ["online"] = ["We're back online!", "Internet's back, phew"],
+        ["no-internet"] = ["Connected, but no internet…", "Hmm, the Wi-Fi isn't talking"],
     };
 
     private static readonly Dictionary<string, int> LastPick = [];
