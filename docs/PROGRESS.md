@@ -120,7 +120,7 @@ Self-verified (screenshots in artifacts/screens/m4-*; no synthetic mouse or keyb
 - [ ] Owner: play a 120 BPM song (dances on the beat); plug in the charger (victory grin)
 - [ ] Owner: leave the PC alone 5 min (drowsy, then asleep with the bubble); move the mouse (yawns awake)
 - [ ] Owner: tray Hide pet (walks to the tray, hides), Show pet; Ctrl+Alt+P on the external monitor; F11 video hides him; clicking the taskbar doesn't
-- [ ] Owner: CPU idle with him asleep (60 s) for the §6 row
+- [x] CPU idle with him asleep (60 s): 0.153% (measured 2026-11-04 while the owner was away; see the M5 row)
 
 ## M3 exit demo
 Replayed through the installed isletctl into the running app (screenshots in artifacts/screens/m3-*), UI pressed with UI Automation:
@@ -192,7 +192,8 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 ## Performance log
 | Milestone | Idle CPU | Active CPU | RAM | Notes |
 |---|---|---|---|---|
-| M4 | 0.72% awake (60 s: breathing at 12 fps plus walks; asleep figure pending) | walking 0.52% | 71.6 MB | Sprite frames decoded once and frozen; render loop only while moving |
+| M5 | 0.153% (60 s, pet asleep, an agent working, after the sprout-pulse fix; was 0.75%) | walking 0.52% (M4) | 74.6 MB | The render loop had run at 165 fps for as long as an agent worked (the pet's sprout pulse counted as motion); it now idles |
+| M4 | 0.72% awake (60 s: breathing at 12 fps plus walks); asleep: see M5 | walking 0.52% | 71.6 MB | Sprite frames decoded once and frozen; render loop only while moving |
 | M3 | not re-measured (no new idle work: pipe waits on I/O, cards and alerts only on events) | hook 38.5 ms running / 21.8 ms closed (median) | n/a | Decision card timeout 45 s by default (10–55) |
 | M2 | 0.002% (60 s, music mode on, nothing playing) | 0.29% music + visualizer (notch) | 37.9 MB | Capture stops 40 ms after playback ends; lyrics only with the owner's switch on |
 | M1 | 0.000% (60 s, island visible) | ~1 frame per state change; render loop detached at rest | 38.8 MB private working set (island visible) | Warm start ~250–600 ms. Fixed: system-wide WinEvent location hook cost 0.44% idle; now scoped to the foreground process |

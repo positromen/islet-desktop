@@ -123,4 +123,16 @@ public sealed class PipAnimatorTests
         pet.SleepAfterMinutes.ShouldBe(1);
         new IsletSettings { Pet = null! }.Normalized().Pet.ShouldNotBeNull();
     }
+
+    [Fact]
+    public void A_working_agent_doesnt_keep_full_rate_frames_running()
+    {
+        var pip = Make();
+        Run(pip, 1);
+        pip.SproutPulsing = true;
+        Run(pip, 0.2);
+        pip.Pose.SproutGlow.ShouldBeGreaterThan(0);
+        pip.Tick(0.05);
+        pip.Busy.ShouldBeFalse();
+    }
 }

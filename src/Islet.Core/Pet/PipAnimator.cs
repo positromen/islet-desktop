@@ -68,8 +68,12 @@ public sealed class PipAnimator
 
     public const double SquashSeconds = 0.45;
 
-    /// <summary>True while something needs full-rate frames (walk, blink, expression change, sprout pulse, squash).</summary>
-    public bool Busy => Walking || _blinkLeft > 0 || _blend < 1 || SproutPulsing || _squashAge < SquashSeconds;
+    /// <summary>
+    /// True while something needs full-rate frames (walk, blink, expression change, squash). The
+    /// sprout pulse doesn't: it's a slow glow that the low-rate idle loop draws well enough, and an
+    /// agent can work for hours.
+    /// </summary>
+    public bool Busy => Walking || _blinkLeft > 0 || _blend < 1 || _squashAge < SquashSeconds;
 
     /// <summary>Seconds until the next blink starts (the idle loop wakes for it).</summary>
     public double NextBlinkIn => _blinkLeft > 0 ? 0 : Math.Max(0, _blinkIn);
