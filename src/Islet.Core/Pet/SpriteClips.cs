@@ -8,8 +8,8 @@ public sealed record SpriteCharacter(string Id, int CharacterHeight, int Pad, IR
 
 /// <summary>
 /// Which frame of which clip the sprite character shows for a pose. Idle holds its first frame
-/// and blinks with the animator's blink (the strip's closed-eyes frame); asleep holds the
-/// closed-eyes frame; walking plays the walk cycle; held, landing, sitting and dancing have their
+/// and blinks with the animator's blink (the strip's closed-eyes frame); sleepy and asleep have
+/// their own poses (a character without them falls back to the closed-eyes idle frame); walking plays the walk cycle; held, landing, sitting and dancing have their
 /// own art; each mood has its own pose.
 /// </summary>
 public static class SpriteClips
@@ -29,7 +29,9 @@ public static class SpriteClips
         PetActivity.Walking => Walk,
         PetActivity.Talking => Talk,
         PetActivity.Held or PetActivity.Falling => "held",
-        PetActivity.Landing or PetActivity.Sitting => "sit",
+        PetActivity.Landing => "squat",
+        PetActivity.Sitting => "sit",
+        PetActivity.Napping => "nap",
         PetActivity.Dancing => "dance",
         _ => expression switch
         {
@@ -40,6 +42,8 @@ public static class SpriteClips
             PipExpression.Excited => "surprised",
             PipExpression.InLove => "flowers",
             PipExpression.Dizzy => "wiggle",
+            PipExpression.Sleepy => "drowsy",
+            PipExpression.Asleep => "sleep",
             _ => Idle,
         },
     };

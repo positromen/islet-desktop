@@ -178,6 +178,6 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 ## Session handoff
 - M3 done (owner confirmed live 2026-11-03), plus polish: island-coloured answer chips, card stays clear of the expanded island, agent spinner. 289 tests (1 opt-in online).
 - sandbox/agent-playground stays connected at project level; user-level Connect is the owner's call.
-- M4 tasks 1–2 done; the pet is Shin-chan sprites by the owner's choice (Pip stays as an option). Task 3 (drag, throw, land) done; next task 4 (moods, behaviours, sleep). Sleep/yawn sheets are watermarked: waiting for clean exports.
+- M4 tasks 1–2 done; the pet is Shin-chan sprites by the owner's choice (Pip stays as an option). Task 3 (drag, throw, land) done; next task 4 (moods, behaviours, sleep). Sleep art arrived (sit, nap, drowsy, sleep poses from the owner); the watermarked 6x6 sheets stay unused.
 - spikes/fake-player is the media test harness; ISLET_ONLINE_TESTS=1 runs the LRCLIB test; `isletctl agents status` shows where hooks are connected.
 - Local commits only; nothing pushed.

@@ -17,7 +17,11 @@ public sealed class SpriteClipsTests
         ["stand"] = new("stand", 1, 1, false, 155, 236),
         ["alert"] = new("alert", 1, 1, false, 158, 236),
         ["held"] = new("held", 1, 1, false, 205, 268),
-        ["sit"] = new("sit", 1, 1, false, 209, 264),
+        ["sit"] = new("sit", 1, 1, false, 183, 213),
+        ["squat"] = new("squat", 1, 1, false, 182, 228),
+        ["nap"] = new("nap", 1, 1, false, 202, 207),
+        ["drowsy"] = new("drowsy", 1, 1, false, 149, 200),
+        ["sleep"] = new("sleep", 1, 1, false, 189, 148),
         ["dance"] = new("dance", 2, 2, true, 205, 268),
     });
 
@@ -38,7 +42,8 @@ public sealed class SpriteClipsTests
     {
         SpriteClips.FrameFor(Character, Pose(lid: 0), PipExpression.Neutral, PetActivity.Standing).ShouldBe(("idle", 0));
         SpriteClips.FrameFor(Character, Pose(lid: 1), PipExpression.Neutral, PetActivity.Standing).ShouldBe(("idle", SpriteClips.BlinkFrame));
-        SpriteClips.FrameFor(Character, Pose(lid: 1), PipExpression.Asleep, PetActivity.Standing).ShouldBe(("idle", SpriteClips.BlinkFrame));
+        SpriteClips.FrameFor(Character, Pose(lid: 1), PipExpression.Asleep, PetActivity.Standing).ShouldBe(("sleep", 0));
+        SpriteClips.FrameFor(Character, Pose(lid: 1), PipExpression.Sleepy, PetActivity.Standing).ShouldBe(("drowsy", 0));
     }
 
     [Fact]
@@ -55,8 +60,17 @@ public sealed class SpriteClipsTests
         SpriteClips.FrameFor(Character, Pose(), PipExpression.Dizzy, PetActivity.Standing).Clip.ShouldBe("wiggle");
         SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Talking).Clip.ShouldBe("talk");
         SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Held).Clip.ShouldBe("held");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Landing).Clip.ShouldBe("sit");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Landing).Clip.ShouldBe("squat");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Sitting).Clip.ShouldBe("sit");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.Sleepy, PetActivity.Napping).Clip.ShouldBe("nap");
         SpriteClips.FrameFor(Character, Pose(time: 0.6), PipExpression.Happy, PetActivity.Dancing).ShouldBe(("dance", 1));
+    }
+
+    [Fact]
+    public void A_character_without_sleep_art_sleeps_in_the_closed_eyes_idle_frame()
+    {
+        var plain = Character with { Clips = Character.Clips.Where(c => c.Key is not ("sleep" or "drowsy")).ToDictionary() };
+        SpriteClips.FrameFor(plain, Pose(lid: 1), PipExpression.Asleep, PetActivity.Standing).ShouldBe(("idle", SpriteClips.BlinkFrame));
     }
 
     [Fact]

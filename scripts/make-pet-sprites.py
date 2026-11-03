@@ -34,14 +34,20 @@ SINGLES = {
     "gen-b3fef3c4": ("alert", 1.0),
     "6e21af31de79": ("held", 0.97),
     "1d86d1aaf116": ("action", 0.97),
-    "e954b0d84bd7": ("sit", 0.97),
+    "e954b0d84bd7": ("squat", 0.97),
 }
 # Clips built from single poses: clip -> (poses, fps, loop).
 COMBOS = {"dance": (["action", "held"], 2, True)}
 # Not used: the two 6x6 sleep/yawn sheets (watermarked) and images.jpeg (official logo on white).
 # Poses in the painted sheet, left to right.
-POSES = ["proud", "lookback", "flowers", "surprised", "wiggle"]
-POSE_SHEET = "Gemini_Generated_Image_3056ly3056ly3056.png"
+# Painted pose sheets: file -> pose names left to right (None skips one). The first pose of each
+# sheet is a standing one and sets that sheet's scale. Text labels, "z"s and sparkles are dropped
+# because only blobs at least half as tall as the tallest count as poses.
+POSE_SHEETS = {
+    "Gemini_Generated_Image_3056ly3056ly3056.png": ["proud", "lookback", "flowers", "surprised", "wiggle"],
+    "Gemini_Generated_Image_gge3z9gge3z9gge3.png": ["walkpose", "sit", "nap", "drowsy", "sleep"],
+}
+SKIP = {"walkpose"}  # only sets the scale; the walk strip is the real walk
 
 
 def find(src: Path, prefix: str) -> Path:
@@ -121,7 +127,8 @@ def remove_painted_background(im: Image.Image) -> Image.Image:
 
     def background(p):
         r, g, b, _ = p
-        return min(r, g, b) >= 200 and max(r, g, b) - min(r, g, b) <= 18
+        # Light and mid-grey checks (no colour); the black outline stops the fill.
+        return min(r, g, b) >= 90 and max(r, g, b) - min(r, g, b) <= 20
 
     seen = bytearray(w * h)
     queue = deque()
@@ -210,14 +217,18 @@ def main() -> None:
         factor = HEIGHT / max(f.height for f in frames)
         save(dst, manifest, clip, place(frames, factor), fps, loop)
 
-    sheet = remove_painted_background(Image.open(src / POSE_SHEET))
-    boxes = components(sheet, min_pixels=20000)
-    if len(boxes) != len(POSES):
-        raise SystemExit(f"expected {len(POSES)} poses in the pose sheet, found {len(boxes)}")
-    poses = [trim(sheet.crop(b)) for b in boxes]
-    factor = HEIGHT / poses[0].height  # the standing "proud" pose sets the scale for the sheet
-    for name, pose in zip(POSES, poses):
-        save(dst, manifest, name, place([pose], factor), 1, False)
+    for file, names in POSE_SHEETS.items():
+        sheet = remove_painted_background(Image.open(src / file))
+        boxes = components(sheet, min_pixels=20000)
+        tallest = max(b[3] - b[1] for b in boxes)
+        boxes = [b for b in boxes if b[3] - b[1] >= tallest * 0.45]
+        if len(boxes) != len(names):
+            raise SystemExit(f"{file}: expected {len(names)} poses, found {len(boxes)}")
+        poses = [trim(sheet.crop(b)) for b in boxes]
+        factor = HEIGHT / poses[0].height
+        for name, pose in zip(names, poses):
+            if name not in SKIP:
+                save(dst, manifest, name, place([pose], factor), 1, False)
 
     singles = {name: (trim(Image.open(find(src, prefix)).convert("RGBA")), hint) for prefix, (name, hint) in SINGLES.items()}
     base = HEIGHT / singles["stand"][0].height

@@ -10,6 +10,7 @@ public enum PetActivity
     Falling,
     Landing,
     Sitting,
+    Napping,
     Dancing,
 }
 
