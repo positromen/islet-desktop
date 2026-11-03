@@ -1,7 +1,6 @@
 using System.Windows;
 using Islet.App.Island;
 using Islet.Core.Agents;
-using Islet.Core.Island;
 using Islet.Core.Settings;
 using Microsoft.Extensions.Logging;
 
@@ -13,17 +12,28 @@ namespace Islet.App.Agents;
 /// </summary>
 public sealed class DecisionBroker(AgentHub hub, AgentSessionTracker sessions, IslandController island, ISettingsService settings, DecisionScheduler scheduler, AgentHistory history, TimeProvider time, ILogger<DecisionBroker> logger) : IDisposable
 {
-    private const double CardWidth = 440;
-    private const double EdgeGap = 64;
-
     private DecisionCardWindow? _open;
 
-    public void Start() => hub.DecisionHandler = DecideAsync;
+    public void Start()
+    {
+        hub.DecisionHandler = DecideAsync;
+        island.StateChanged += OnIslandStateChanged;
+    }
 
     public void Dispose()
     {
         hub.DecisionHandler = null;
+        island.StateChanged -= OnIslandStateChanged;
         _open?.Close();
+    }
+
+    // The island expanding under an open card pushes the card clear of it, and back when it collapses.
+    private void OnIslandStateChanged(object? sender, EventArgs e)
+    {
+        if (_open is { } card)
+        {
+            Place(card);
+        }
     }
 
     private async Task<string?> DecideAsync(AgentEvent e, string payload, CancellationToken cancellationToken)
@@ -87,19 +97,12 @@ public sealed class DecisionBroker(AgentHub hub, AgentSessionTracker sessions, I
 
     private void Place(DecisionCardWindow card)
     {
-        if (island.CardAnchor() is not var (display, edge))
+        if (island.CardAnchor() is not var (display, edge, extent))
         {
             card.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             return;
         }
 
-        var area = display.WorkArea;
-        var scale = display.Scale;
-        (card.Left, card.Top) = edge switch
-        {
-            IslandEdge.Left => ((area.Left / scale) + EdgeGap, (area.Top / scale) + 120),
-            IslandEdge.Right => ((area.Right / scale) - EdgeGap - CardWidth, (area.Top / scale) + 120),
-            _ => (((area.Left + area.Right) / 2.0 / scale) - (CardWidth / 2), (area.Top / scale) + EdgeGap),
-        };
+        (card.Left, card.Top) = CardPlacement.For(display, edge, extent);
     }
 }

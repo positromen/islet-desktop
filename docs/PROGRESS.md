@@ -1,7 +1,7 @@
 # Progress
 
-Current milestone: M3 — Agent hub v1 (built and self-verified 2026-11-03; owner's live Claude Code check pending)
-Current task: M3 exit: owner runs a live Claude Code session in sandbox/agent-playground
+Current milestone: M4 — Pip (planning)
+Current task: write docs/plans/M4.md
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -26,7 +26,7 @@ Checked 2026-11-03.
 - [x] M0 Foundations (2026-11-03)
 - [x] M1 Island shell (2026-11-03; second-monitor and game checks pending with the owner)
 - [x] M2 Music (2026-11-03; owner confirmed with real players)
-- [ ] M3 Agent hub v1 (Claude Code): 8 of 8 tasks done; live sandbox check with the owner pending
+- [x] M3 Agent hub v1 (Claude Code) (2026-11-03; owner confirmed live in the sandbox)
 - [ ] M4 Pet v1 (Pip)
 - [ ] M5 Command center
 - [ ] M6 System status
@@ -79,9 +79,9 @@ Replayed through the installed isletctl into the running app (screenshots in art
 - [x] History search by project, command or file; retention prunes old sessions
 - [x] Connect in the sandbox writes `.claude/settings.local.json`; Disconnect restores it exactly (Islet-created file removed); async entries skip decision events (16 ms, no card)
 - [x] Hook latency: Islet closed 21.8 ms median (budget 30); running, async event 38.5 ms median (budget 50); process-spawn baseline 14.2 ms
-- [ ] Owner: in sandbox/agent-playground run `claude` and follow the five steps in its README (permission, question, plan, done banner, tool error), clicking in the island
-- [ ] Owner: click a session in the Agents mode: Windows Terminal or VS Code comes to the front
-- [ ] Owner (after the checks above): settings > Agents > "Connect every session", read the diff, Connect; later Disconnect and confirm ~/.claude/settings.json is back exactly (the backup sits next to it until then)
+- [x] Owner (confirmed 2026-11-03): live `claude` in sandbox/agent-playground: permission, question, plan, done banner, tool error, answered in the island
+- [x] Owner (confirmed 2026-11-03): clicking a session in the Agents mode brings its terminal or VS Code to the front
+- [ ] Owner, when wanted (optional): settings > Agents > "Connect every session", read the diff, Connect; Disconnect puts ~/.claude/settings.json back exactly (the backup sits next to it until then)
 
 ## M2 exit demo
 Checked with a real Windows media session (muted test player in spikes/fake-player) and the real LRCLIB service:
@@ -159,13 +159,14 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 - Settings windows use the Windows accent colour (orange on this PC) through WPF-UI. DESIGN.md (M1) should say whether conventional windows keep the Windows accent or use lagoon.
 - Ctrl+Alt+I means open/close (with focus); show/hide moved to the tray menu (DESIGN.md §6).
 - Second-launch forwarding uses named events (one per command, e.g. `--open-settings agents`); argument forwarding over the agent pipe isn't needed yet.
-- Decision card: the checked answer option uses the Windows accent (orange) rather than the island accent; the card can overlap the expanded island.
-- Agent activity shows a static glyph; the spinner from the plan is a follow-up.
+- Decision card answer chips use the island accent; the card moves clear of the island when it expands (and back), placement unit-tested (CardPlacement).
+- Working agents show a stepped dot spinner in the peek line (10 fps, only while the peek is on screen; 0.17% CPU while spinning; static glyph with reduced motion).
 - PostToolUseFailure banners have no sound on purpose (failing commands are routine); revisit if the owner wants one.
 - Live UI checks can be thrown off by real clicks while they run; restart Islet to clear queued cards.
 
 ## Session handoff
-- M3 built: 8 tasks, 282 tests (1 opt-in online), exit demo replayed; sandbox/agent-playground is connected (project level only).
-- Next: the owner's live Claude Code check in the sandbox (README there has the steps), then user-level Connect with consent; after that, M4 planning (Pip).
+- M3 done (owner confirmed live 2026-11-03), plus polish: island-coloured answer chips, card stays clear of the expanded island, agent spinner. 289 tests (1 opt-in online).
+- sandbox/agent-playground stays connected at project level; user-level Connect is the owner's call.
+- Next: docs/plans/M4.md (Pip), then build M4 task by task.
 - spikes/fake-player is the media test harness; ISLET_ONLINE_TESTS=1 runs the LRCLIB test; `isletctl agents status` shows where hooks are connected.
 - Local commits only; nothing pushed.

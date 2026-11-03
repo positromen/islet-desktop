@@ -114,6 +114,9 @@ public sealed class IslandController : IslandHost, IDisposable
     /// <summary>Raised on the UI thread when <see cref="IsShowing"/> may have changed.</summary>
     public event EventHandler? ShowingChanged;
 
+    /// <summary>Raised on the UI thread when an island springs to a new state, so a decision card can move clear of it.</summary>
+    public event EventHandler? StateChanged;
+
     /// <summary>MUS-07: visualizer levels for every island; null hides the bars.</summary>
     public void SetBars(float[]? levels)
     {
@@ -152,12 +155,12 @@ public sealed class IslandController : IslandHost, IDisposable
     }
 
     /// <summary>Where a decision card goes: the island on the display under the pointer, else the first one.</summary>
-    public (DisplayInfo Display, IslandEdge Edge)? CardAnchor()
+    public (DisplayInfo Display, IslandEdge Edge, double Extent)? CardAnchor()
     {
         var pointerDisplay = Displays.UnderCursor()?.DeviceName;
         var target = (pointerDisplay is not null ? _instances.GetValueOrDefault(pointerDisplay) : null)
             ?? _instances.Values.FirstOrDefault();
-        return target is null ? null : (target.Display, target.Edge);
+        return target is null ? null : (target.Display, target.Edge, target.Extent);
     }
 
     public void Dispose()
@@ -306,6 +309,8 @@ public sealed class IslandController : IslandHost, IDisposable
             _clickHookOn = false;
             _ = _clicks.StopAsync();
         }
+
+        StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     void IslandHost.SavePosition(string display, IslandPosition position) =>

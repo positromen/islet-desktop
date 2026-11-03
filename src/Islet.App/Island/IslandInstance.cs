@@ -22,6 +22,8 @@ internal sealed class IslandInstance : IDisposable
     private readonly IslandHost _host;
     private readonly IslandStateMachine _machine = new(TimeProvider.System);
     private readonly ExpandedView _view;
+    private readonly System.Windows.Threading.DispatcherTimer _spinner;
+    private int _spinStep;
     private AppBarReservation? _appBar;
     private DisplayInfo _display;
     private double _along;
@@ -44,6 +46,11 @@ internal sealed class IslandInstance : IDisposable
         Window.SetExpandedContent(_view);
         Wire();
         _machine.Changed += (_, _) => Application.Current.Dispatcher.BeginInvoke(OnStateChanged);
+        _spinner = Motion.UiTimers.Create(Spinner.Interval, (_, _) =>
+        {
+            _spinStep++;
+            UpdatePeekText();
+        }, Window.Dispatcher);
     }
 
     public IslandWindow Window { get; }
@@ -56,6 +63,16 @@ internal sealed class IslandInstance : IDisposable
 
     public IslandState State => _machine.State;
 
+    /// <summary>How far the island's target shape reaches from its edge, in DIPs (a decision card stays clear of it).</summary>
+    public double Extent
+    {
+        get
+        {
+            var target = Target(_machine.State);
+            return target.Gap + target.Across;
+        }
+    }
+
     public void Apply(DisplayInfo display, IslandSettings island, IslandPalette palette)
     {
         _display = display;
@@ -64,6 +81,7 @@ internal sealed class IslandInstance : IDisposable
         var position = island.Positions.GetValueOrDefault(display.DeviceName) ?? new IslandPosition();
         _along = position.AlongEdge;
         _width = position.ExpandedWidth;
+        UpdateSpinner();
 
         if (!island.Visible)
         {
@@ -106,6 +124,7 @@ internal sealed class IslandInstance : IDisposable
         var was = _suppression;
         _suppression = suppression;
         _host.OnSuppressionChanged(this, suppression);
+        UpdateSpinner();
         if (suppression == IslandSuppression.Hidden)
         {
             _machine.Escape();
@@ -151,6 +170,7 @@ internal sealed class IslandInstance : IDisposable
         _activity = activity;
         UpdatePeekText();
         UpdateGlow();
+        UpdateSpinner();
         if (Window.IsVisible && _machine.State == IslandState.Collapsed)
         {
             Window.SetTarget(Target(IslandState.Collapsed), ContentFor(IslandState.Collapsed), arrived ? SpringParameters.Snappy : SpringParameters.Smooth);
@@ -193,6 +213,7 @@ internal sealed class IslandInstance : IDisposable
 
     public void Dispose()
     {
+        Motion.UiTimers.Stop(_spinner);
         ReleaseAppBar();
         _machine.Dispose();
         Window.SetExpandedContent(new object());
@@ -318,6 +339,7 @@ internal sealed class IslandInstance : IDisposable
         var state = _machine.State;
         Window.SetTarget(Target(state), ContentFor(state), state == IslandState.Peek ? SpringParameters.Snappy : SpringParameters.Smooth);
         _host.OnStateChanged(this, state, _machine.Pinned);
+        UpdateSpinner();
         if (state == IslandState.Collapsed && _focusToRestore != 0)
         {
             Focus.Give(_focusToRestore);
@@ -329,12 +351,27 @@ internal sealed class IslandInstance : IDisposable
     {
         if (_activity is { } activity)
         {
-            var glyph = activity.Glyph is null ? string.Empty : activity.Glyph + "  ";
+            var symbol = activity.Busy && !_host.ReducedMotion ? Spinner.Frame(_spinStep) : activity.Glyph;
+            var glyph = symbol is null ? string.Empty : symbol + "  ";
             Window.SetPeekText(activity.Subtitle is null ? glyph + activity.Title : $"{glyph}{activity.Title} · {activity.Subtitle}");
         }
         else if (_host.Modules.Current is { } module)
         {
             Window.SetPeekText($"{module.Title} · {module.PeekSummary}");
+        }
+    }
+
+    // The spinner steps only while a busy activity's peek line is on screen; otherwise no timer runs.
+    private void UpdateSpinner()
+    {
+        var spinning = _activity is { Busy: true } && !_host.ReducedMotion && IsShowing && ContentFor(_machine.State) == IslandState.Peek;
+        if (spinning)
+        {
+            Motion.UiTimers.Start(_spinner);
+        }
+        else
+        {
+            Motion.UiTimers.Stop(_spinner);
         }
     }
 

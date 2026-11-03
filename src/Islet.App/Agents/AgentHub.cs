@@ -81,6 +81,7 @@ public sealed class AgentHub(AgentSessionTracker sessions, AgentHistory history,
             needsInput ? "" : "",
             needsInput ? "#FFB020" : null,
             Duration: null,
-            CoalesceKey: id));
+            CoalesceKey: id,
+            Busy: !needsInput));
     }
 }

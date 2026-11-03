@@ -30,7 +30,20 @@ public sealed record ActivityRequest(
     string? CoalesceKey = null,
     string? Sound = null,
     object? Compact = null,
-    object? Expanded = null);
+    object? Expanded = null,
+    bool Busy = false);
+
+/// <summary>AGT-05: the spinner a busy activity shows in place of its glyph, stepped about ten times a second.</summary>
+public static class Spinner
+{
+    public static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(100);
+
+    private static readonly string[] Frames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+
+    public static int Count => Frames.Length;
+
+    public static string Frame(int step) => Frames[((step % Frames.Length) + Frames.Length) % Frames.Length];
+}
 
 /// <summary>What the island shows: the owner of the pill and the ambient item beside it.</summary>
 public sealed record ActivitySnapshot(ActivityRequest? Owner, ActivityRequest? Ambient, int Queued);

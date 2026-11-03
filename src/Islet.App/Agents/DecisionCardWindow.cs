@@ -94,7 +94,7 @@ public sealed class DecisionCardWindow : Window
             var options = new WrapPanel();
             foreach (var (label, description) in q.Options)
             {
-                var toggle = new ToggleButton { Content = label, ToolTip = description, Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(14, 6, 14, 6), FontFamily = TextFont, FontSize = 13 };
+                var toggle = Chip(label, description);
                 System.Windows.Automation.AutomationProperties.SetHelpText(toggle, description ?? string.Empty);
                 toggle.Checked += (_, _) =>
                 {
@@ -221,6 +221,52 @@ public sealed class DecisionCardWindow : Window
         _body.Children.Add(new TextBlock { Text = placeholder, FontFamily = TextFont, FontSize = 12, Foreground = _palette.TextSecondary, Margin = new Thickness(0, 12, 0, 0) });
         _body.Children.Add(box);
         return box;
+    }
+
+    /// <summary>An answer option: raised when off, the island accent with black text when chosen (not the Windows accent).</summary>
+    private ToggleButton Chip(string label, string? description)
+    {
+        var border = new FrameworkElementFactory(typeof(Border));
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(15));
+        border.SetValue(Border.PaddingProperty, new TemplateBindingExtension(PaddingProperty));
+        border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(BackgroundProperty));
+        border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(BorderBrushProperty));
+        border.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+        var content = new FrameworkElementFactory(typeof(ContentPresenter));
+        content.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        content.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        border.AppendChild(content);
+
+        var toggle = new ToggleButton
+        {
+            Content = label,
+            ToolTip = description,
+            Margin = new Thickness(0, 0, 8, 8),
+            Padding = new Thickness(14, 6, 14, 6),
+            FontFamily = TextFont,
+            FontSize = 13,
+            Cursor = Cursors.Hand,
+            FocusVisualStyle = null,
+            Template = new ControlTemplate(typeof(ToggleButton)) { VisualTree = border },
+        };
+        var accent = new SolidColorBrush(_palette.Accent);
+        accent.Freeze();
+
+        void Paint()
+        {
+            var on = toggle.IsChecked == true;
+            toggle.Background = on ? accent : _palette.Raised;
+            toggle.BorderBrush = on ? accent : toggle.IsMouseOver ? _palette.TextSecondary : _palette.Stroke;
+            toggle.Foreground = on ? Brushes.Black : _palette.TextPrimary;
+            toggle.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
+        }
+
+        Paint();
+        toggle.Checked += (_, _) => Paint();
+        toggle.Unchecked += (_, _) => Paint();
+        toggle.MouseEnter += (_, _) => Paint();
+        toggle.MouseLeave += (_, _) => Paint();
+        return toggle;
     }
 
     private StackPanel Buttons(params (string Label, bool Primary, Action Click)[] buttons)
