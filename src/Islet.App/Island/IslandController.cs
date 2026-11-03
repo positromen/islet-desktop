@@ -10,6 +10,7 @@ using Islet.Core.Island;
 using Islet.Core.Settings;
 using Islet.Platform.Displays;
 using Islet.Platform.Input;
+using Islet.Platform.Windows;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 
@@ -33,6 +34,8 @@ internal interface IslandHost
     void SavePosition(string display, IslandPosition position);
 
     void ShowMenu(IslandInstance instance, bool pinned, Action togglePin);
+
+    void OnSuppressionChanged(IslandInstance instance, IslandSuppression suppression);
 }
 
 /// <summary>
@@ -44,6 +47,7 @@ public sealed class IslandController : IslandHost, IDisposable
     private readonly ISettingsService _settings;
     private readonly AppInfo _info;
     private readonly MouseClickWatcher _clicks;
+    private readonly ForegroundWatcher _foreground;
     private readonly IShell _shell;
     private readonly ILogger<IslandController> _logger;
     private readonly Dictionary<string, IslandInstance> _instances = [];
@@ -51,9 +55,12 @@ public sealed class IslandController : IslandHost, IDisposable
     private string _modulesKey = "";
     private IslandEdge _edge;
     private bool _clickHookOn;
+    private ForegroundInfo? _lastForeground;
 
-    public IslandController(ISettingsService settings, RenderLoop renderLoop, AppInfo info, MouseClickWatcher clicks, IShell shell, ILogger<IslandController> logger)
+    public IslandController(ISettingsService settings, RenderLoop renderLoop, AppInfo info, MouseClickWatcher clicks, ForegroundWatcher foreground, IShell shell, ILogger<IslandController> logger)
     {
+        _foreground = foreground;
+        _foreground.Changed += (_, info) => Application.Current.Dispatcher.BeginInvoke(() => OnForeground(info));
         _settings = settings;
         RenderLoop = renderLoop;
         _info = info;
@@ -111,6 +118,7 @@ public sealed class IslandController : IslandHost, IDisposable
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         RemoveAll();
         _modules?.Dispose();
+        _ = _foreground.StopAsync();
     }
 
     /// <summary>Re-plans displays (hot-plug, follow-active-window) and applies settings. Safe to call often.</summary>
@@ -146,6 +154,43 @@ public sealed class IslandController : IslandHost, IDisposable
             }
 
             instance.Apply(display, island, Palette);
+            instance.SetSuppression(VisibilityRules.For(display.DeviceName, _lastForeground, island));
+        }
+
+        // A disabled feature does no work: the watcher runs only when a rule needs it.
+        var needWatcher = island.Visible && (island.HideInFullscreen || island.MinimalWhenMaximized || island.Placement == IslandPlacement.FollowActiveWindow);
+        if (needWatcher && !_foreground.IsRunning)
+        {
+            _ = _foreground.StartAsync();
+        }
+        else if (!needWatcher && _foreground.IsRunning)
+        {
+            _ = _foreground.StopAsync();
+            _lastForeground = null;
+        }
+    }
+
+    void IslandHost.OnSuppressionChanged(IslandInstance instance, IslandSuppression suppression) =>
+        _logger.LogInformation("Island on {Display}: {Suppression}", instance.DisplayName, suppression switch
+        {
+            IslandSuppression.Hidden => "hidden for a fullscreen app",
+            IslandSuppression.Compact => "minimal for a maximized window",
+            _ => "normal",
+        });
+
+    private void OnForeground(ForegroundInfo? info)
+    {
+        _lastForeground = info;
+        if (Settings.Placement == IslandPlacement.FollowActiveWindow && info?.Display is { } display && display != ActiveDisplay && !info.IsOwnWindow)
+        {
+            ActiveDisplay = display;
+            Apply();
+            return;
+        }
+
+        foreach (var instance in _instances.Values)
+        {
+            instance.SetSuppression(VisibilityRules.For(instance.DisplayName, info, Settings));
         }
     }
 

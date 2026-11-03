@@ -15,6 +15,7 @@ using Islet.Core.Storage;
 using Islet.Platform.Capabilities;
 using Islet.Platform.Input;
 using Islet.Platform.Startup;
+using Islet.Platform.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
@@ -78,6 +79,7 @@ internal static class AppHost
         builder.Services.AddSingleton<HookThread>();
         builder.Services.AddSingleton<GlobalHotkeys>();
         builder.Services.AddSingleton<MouseClickWatcher>();
+        builder.Services.AddSingleton<ForegroundWatcher>();
         builder.Services.AddSingleton<RenderLoop>();
         builder.Services.AddSingleton<IslandController>();
         builder.Services.AddSingleton<IActivityEngine, ActivityEngine>();

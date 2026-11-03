@@ -16,6 +16,7 @@ namespace Islet.App.Island;
 internal sealed class IslandInstance : IDisposable
 {
     private static readonly TimeSpan HideFade = TimeSpan.FromMilliseconds(400);
+    private static readonly TimeSpan FullscreenFade = TimeSpan.FromMilliseconds(150);
 
     private readonly IslandHost _host;
     private readonly IslandStateMachine _machine = new(TimeProvider.System);
@@ -26,6 +27,7 @@ internal sealed class IslandInstance : IDisposable
     private double _width;
     private int _hideVersion;
     private nint _focusToRestore;
+    private IslandSuppression _suppression;
 
     public IslandInstance(IslandHost host, DisplayInfo display, IslandEdge edge)
     {
@@ -72,6 +74,11 @@ internal sealed class IslandInstance : IDisposable
         Window.SetPalette(palette, island.Opacity / 100.0);
         _view.SetPalette(palette);
         UpdatePeekText();
+        if (_suppression == IslandSuppression.Hidden)
+        {
+            return;
+        }
+
         if (!Window.IsVisible)
         {
             _hideVersion++;
@@ -81,6 +88,40 @@ internal sealed class IslandInstance : IDisposable
 
         Place();
         UpdateAppBar(island);
+        Window.SetTarget(Target(_machine.State), _machine.State, SpringParameters.Smooth);
+    }
+
+    /// <summary>ISL-07/08: a fullscreen app hides the island here; a maximized window makes it Minimal.</summary>
+    public void SetSuppression(IslandSuppression suppression)
+    {
+        if (suppression == _suppression)
+        {
+            return;
+        }
+
+        var was = _suppression;
+        _suppression = suppression;
+        _host.OnSuppressionChanged(this, suppression);
+        if (suppression == IslandSuppression.Hidden)
+        {
+            _machine.Escape();
+            _ = FadeOutForFullscreenAsync();
+            return;
+        }
+
+        if (!_host.Settings.Visible)
+        {
+            return;
+        }
+
+        if (was == IslandSuppression.Hidden || !Window.IsVisible)
+        {
+            _hideVersion++;
+            Window.SetTarget(Target(IslandState.Hidden), IslandState.Collapsed, SpringParameters.Snappy);
+            Window.Show();
+            Place();
+        }
+
         Window.SetTarget(Target(_machine.State), _machine.State, SpringParameters.Smooth);
     }
 
@@ -124,8 +165,11 @@ internal sealed class IslandInstance : IDisposable
         Window.Close();
     }
 
+    private IslandStyle EffectiveStyle =>
+        _suppression == IslandSuppression.Compact && _machine.State == IslandState.Collapsed ? IslandStyle.Minimal : _host.Settings.Style;
+
     private ShapeTarget Target(IslandState state) =>
-        IslandLayout.For(_host.Settings.Style, state, Window.Edge, _width, _host.Modules.Current?.ExpandedHeight ?? 180);
+        IslandLayout.For(state == IslandState.Collapsed || state == IslandState.Hidden ? EffectiveStyle : _host.Settings.Style, state, Window.Edge, _width, _host.Modules.Current?.ExpandedHeight ?? 180);
 
     private void Wire()
     {
@@ -265,6 +309,22 @@ internal sealed class IslandInstance : IDisposable
     {
         _appBar?.Dispose();
         _appBar = null;
+    }
+
+    private async Task FadeOutForFullscreenAsync()
+    {
+        if (!Window.IsVisible)
+        {
+            return;
+        }
+
+        var version = ++_hideVersion;
+        Window.SetTarget(Target(IslandState.Hidden), IslandState.Collapsed, SpringParameters.Snappy);
+        await Task.Delay(FullscreenFade);
+        if (version == _hideVersion && _suppression == IslandSuppression.Hidden)
+        {
+            Window.Hide();
+        }
     }
 
     private async Task HideAnimatedAsync()
