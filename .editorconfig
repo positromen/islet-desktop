@@ -37,6 +37,10 @@ dotnet_naming_style.underscore_camel.required_prefix = _
 dotnet_diagnostic.CA2007.severity = none
 # Structured logging through LoggerMessage is nice to have, not a build breaker
 dotnet_diagnostic.CA1848.severity = suggestion
+# Log arguments here are cheap property reads
+dotnet_diagnostic.CA1873.severity = suggestion
+# VB keyword clashes (Get, Set, Stop) don't matter: Islet is C# only
+dotnet_diagnostic.CA1716.severity = none
 
 [tests/**.cs]
 # Test method names use underscores
