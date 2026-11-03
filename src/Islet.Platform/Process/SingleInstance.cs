@@ -5,6 +5,7 @@ public enum InstanceCommand
     ShowSettings,
     Quit,
     DevCrash,
+    ShowAgentSettings,
 }
 
 /// <summary>

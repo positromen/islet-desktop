@@ -35,6 +35,7 @@ public sealed class IsletDatabase(
             INSERT INTO app_meta (key, value) VALUES ('created_utc', strftime('%Y-%m-%dT%H:%M:%SZ', 'now'));
             """),
         Islet.Core.Music.Lyrics.LyricsService.Migration,
+        Islet.Core.Agents.AgentHistory.Migration,
     ];
 
     private readonly List<StorageMigration> _migrations = Validate(migrations ?? BuiltIn);

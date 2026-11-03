@@ -13,6 +13,11 @@ const string Usage = """
 
     Commands:
       hook <agent>   Forward an agent hook event to Islet (used by Claude Code hooks; reads JSON on stdin)
+      agents status  List the settings files where Islet's hooks are connected
+      agents connect --project <folder> [--yes]
+                     Show (and with --yes, write) Islet's hooks in <folder>\.claude\settings.local.json
+      agents disconnect --all
+                     Remove Islet's hooks everywhere (restores each file if it wasn't edited since)
       version        Print the isletctl version
       help           Show this help
     """;
@@ -28,8 +33,10 @@ switch (command)
         Console.Out.WriteLine($"isletctl {version}");
         return 0;
     case "hook":
-        await Hook.RunAsync(args.Length > 1 ? args[1] : "claude");
+        await Hook.RunAsync(args.Length > 1 && !args[1].StartsWith('-') ? args[1] : "claude", args.Contains("--async"));
         return 0;
+    case "agents":
+        return Agents.Run(args.Skip(1).ToArray());
     default:
         Console.Error.WriteLine($"Unknown command \"{args[0]}\". Run \"isletctl help\" to see the commands.");
         return 2;
@@ -43,7 +50,11 @@ namespace Islet.Cli
         private const int DecisionWaitMs = 57_000;
         private const int ConnectMs = 15;
 
-        public static async Task RunAsync(string agent)
+        /// <summary>
+        /// Forwards one hook event. From an async hook entry (<paramref name="isAsync"/>) Claude Code
+        /// ignores the output, so decision events are left to the sync entry (otherwise two cards).
+        /// </summary>
+        public static async Task RunAsync(string agent, bool isAsync)
         {
             try
             {
@@ -52,7 +63,7 @@ namespace Islet.Cli
                 var payload = await reader.ReadToEndAsync();
 
                 // Cheapest check first: no pipe = Islet isn't running (budget: exit in under 30 ms).
-                if (payload.Length == 0 || !File.Exists($@"\\.\pipe\{IpcProtocol.PipeName}"))
+                if (payload.Length == 0 || !File.Exists($@"\\.\pipe\{IpcProtocol.PipeName}") || (isAsync && IsDecisionEvent(payload)))
                 {
                     return;
                 }
@@ -136,6 +147,59 @@ namespace Islet.Cli
 
             return eventName == "PermissionRequest"
                 || (eventName == "PreToolUse" && toolName is "AskUserQuestion" or "ExitPlanMode");
+        }
+    }
+
+    internal static class Agents
+    {
+        public static int Run(string[] args)
+        {
+            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Islet");
+            var self = Environment.ProcessPath ?? Path.Combine(root, "bin", "isletctl.exe");
+            var connector = new Islet.Core.Agents.Hooks.HookConnector(Path.Combine(root, "agent-connections.json"), self, TimeProvider.System);
+            switch (args)
+            {
+                case ["status"]:
+                    var connections = connector.Connections;
+                    Console.Out.WriteLine(connections.Count == 0 ? "Islet's hooks aren't connected anywhere." : $"Connected in {connections.Count} place(s):");
+                    foreach (var c in connections)
+                    {
+                        Console.Out.WriteLine($"  {c.Scope,-8} {c.TargetPath}");
+                    }
+
+                    return 0;
+                case ["connect", "--project", var folder, .. var rest]:
+                    var bin = Path.Combine(root, "bin", "isletctl.exe");
+                    var projectConnector = new Islet.Core.Agents.Hooks.HookConnector(Path.Combine(root, "agent-connections.json"), bin, TimeProvider.System);
+                    var preview = projectConnector.Preview(Islet.Core.Agents.Hooks.HookConnector.ProjectSettingsPath(Path.GetFullPath(folder)));
+                    Console.Out.WriteLine(preview.TargetPath);
+                    foreach (var line in preview.Diff)
+                    {
+                        Console.Out.WriteLine(line.ToString());
+                    }
+
+                    if (!rest.Contains("--yes"))
+                    {
+                        Console.Out.WriteLine("Nothing written. Run again with --yes to connect.");
+                        return 0;
+                    }
+
+                    var connection = projectConnector.Connect(preview, Islet.Core.Agents.Hooks.HookScope.Project);
+                    Console.Out.WriteLine(connection.BackupPath is { } backup ? $"Connected. Backup: {backup}" : "Connected.");
+                    return 0;
+                case ["disconnect", "--all"]:
+                    foreach (var c in connector.Connections)
+                    {
+                        var result = connector.Disconnect(c);
+                        Console.Out.WriteLine($"  {result,-11} {c.TargetPath}");
+                    }
+
+                    Console.Out.WriteLine("Islet's hooks are disconnected.");
+                    return 0;
+                default:
+                    Console.Error.WriteLine("Usage: isletctl agents status | connect --project <folder> [--yes] | disconnect --all");
+                    return 2;
+            }
         }
     }
 }

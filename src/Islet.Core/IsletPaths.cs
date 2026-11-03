@@ -28,6 +28,9 @@ public sealed class IsletPaths(string root)
 
     public string Bin => Path.Combine(Root, "bin");
 
+    /// <summary>AGT-18: where Islet connected agent hooks (read by isletctl agents disconnect).</summary>
+    public string AgentConnections => Path.Combine(Root, "agent-connections.json");
+
     public void EnsureCreated()
     {
         foreach (var dir in new[] { Root, Logs, Crash, Cache, Backups })

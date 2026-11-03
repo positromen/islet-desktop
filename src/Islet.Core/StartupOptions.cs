@@ -20,6 +20,9 @@ public sealed record StartupOptions
 
     public bool OpenSettings { get; init; }
 
+    /// <summary>"--open-settings agents": open on the Agents page (the only page with a deep link so far).</summary>
+    public bool OpenAgentSettings { get; init; }
+
     /// <summary>Asks the running instance to quit (used by scripts/stop.ps1).</summary>
     public bool Quit { get; init; }
 
@@ -45,6 +48,12 @@ public sealed record StartupOptions
                     break;
                 case OpenSettingsSwitch:
                     options = options with { OpenSettings = true };
+                    if (i + 1 < args.Count && string.Equals(args[i + 1], "agents", StringComparison.OrdinalIgnoreCase))
+                    {
+                        options = options with { OpenAgentSettings = true };
+                        i++;
+                    }
+
                     break;
                 case QuitSwitch:
                     options = options with { Quit = true };

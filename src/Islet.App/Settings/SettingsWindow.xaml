@@ -50,6 +50,9 @@
         <ui:NavigationViewItem Content="Island"
                                TargetPageType="{x:Type pages:IslandPage}"
                                Icon="{ui:SymbolIcon PanelTopContract20}" />
+        <ui:NavigationViewItem Content="Agents"
+                               TargetPageType="{x:Type pages:AgentsPage}"
+                               Icon="{ui:SymbolIcon Bot24}" />
         <ui:NavigationViewItem Content="Network use"
                                TargetPageType="{x:Type pages:NetworkPage}"
                                Icon="{ui:SymbolIcon Globe24}" />

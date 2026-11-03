@@ -13,6 +13,7 @@ namespace Islet.App.Settings;
 public partial class SettingsWindow : FluentWindow
 {
     private readonly PageProvider _pages;
+    private Type _firstPage = typeof(GeneralPage);
 
     public SettingsWindow(IServiceProvider services, AppInfo info)
     {
@@ -26,11 +27,22 @@ public partial class SettingsWindow : FluentWindow
         Navigation.SetPageProviderService(_pages);
         Search.OriginalItemsSource = SettingsSearch.Entries.ToList();
         Search.SuggestionChosen += OnSuggestionChosen;
-        Loaded += (_, _) => Navigation.Navigate(typeof(GeneralPage));
+        Loaded += (_, _) => Navigation.Navigate(_firstPage);
         Closed += (_, _) => _pages.Clear();
     }
 
-    public void ShowPage(Type page) => Navigation.Navigate(page);
+    /// <summary>Before the window has loaded this picks the first page; afterwards it navigates.</summary>
+    public void ShowPage(Type page)
+    {
+        if (IsLoaded)
+        {
+            Navigation.Navigate(page);
+        }
+        else
+        {
+            _firstPage = page;
+        }
+    }
 
     private void OnSuggestionChosen(AutoSuggestBox sender, AutoSuggestBoxSuggestionChosenEventArgs args)
     {

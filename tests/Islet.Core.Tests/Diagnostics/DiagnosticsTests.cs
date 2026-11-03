@@ -153,4 +153,16 @@ public class StartupOptionsTests
     {
         StartupOptions.Parse(["--wait-for-pid", "abc"]).WaitForPid.ShouldBeNull();
     }
+
+    [Fact]
+    public void Open_settings_can_name_the_agents_page()
+    {
+        var agents = StartupOptions.Parse(["--open-settings", "agents"]);
+        var plain = StartupOptions.Parse(["--open-settings", "--background"]);
+
+        agents.OpenSettings.ShouldBeTrue();
+        agents.OpenAgentSettings.ShouldBeTrue();
+        plain.OpenAgentSettings.ShouldBeFalse();
+        plain.Background.ShouldBeTrue();
+    }
 }

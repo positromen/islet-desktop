@@ -11,7 +11,7 @@ namespace Islet.App.Agents;
 /// Receives every agent hook event: updates session state, keeps a live "working" activity per
 /// session in the island (AGT-05) and hands decision events to the decision broker (task 5).
 /// </summary>
-public sealed class AgentHub(AgentSessionTracker sessions, IActivityEngine activities, TimeProvider time, ILogger<AgentHub> logger) : IAgentEventSink
+public sealed class AgentHub(AgentSessionTracker sessions, AgentHistory history, IActivityEngine activities, TimeProvider time, ILogger<AgentHub> logger) : IAgentEventSink
 {
     public const string ActivityPrefix = "agent.";
 
@@ -32,6 +32,16 @@ public sealed class AgentHub(AgentSessionTracker sessions, IActivityEngine activ
         var e = AgentEvent.Parse(request.Agent, request.Payload, request.Ancestry, time.GetUtcNow());
         var session = sessions.Apply(e);
         logger.LogDebug("Agent {Event} {Tool} in {Session}", e.Name, e.ToolName, e.SessionId);
+        try
+        {
+            history.Record(e, session);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException ex)
+        {
+            // History is a convenience: a locked or full database must not stop the island.
+            logger.LogWarning(ex, "Agent history write failed");
+        }
+
         Application.Current?.Dispatcher.BeginInvoke(() =>
         {
             UpdateActivity(e, session);

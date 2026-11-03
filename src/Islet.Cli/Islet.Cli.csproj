@@ -18,5 +18,6 @@
     <!-- The wire protocol is shared with Islet by source, so the CLI stays free of Core's dependencies. -->
     <Compile Include="..\Islet.Core\Ipc\IpcProtocol.cs" Link="Ipc\IpcProtocol.cs" />
     <Compile Include="..\Islet.Core\Ipc\IpcToken.cs" Link="Ipc\IpcToken.cs" />
+    <Compile Include="..\Islet.Core\Agents\Hooks\*.cs" Link="Hooks\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

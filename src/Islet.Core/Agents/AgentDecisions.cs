@@ -81,6 +81,25 @@ public static class AgentDecisions
     /// <summary>"Answer in terminal" for questions and plans: Claude Code shows its normal prompt.</summary>
     public static string AskInTerminal() => Output("PreToolUse", new JsonObject { ["permissionDecision"] = "ask" });
 
+    /// <summary>For history: what the owner chose, from the output Islet sent (null = no decision).</summary>
+    public static string OutcomeOf(string? output)
+    {
+        if (output is null)
+        {
+            return "terminal";
+        }
+
+        var specific = JsonNode.Parse(output)?["hookSpecificOutput"];
+        var choice = specific?["decision"]?["behavior"]?.GetValue<string>() ?? specific?["permissionDecision"]?.GetValue<string>();
+        return choice switch
+        {
+            "allow" => "approved",
+            "deny" => "denied",
+            "ask" => "terminal",
+            _ => "unknown",
+        };
+    }
+
     public static IReadOnlyList<AgentQuestion> Questions(string hookPayload)
     {
         var input = ToolInput(hookPayload);

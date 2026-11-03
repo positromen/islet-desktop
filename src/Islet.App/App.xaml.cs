@@ -55,6 +55,7 @@ public partial class App : Application, IShell
             {
                 { Quit: true } => InstanceCommand.Quit,
                 { DevCrash: true } => InstanceCommand.DevCrash,
+                { OpenAgentSettings: true } => InstanceCommand.ShowAgentSettings,
                 _ => InstanceCommand.ShowSettings,
             });
             Shutdown();
@@ -124,6 +125,7 @@ public partial class App : Application, IShell
             Services.GetRequiredService<Islet.App.Agents.DecisionBroker>().Start();
             Services.GetRequiredService<Islet.App.Agents.AgentAlerts>().Start();
             Services.GetRequiredService<Islet.App.Agents.AgentBridge>().Start();
+            PruneAgentHistory(settings.Current.Agents.Normalized().HistoryDays);
             await RegisterShortcutsAsync();
             _instance.Listen(command => Dispatcher.BeginInvoke(() => OnInstanceCommand(command)));
             _ = MarkHealthyLaterAsync(crashPolicy, _lifetime.Token);
@@ -133,6 +135,10 @@ public partial class App : Application, IShell
             if (options.OpenSettings || settings.LoadWarning is not null)
             {
                 ShowSettings();
+                if (options.OpenAgentSettings)
+                {
+                    _settingsWindow?.ShowPage(typeof(Settings.Pages.AgentsPage));
+                }
             }
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
@@ -275,6 +281,10 @@ public partial class App : Application, IShell
             case InstanceCommand.ShowSettings:
                 ShowSettings();
                 break;
+            case InstanceCommand.ShowAgentSettings:
+                ShowSettings();
+                _settingsWindow?.ShowPage(typeof(Settings.Pages.AgentsPage));
+                break;
             case InstanceCommand.DevCrash when AppInfo.IsDebugBuild:
                 CrashNow();
                 break;
@@ -284,6 +294,19 @@ public partial class App : Application, IShell
     }
 
     /// <summary>ISL-17: default shortcuts. A conflict becomes a capability row with the fix, never a crash.</summary>
+    private void PruneAgentHistory(int days)
+    {
+        try
+        {
+            var removed = Services.GetRequiredService<Islet.Core.Agents.AgentHistory>().Prune(days);
+            Log.Debug("Agent history: {Removed} events older than {Days} days removed", removed, days);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException ex)
+        {
+            Log.Warning(ex, "Agent history prune failed");
+        }
+    }
+
     private async Task RegisterShortcutsAsync()
     {
         var hotkeys = Services.GetRequiredService<GlobalHotkeys>();

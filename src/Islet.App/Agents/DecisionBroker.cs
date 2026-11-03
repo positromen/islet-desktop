@@ -11,7 +11,7 @@ namespace Islet.App.Agents;
 /// AGT-12/13/14: turns decision events into cards under the island, one at a time. The owner's
 /// button press is the only way an allow is ever returned; everything else is "no decision".
 /// </summary>
-public sealed class DecisionBroker(AgentHub hub, AgentSessionTracker sessions, IslandController island, ISettingsService settings, DecisionScheduler scheduler, TimeProvider time, ILogger<DecisionBroker> logger) : IDisposable
+public sealed class DecisionBroker(AgentHub hub, AgentSessionTracker sessions, IslandController island, ISettingsService settings, DecisionScheduler scheduler, AgentHistory history, TimeProvider time, ILogger<DecisionBroker> logger) : IDisposable
 {
     private const double CardWidth = 440;
     private const double EdgeGap = 64;
@@ -39,7 +39,17 @@ public sealed class DecisionBroker(AgentHub hub, AgentSessionTracker sessions, I
         var result = await scheduler.RunAsync(token => ShowAsync(app, kind, e, payload, deadline, token), timeout, cancellationToken).ConfigureAwait(false);
 
         // Log the kind of answer only, never the command, plan or note.
-        logger.LogInformation("Decision {Kind} for {Session}: {Outcome}", kind, e.SessionId, result is null ? "none (terminal)" : "answered");
+        var outcome = AgentDecisions.OutcomeOf(result);
+        logger.LogInformation("Decision {Kind} for {Session}: {Outcome}", kind, e.SessionId, outcome);
+        try
+        {
+            history.RecordDecision(e.SessionId, kind, outcome);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException ex)
+        {
+            logger.LogWarning(ex, "Agent history write failed");
+        }
+
         return result;
     }
 
