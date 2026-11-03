@@ -3,26 +3,37 @@ using System.Diagnostics.CodeAnalysis;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using Islet.App.Developer;
 using Islet.App.Diagnostics;
 using Islet.App.Hosting;
+using Islet.App.Shell;
+using Islet.App.Tray;
 using Islet.Core;
 using Islet.Core.Diagnostics;
 using Islet.Core.Settings;
+using Islet.Core.Startup;
 using Islet.Core.Storage;
 using Islet.Platform.Process;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
+using Wpf.Ui.Appearance;
+using Wpf.Ui.Controls;
 
 namespace Islet.App;
 
 [SuppressMessage("Design", "CA1001", Justification = "The Application lives as long as the process; OnExit disposes the fields.")]
-public partial class App : Application
+public partial class App : Application, IShell
 {
     private readonly CancellationTokenSource _lifetime = new();
     private IHost? _host;
     private SingleInstance? _instance;
+    private HudWindow? _hud;
     private bool _quitting;
+
+    private IServiceProvider Services => _host?.Services ?? throw new InvalidOperationException("Islet hasn't started yet.");
+
+    public bool IsHudVisible => _hud?.IsVisible == true;
 
     // Startup is an event handler, so async void is allowed here; exceptions reach the crash handler.
     private async void OnStartup(object sender, StartupEventArgs e)
@@ -74,13 +85,23 @@ public partial class App : Application
 
         try
         {
-            _host = AppHost.Build(e.Args, paths, info, recentLog, crashPolicy);
+            ApplicationThemeManager.Apply(
+                ApplicationThemeManager.GetSystemTheme() == SystemTheme.Light ? ApplicationTheme.Light : ApplicationTheme.Dark,
+                safeMode ? WindowBackdropType.None : WindowBackdropType.Mica,
+                updateAccent: true);
+
+            _host = AppHost.Build(e.Args, this, paths, info, recentLog, crashPolicy);
             await _host.StartAsync(_lifetime.Token);
 
-            var settings = _host.Services.GetRequiredService<ISettingsService>();
+            var settings = Services.GetRequiredService<ISettingsService>();
             settings.Load();
-            var database = _host.Services.GetRequiredService<IIsletDatabase>();
+            var database = Services.GetRequiredService<IIsletDatabase>();
             await Task.Run(database.Initialize, _lifetime.Token);
+
+            if (Environment.ProcessPath is { } exe)
+            {
+                Services.GetRequiredService<StartWithWindows>().Start(exe);
+            }
 
             var delay = settings.Current.General.StartDelaySeconds;
             if (options.Background && delay > 0)
@@ -89,11 +110,12 @@ public partial class App : Application
                 await Task.Delay(TimeSpan.FromSeconds(delay), _lifetime.Token);
             }
 
+            Services.GetRequiredService<TrayIconHost>().Create();
             _instance.Listen(command => Dispatcher.BeginInvoke(() => OnInstanceCommand(command)));
             _ = MarkHealthyLaterAsync(crashPolicy, _lifetime.Token);
 
             Log.Information("Started in {Elapsed} ms", clock.ElapsedMilliseconds);
-            if (options.OpenSettings)
+            if (options.OpenSettings || settings.LoadWarning is not null)
             {
                 ShowSettings();
             }
@@ -114,6 +136,21 @@ public partial class App : Application
         Log.Information("Settings requested");
     }
 
+    public void ToggleHud()
+    {
+        if (_hud is { IsVisible: true })
+        {
+            _hud.Close();
+            return;
+        }
+
+        _hud = ActivatorUtilities.CreateInstance<HudWindow>(Services);
+        _hud.Closed += (_, _) => _hud = null;
+        _hud.Show();
+    }
+
+    public void CrashNow() => throw new InvalidOperationException("Crash now (developer menu)");
+
     public async Task QuitAsync()
     {
         if (_quitting)
@@ -124,6 +161,7 @@ public partial class App : Application
         _quitting = true;
         Log.Information("Quitting");
         await _lifetime.CancelAsync();
+        _hud?.Close();
         if (_host is not null)
         {
             await _host.StopAsync(TimeSpan.FromSeconds(5));
@@ -153,10 +191,6 @@ public partial class App : Application
                 break;
         }
     }
-
-    /// <summary>Developer menu "Crash now": proves the crash handler end to end.</summary>
-    public static void CrashNow() =>
-        throw new InvalidOperationException("Crash now (developer menu)");
 
     private static async Task MarkHealthyLaterAsync(CrashPolicy policy, CancellationToken cancellationToken)
     {

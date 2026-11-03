@@ -1,0 +1,4 @@
+GetWindowLongPtr
+SetWindowLongPtr
+WINDOW_EX_STYLE
+GetSystemMetrics

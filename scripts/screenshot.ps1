@@ -23,8 +23,23 @@ public static class IsletShot {
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
     [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string title);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out RECT rect, int size);
+    delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc callback, IntPtr lParam);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr hwnd, System.Text.StringBuilder text, int max);
+    // First visible top-level window whose title equals the given one.
+    public static IntPtr FindVisible(string title) {
+        IntPtr found = IntPtr.Zero;
+        EnumWindows(delegate (IntPtr h, IntPtr l) {
+            if (!IsWindowVisible(h)) return true;
+            var text = new System.Text.StringBuilder(512);
+            GetWindowText(h, text, text.Capacity);
+            if (text.ToString() == title) { found = h; return false; }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
 }
 '@
 
@@ -33,7 +48,7 @@ public static class IsletShot {
 Start-Sleep -Milliseconds $DelayMs
 
 if ($Title) {
-    $hwnd = [IsletShot]::FindWindow($null, $Title)
+    $hwnd = [IsletShot]::FindVisible($Title)
     if ($hwnd -eq [IntPtr]::Zero) { Write-Error "No window titled '$Title'"; exit 1 }
     $rect = New-Object IsletShot+RECT
     $hr = [IsletShot]::DwmGetWindowAttribute($hwnd, 9, [ref]$rect, 16)  # DWMWA_EXTENDED_FRAME_BOUNDS

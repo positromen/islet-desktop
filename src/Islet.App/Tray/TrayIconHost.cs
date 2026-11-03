@@ -1,0 +1,90 @@
+using System.Windows;
+using System.Windows.Controls;
+using CommunityToolkit.Mvvm.Input;
+using H.NotifyIcon;
+using Islet.App.Hosting;
+using Islet.App.Shell;
+using Islet.Core;
+using Islet.Platform.Windows;
+using Microsoft.Extensions.Logging;
+
+namespace Islet.App.Tray;
+
+/// <summary>
+/// PLT-17: the tray icon and its menu. Show/hide island, show/hide Pip and "Pause 1 h" join the
+/// menu in M1 and M4, when those features exist.
+/// </summary>
+internal sealed class TrayIconHost(IShell shell, ILogger<TrayIconHost> logger) : IDisposable
+{
+    private TaskbarIcon? _icon;
+    private System.Drawing.Icon? _image;
+
+    public void Create()
+    {
+        var menu = new ContextMenu();
+        menu.Items.Add(Item("Open settings", shell.ShowSettings, isDefault: true));
+
+        if (AppInfo.IsDebugBuild)
+        {
+            var developer = new MenuItem { Header = "Developer" };
+            var hud = new MenuItem { Header = "Show HUD", IsCheckable = true };
+            hud.Click += (_, _) => shell.ToggleHud();
+            developer.Items.Add(hud);
+            developer.Items.Add(Item("Crash now", shell.CrashNow));
+            menu.Opened += (_, _) => hud.IsChecked = shell.IsHudVisible;
+            menu.Items.Add(new Separator());
+            menu.Items.Add(developer);
+        }
+
+        menu.Items.Add(new Separator());
+        var quit = new MenuItem { Header = $"Quit {Branding.AppName}" };
+        quit.Click += OnQuitClick;
+        menu.Items.Add(quit);
+
+        _image = LoadIcon();
+        _icon = new TaskbarIcon
+        {
+            ToolTipText = Branding.AppName,
+            Icon = _image,
+            ContextMenu = menu,
+            NoLeftClickDelay = true,
+            LeftClickCommand = new RelayCommand(shell.ShowSettings),
+        };
+
+        // Efficiency Mode would throttle the whole process, including later animations.
+        _icon.ForceCreate(enablesEfficiencyMode: false);
+        logger.LogInformation("Tray icon created");
+    }
+
+    public void Dispose()
+    {
+        _icon?.Dispose();
+        _icon = null;
+        _image?.Dispose();
+        _image = null;
+    }
+
+    private static MenuItem Item(string header, Action action, bool isDefault = false)
+    {
+        var item = new MenuItem { Header = header };
+        if (isDefault)
+        {
+            item.FontWeight = FontWeights.SemiBold;
+        }
+
+        item.Click += (_, _) => action();
+        return item;
+    }
+
+    // Event handler (async void allowed).
+    private async void OnQuitClick(object sender, RoutedEventArgs e) => await shell.QuitAsync();
+
+    private static System.Drawing.Icon LoadIcon()
+    {
+        var resource = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/islet.ico"))
+            ?? throw new InvalidOperationException("The tray icon resource is missing.");
+        using var stream = resource.Stream;
+        var size = WindowStyles.SmallIconSize();
+        return new System.Drawing.Icon(stream, size, size);
+    }
+}

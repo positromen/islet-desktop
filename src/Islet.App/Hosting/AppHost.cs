@@ -1,11 +1,15 @@
 using System.IO;
 using Islet.App.Diagnostics;
+using Islet.App.Shell;
+using Islet.App.Tray;
 using Islet.Core;
 using Islet.Core.Capabilities;
 using Islet.Core.Diagnostics;
 using Islet.Core.Settings;
 using Islet.Core.Signals;
+using Islet.Core.Startup;
 using Islet.Core.Storage;
+using Islet.Platform.Startup;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
@@ -32,7 +36,7 @@ internal static class AppHost
             .CreateLogger();
     }
 
-    public static IHost Build(string[] args, IsletPaths paths, AppInfo info, RecentLog recentLog, CrashPolicy crashPolicy)
+    public static IHost Build(string[] args, IShell shell, IsletPaths paths, AppInfo info, RecentLog recentLog, CrashPolicy crashPolicy)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -44,6 +48,7 @@ internal static class AppHost
 
         builder.Services.AddSerilog(Log.Logger, dispose: false);
 
+        builder.Services.AddSingleton(shell);
         builder.Services.AddSingleton(paths);
         builder.Services.AddSingleton(info);
         builder.Services.AddSingleton(recentLog);
@@ -61,6 +66,10 @@ internal static class AppHost
         builder.Services.AddSingleton<IIsletDatabase>(sp => new IsletDatabase(
             paths,
             sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<IsletDatabase>>()));
+
+        builder.Services.AddSingleton<IStartupRegistration, RunKeyStartupRegistration>();
+        builder.Services.AddSingleton<StartWithWindows>();
+        builder.Services.AddSingleton<TrayIconHost>();
 
         return builder.Build();
     }
