@@ -158,6 +158,10 @@ internal sealed class IslandInstance : IDisposable
     public void UpdateGlow() =>
         Window.SetGlow(_activity?.GlowColor is { } hex ? IslandPalette.ParseColor(hex, IslandPalette.Lagoon) : _host.AmbientGlow);
 
+    public bool IsShowing => Window.IsVisible && _suppression != IslandSuppression.Hidden && _host.Settings.Visible;
+
+    public void SetBars(float[]? levels, System.Windows.Media.Color color) => Window.SetBars(levels, color);
+
     /// <summary>A module's summary changed (track change): refresh the peek line.</summary>
     public void OnModuleUpdated()
     {

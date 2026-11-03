@@ -20,6 +20,13 @@
     <island:IslandSurface x:Name="Surface" />
     <Canvas x:Name="ContentLayer">
       <Ellipse x:Name="AccentDot" Width="8" Height="8" IsHitTestVisible="False" />
+      <StackPanel x:Name="Bars" Orientation="Horizontal" IsHitTestVisible="False" Visibility="Collapsed" Height="14">
+        <Rectangle Width="3" RadiusX="1.5" RadiusY="1.5" Margin="0,0,2,0" VerticalAlignment="Center" />
+        <Rectangle Width="3" RadiusX="1.5" RadiusY="1.5" Margin="0,0,2,0" VerticalAlignment="Center" />
+        <Rectangle Width="3" RadiusX="1.5" RadiusY="1.5" Margin="0,0,2,0" VerticalAlignment="Center" />
+        <Rectangle Width="3" RadiusX="1.5" RadiusY="1.5" Margin="0,0,2,0" VerticalAlignment="Center" />
+        <Rectangle Width="3" RadiusX="1.5" RadiusY="1.5" VerticalAlignment="Center" />
+      </StackPanel>
       <TextBlock x:Name="PeekLine"
                  FontFamily="Segoe UI Variable Text, Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI"
                  FontSize="12"

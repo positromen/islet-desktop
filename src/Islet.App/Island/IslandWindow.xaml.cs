@@ -191,6 +191,54 @@ public partial class IslandWindow : Window, IAnimated
 
     public void SetGlow(Color? color) => Surface.SetGlow(color);
 
+    private float[]? _bars;
+    private Brush? _barBrush;
+
+    /// <summary>MUS-07: five levels (0–1) shown instead of the accent dot; null hides them.</summary>
+    public void SetBars(float[]? levels, Color color)
+    {
+        _bars = levels;
+        if (_barBrush is not SolidColorBrush b || b.Color != color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            _barBrush = brush;
+        }
+
+        UpdateBars();
+    }
+
+    private void UpdateBars()
+    {
+        var show = _bars is not null && _shownContent != IslandState.Expanded && _across.Value >= 20 && _opacity.Value > 0.5;
+        Bars.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        AccentDot.Visibility = show ? Visibility.Hidden : AccentDot.Visibility;
+        if (!show)
+        {
+            return;
+        }
+
+        var bounds = Surface.ShapeBounds;
+        var inset = Math.Max(Math.Min(bounds.Width, bounds.Height) / 2, 14);
+        for (var i = 0; i < Bars.Children.Count; i++)
+        {
+            var bar = (System.Windows.Shapes.Rectangle)Bars.Children[i];
+            bar.Fill = _barBrush;
+            bar.Height = 3 + (11 * Math.Clamp(_bars![i], 0, 1));
+        }
+
+        if (_edge == IslandEdge.Top)
+        {
+            Canvas.SetLeft(Bars, bounds.Right - inset - 11);
+            Canvas.SetTop(Bars, bounds.Top + ((bounds.Height - Bars.Height) / 2));
+        }
+        else
+        {
+            Canvas.SetLeft(Bars, bounds.Left + ((bounds.Width - 23) / 2));
+            Canvas.SetTop(Bars, bounds.Bottom - inset - 7);
+        }
+    }
+
     public void SetExpandedContent(object content) => ExpandedHost.Content = content;
 
     public void SetTarget(ShapeTarget target, IslandState content, SpringParameters motion)
@@ -290,6 +338,8 @@ public partial class IslandWindow : Window, IAnimated
             Canvas.SetLeft(AccentDot, bounds.Left + ((bounds.Width - AccentDot.Width) / 2));
             Canvas.SetTop(AccentDot, bounds.Bottom - inset - (AccentDot.Height / 2));
         }
+
+        UpdateBars();
 
         // Peek: one line, left of the dot.
         PeekLine.Opacity = _shownContent == IslandState.Peek ? fade : 0;

@@ -104,6 +104,24 @@ public sealed class IslandController : IslandHost, IDisposable
 
     public int IslandCount => _instances.Count;
 
+    /// <summary>True while at least one island is on screen (not hidden by the owner or a fullscreen app).</summary>
+    public bool IsShowing => _instances.Values.Any(i => i.IsShowing);
+
+    public bool MusicEnabled => _modules?.Modules.Any(m => m.Id == "music") == true;
+
+    /// <summary>Raised on the UI thread when <see cref="IsShowing"/> may have changed.</summary>
+    public event EventHandler? ShowingChanged;
+
+    /// <summary>MUS-07: visualizer levels for every island; null hides the bars.</summary>
+    public void SetBars(float[]? levels)
+    {
+        var color = _music.CurrentArtwork?.Accent ?? Palette.Accent;
+        foreach (var instance in _instances.Values)
+        {
+            instance.SetBars(levels, color);
+        }
+    }
+
     public void Start()
     {
         _settings.Changed += OnSettingsChanged;
@@ -180,6 +198,8 @@ public sealed class IslandController : IslandHost, IDisposable
             instance.SetSuppression(VisibilityRules.For(display.DeviceName, _lastForeground, island));
         }
 
+        ShowingChanged?.Invoke(this, EventArgs.Empty);
+
         // A disabled feature does no work: the watcher runs only when a rule needs it.
         var needWatcher = island.Visible && (island.HideInFullscreen || island.MinimalWhenMaximized || island.Placement == IslandPlacement.FollowActiveWindow);
         if (needWatcher && !_foreground.IsRunning)
@@ -198,7 +218,13 @@ public sealed class IslandController : IslandHost, IDisposable
 
     void IslandHost.OnMiddleClick() => _ = _music.TogglePlayPauseAsync();
 
-    void IslandHost.OnSuppressionChanged(IslandInstance instance, IslandSuppression suppression) =>
+    void IslandHost.OnSuppressionChanged(IslandInstance instance, IslandSuppression suppression)
+    {
+        Application.Current.Dispatcher.BeginInvoke(() => ShowingChanged?.Invoke(this, EventArgs.Empty));
+        LogSuppression(instance, suppression);
+    }
+
+    private void LogSuppression(IslandInstance instance, IslandSuppression suppression) =>
         _logger.LogInformation("Island on {Display}: {Suppression}", instance.DisplayName, suppression switch
         {
             IslandSuppression.Hidden => "hidden for a fullscreen app",

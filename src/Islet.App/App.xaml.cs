@@ -119,6 +119,7 @@ public partial class App : Application, IShell
 
             Services.GetRequiredService<TrayIconHost>().Create();
             Services.GetRequiredService<IslandController>().Start();
+            Services.GetRequiredService<Islet.App.Music.VisualizerController>().Start();
             await RegisterShortcutsAsync();
             _instance.Listen(command => Dispatcher.BeginInvoke(() => OnInstanceCommand(command)));
             _ = MarkHealthyLaterAsync(crashPolicy, _lifetime.Token);
