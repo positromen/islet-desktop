@@ -11,6 +11,7 @@ public sealed record StartupOptions
     public const string QuitSwitch = "--quit";
     public const string WaitForPidSwitch = "--wait-for-pid";
     public const string DevCrashSwitch = "--dev-crash";
+    public const string DevPipSheetSwitch = "--dev-pip-sheet";
 
     /// <summary>Started by Windows at sign-in: tray only, honour the start delay.</summary>
     public bool Background { get; init; }
@@ -31,6 +32,9 @@ public sealed record StartupOptions
 
     /// <summary>DEBUG builds only: asks the running instance to crash, so scripts can test the crash handler.</summary>
     public bool DevCrash { get; init; }
+
+    /// <summary>DEBUG builds only: render Pip's expression sheet to this PNG and exit.</summary>
+    public string? DevPipSheet { get; init; }
 
     public static StartupOptions Parse(IReadOnlyList<string> args)
     {
@@ -60,6 +64,10 @@ public sealed record StartupOptions
                     break;
                 case DevCrashSwitch:
                     options = options with { DevCrash = true };
+                    break;
+                case DevPipSheetSwitch when i + 1 < args.Count:
+                    options = options with { DevPipSheet = args[i + 1] };
+                    i++;
                     break;
                 case WaitForPidSwitch when i + 1 < args.Count
                     && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out var pid):

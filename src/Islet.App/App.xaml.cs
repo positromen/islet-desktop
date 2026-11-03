@@ -47,6 +47,15 @@ public partial class App : Application, IShell
     {
         var clock = Stopwatch.StartNew();
         var options = StartupOptions.Parse(e.Args);
+#if DEBUG
+        if (options.DevPipSheet is { } sheet)
+        {
+            Islet.App.Pet.PipSheet.Render(sheet);
+            Shutdown();
+            return;
+        }
+#endif
+
 
         _instance = SingleInstance.Acquire(options.WaitForPid is null ? TimeSpan.Zero : TimeSpan.FromSeconds(10));
         if (!_instance.IsFirst)
@@ -120,6 +129,7 @@ public partial class App : Application, IShell
 
             Services.GetRequiredService<TrayIconHost>().Create();
             Services.GetRequiredService<IslandController>().Start();
+            Services.GetRequiredService<Islet.App.Pet.PetController>().Start();
             Services.GetRequiredService<Islet.App.Music.VisualizerController>().Start();
             Services.GetRequiredService<Islet.App.Music.NowPlayingAnnouncer>().Start();
             Services.GetRequiredService<Islet.App.Agents.DecisionBroker>().Start();

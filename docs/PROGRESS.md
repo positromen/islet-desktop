@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M4 — Pet v1 (Pip)
-Current task: M4 task 1, Pip rig and pet window
+Current task: M4 task 2, taskbar world and walking
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -59,6 +59,16 @@ M1 (docs/plans/M1.md), self-verified:
 - [x] 6. Docking, multiple monitors, move and resize (+ ISL-19 AppBar, off by default)
 - [x] 7. Fullscreen hide and maximized compaction
 - [x] 8. Accent, island settings page, developer activities, exit demo
+
+M4 (docs/plans/M4.md):
+- [x] 1. Pip rig and pet window: 11 expressions, breathing and blinks, 50–200% and 20–100% live (sheet: `Islet.exe --dev-pip-sheet <png>`, DEBUG); awake idle 0.19% CPU, 45 MB private working set
+- [ ] 2. Taskbar world, walking, staying on top
+- [ ] 3. Drag, throw, land
+- [ ] 4. Mood engine, behaviours, sleep
+- [ ] 5. Speech bubbles
+- [ ] 6. Reactions: music, battery, CPU, typing, activities, agents
+- [ ] 7. Tray, Find My Pet, petting, settings page, developer menu
+- [ ] 8. Exit demo and measurements
 
 M3 (docs/plans/M3.md), self-verified with recorded hook events replayed through isletctl:
 - [x] 1. Secure local IPC (current-user pipe, DPAPI token) and Credential Manager secret store
@@ -167,6 +177,6 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 ## Session handoff
 - M3 done (owner confirmed live 2026-11-03), plus polish: island-coloured answer chips, card stays clear of the expanded island, agent spinner. 289 tests (1 opt-in online).
 - sandbox/agent-playground stays connected at project level; user-level Connect is the owner's call.
-- M4 plan written (docs/plans/M4.md, 8 tasks); building task 1 (Pip rig and pet window).
+- M4 task 1 done (Pip rig, window, scale and opacity); next task 2 (taskbar world, walking, topmost).
 - spikes/fake-player is the media test harness; ISLET_ONLINE_TESTS=1 runs the LRCLIB test; `isletctl agents status` shows where hooks are connected.
 - Local commits only; nothing pushed.
