@@ -12,7 +12,8 @@ public readonly record struct PipPose(
     int Facing,
     double LookX,
     double LookY,
-    double SproutGlow);
+    double SproutGlow,
+    double Time);
 
 /// <summary>
 /// PET-11: procedural animation for the rig (SPEC §4.6). Breathing 3% at 0.25 Hz, a blink every
@@ -40,6 +41,7 @@ public sealed class PipAnimator
     private double _sproutPhase;
     private double _blinkIn;
     private double _blinkLeft;
+    private double _time;
 
     public PipAnimator(Random random)
     {
@@ -87,6 +89,7 @@ public sealed class PipAnimator
     public bool Tick(double seconds)
     {
         seconds = Math.Clamp(seconds, 0, 0.5);
+        _time += seconds;
         _breathPhase = (_breathPhase + (seconds * BreathHz)) % 1;
         _blend = Math.Min(1, _blend + (seconds / BlendSeconds));
         _sproutPhase = SproutPulsing ? (_sproutPhase + (seconds * 0.8)) % 1 : 0;
@@ -125,7 +128,8 @@ public sealed class PipAnimator
             Facing >= 0 ? 1 : -1,
             Math.Clamp(Look.X, -1, 1),
             Math.Clamp(Look.Y, -1, 1),
-            SproutPulsing ? 0.5 + (0.5 * Math.Sin(_sproutPhase * 2 * Math.PI)) : 0);
+            SproutPulsing ? 0.5 + (0.5 * Math.Sin(_sproutPhase * 2 * Math.PI)) : 0,
+            _time);
         return Busy;
     }
 

@@ -25,5 +25,7 @@
   <ItemGroup>
     <Resource Include="Assets\islet.ico" />
     <Resource Include="Assets\islet.png" />
+    <Resource Include="Assets\Pets\**\*.png" />
+    <Resource Include="Assets\Pets\**\pet.json" />
   </ItemGroup>
 </Project>

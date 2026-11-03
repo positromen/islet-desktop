@@ -1,0 +1,220 @@
+"""Builds the sprite pet's frames from the owner's source art.
+
+Usage: python scripts/make-pet-sprites.py <source folder> <output folder>
+
+- Strips with real transparency are split into frames at the empty columns between them.
+- The pose sheet has a checkerboard painted in (no alpha): the background is flood-filled away
+  from the edges (the black outline stops the fill), then each pose is a connected component.
+- Every clip is scaled to the same character height and aligned on the feet (bottom centre), so
+  switching clips never makes the character jump.
+- Writes <clip>_<n>.png plus pet.json (clips, frame counts, fps, loop) to the output folder.
+"""
+import json
+import sys
+from collections import deque
+from pathlib import Path
+
+from PIL import Image
+
+HEIGHT = 220  # character height in pixels in the output frames (200% at 125% DPI is ~200 px)
+PAD = 8
+
+# Source strip -> (clip name, frames in the strip, frames kept, fps, loop). The hand-to-mouth strip
+# (gen-16349e4e) isn't used: its frames are drawn over each other and can't be cut apart.
+STRIPS = {
+    "gen-dce97807": ("walk", 6, 6, 8, True),
+    "gen-2443fa1d": ("idle", 6, 6, 4, True),
+    "gen-450e9f29": ("talk", 8, 6, 8, True),
+}
+# Poses in the painted sheet, left to right.
+POSES = ["proud", "lookback", "flowers", "surprised", "wiggle"]
+POSE_SHEET = "Gemini_Generated_Image_3056ly3056ly3056.png"
+
+
+def find(src: Path, prefix: str) -> Path:
+    matches = sorted(src.glob(prefix + "*"))
+    if not matches:
+        raise SystemExit(f"missing source: {prefix}")
+    return matches[0]
+
+
+def split_strip(im: Image.Image, expected: int) -> list[Image.Image]:
+    alpha = im.getchannel("A")
+    w, h = im.size
+    px = alpha.load()
+    filled = [any(px[x, y] > 20 for y in range(h)) for x in range(w)]
+    runs, start = [], None
+    for x, f in enumerate(filled + [False]):
+        if f and start is None:
+            start = x
+        elif not f and start is not None:
+            if x - start > 10:
+                runs.append((start, x))
+            start = None
+    if len(runs) == expected:
+        return [im.crop((a, 0, b, h)) for a, b in runs]
+
+    # Touching frames: cut at the emptiest column near each even boundary, then keep only the
+    # biggest blob in each cell so a neighbour's hand or shoe doesn't come along.
+    coverage = [sum(1 for y in range(h) if px[x, y] > 20) for x in range(w)]
+    step = w / expected
+    cuts = [0]
+    for i in range(1, expected):
+        lo, hi = int((i - 0.3) * step), int((i + 0.3) * step)
+        cuts.append(min(range(lo, hi), key=lambda x: (coverage[x], abs(x - i * step))))
+    cuts.append(w)
+    return [largest_blob(im.crop((cuts[i], 0, cuts[i + 1], h))) for i in range(expected)]
+
+
+def largest_blob(im: Image.Image) -> Image.Image:
+    """Clears everything but the largest opaque connected region (8-connected)."""
+    w, h = im.size
+    alpha = im.getchannel("A").load()
+    label = [0] * (w * h)
+    best, best_size, current = 0, 0, 0
+    for sy in range(h):
+        for sx in range(w):
+            if label[sy * w + sx] or alpha[sx, sy] <= 20:
+                continue
+            current += 1
+            size = 0
+            queue = deque([(sx, sy)])
+            label[sy * w + sx] = current
+            while queue:
+                x, y = queue.popleft()
+                size += 1
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        nx, ny = x + dx, y + dy
+                        if 0 <= nx < w and 0 <= ny < h and not label[ny * w + nx] and alpha[nx, ny] > 20:
+                            label[ny * w + nx] = current
+                            queue.append((nx, ny))
+            if size > best_size:
+                best, best_size = current, size
+    out = im.copy()
+    px = out.load()
+    for y in range(h):
+        for x in range(w):
+            if label[y * w + x] != best and alpha[x, y] > 0:
+                px[x, y] = (0, 0, 0, 0)
+    return out
+
+
+def remove_painted_background(im: Image.Image) -> Image.Image:
+    """Flood-fills light, unsaturated pixels from the borders (checkerboard and white) to transparent."""
+    im = im.convert("RGBA")
+    w, h = im.size
+    px = im.load()
+
+    def background(p):
+        r, g, b, _ = p
+        return min(r, g, b) >= 200 and max(r, g, b) - min(r, g, b) <= 18
+
+    seen = bytearray(w * h)
+    queue = deque()
+    for x in range(w):
+        queue.append((x, 0))
+        queue.append((x, h - 1))
+    for y in range(h):
+        queue.append((0, y))
+        queue.append((w - 1, y))
+    while queue:
+        x, y = queue.popleft()
+        i = y * w + x
+        if seen[i]:
+            continue
+        seen[i] = 1
+        if not background(px[x, y]):
+            continue
+        px[x, y] = (0, 0, 0, 0)
+        if x > 0:
+            queue.append((x - 1, y))
+        if x < w - 1:
+            queue.append((x + 1, y))
+        if y > 0:
+            queue.append((x, y - 1))
+        if y < h - 1:
+            queue.append((x, y + 1))
+    return im
+
+
+def components(im: Image.Image, min_pixels: int) -> list[tuple[int, int, int, int]]:
+    """Bounding boxes of opaque blobs (on a 4x downsample for speed), left to right."""
+    small = im.getchannel("A").resize((im.width // 4, im.height // 4))
+    w, h = small.size
+    px = small.load()
+    seen = bytearray(w * h)
+    boxes = []
+    for sy in range(h):
+        for sx in range(w):
+            if seen[sy * w + sx] or px[sx, sy] < 40:
+                continue
+            queue = deque([(sx, sy)])
+            seen[sy * w + sx] = 1
+            x0 = x1 = sx
+            y0 = y1 = sy
+            count = 0
+            while queue:
+                x, y = queue.popleft()
+                count += 1
+                x0, x1, y0, y1 = min(x0, x), max(x1, x), min(y0, y), max(y1, y)
+                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx] and px[nx, ny] >= 40:
+                        seen[ny * w + nx] = 1
+                        queue.append((nx, ny))
+            if count * 16 >= min_pixels:
+                boxes.append((x0 * 4, y0 * 4, (x1 + 1) * 4, (y1 + 1) * 4))
+    return sorted(boxes, key=lambda b: b[0])
+
+
+def trim(im: Image.Image) -> Image.Image:
+    box = im.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox()
+    return im.crop(box) if box else im
+
+
+def place(frames: list[Image.Image], factor: float) -> list[Image.Image]:
+    """Scales frames by factor and puts them on one canvas, feet at the bottom, centred."""
+    scaled = [f.resize((max(1, round(f.width * factor)), max(1, round(f.height * factor))), Image.LANCZOS) for f in frames]
+    cw = max(f.width for f in scaled) + 2 * PAD
+    ch = max(f.height for f in scaled) + 2 * PAD
+    out = []
+    for f in scaled:
+        canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        canvas.paste(f, ((cw - f.width) // 2, ch - PAD - f.height), f)
+        out.append(canvas)
+    return out
+
+
+def main() -> None:
+    src, dst = Path(sys.argv[1]), Path(sys.argv[2])
+    dst.mkdir(parents=True, exist_ok=True)
+    for old in dst.glob("*.png"):
+        old.unlink()
+    manifest = {"height": HEIGHT, "pad": PAD, "clips": {}}
+
+    for prefix, (clip, expected, keep, fps, loop) in STRIPS.items():
+        frames = [trim(f) for f in split_strip(Image.open(find(src, prefix)).convert("RGBA"), expected)][:keep]
+        factor = HEIGHT / max(f.height for f in frames)
+        save(dst, manifest, clip, place(frames, factor), fps, loop)
+
+    sheet = remove_painted_background(Image.open(src / POSE_SHEET))
+    boxes = components(sheet, min_pixels=20000)
+    if len(boxes) != len(POSES):
+        raise SystemExit(f"expected {len(POSES)} poses in the pose sheet, found {len(boxes)}")
+    poses = [trim(sheet.crop(b)) for b in boxes]
+    factor = HEIGHT / poses[0].height  # the standing "proud" pose sets the scale for the sheet
+    for name, pose in zip(POSES, poses):
+        save(dst, manifest, name, place([pose], factor), 1, False)
+
+    (dst / "pet.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({k: (v["frames"], v["width"], v["height"]) for k, v in manifest["clips"].items()}))
+
+
+def save(dst: Path, manifest: dict, clip: str, frames: list[Image.Image], fps: int, loop: bool) -> None:
+    for i, f in enumerate(frames):
+        f.save(dst / f"{clip}_{i}.png", optimize=True)
+    manifest["clips"][clip] = {"frames": len(frames), "fps": fps, "loop": loop, "width": frames[0].width, "height": frames[0].height}
+
+
+if __name__ == "__main__":
+    main()

@@ -25,3 +25,9 @@ Format: context → decision → consequences. New decisions get the next number
 ## ADR-005: Unpackaged app + Velopack (accepted)
 - Simplest path for global hooks, the startup entry, updates and channels.
 - Trade-off: APIs that need package identity (for example UserNotificationListener) are out of v1. Revisit with a sparse package if needed.
+
+## 2026-11-03: the pet is Shin-chan (owner's call)
+- The owner chose Shin-chan sprites as the pet, overriding SPEC §3.6 and §4.6 ("original pet and art"). They were told the character is third-party IP (Crayon Shin-chan, © Yoshito Usui / Futabasha) and chose to keep it in this repo.
+- Source art: the owner's AI-generated images in `Dynamic_Iand/New folder`. `scripts/make-pet-sprites.py` cuts them into frames under `src/Islet.App/Assets/Pets/shinchan` (the watermarked sheet and the overlapping hand-to-mouth strip aren't used).
+- Pip, the original vector rig, stays selectable (`Pet.Character = "pip"`); behaviour code drives both through the same pose.
+- Before any public push: decide whether the Shin-chan assets stay (the MIT licence doesn't cover them) or move to a local-only folder.

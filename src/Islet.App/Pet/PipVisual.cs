@@ -9,7 +9,7 @@ namespace Islet.App.Pet;
 /// DIPs at 100%: the origin is the ground point between the feet, y grows downward, and Pip is
 /// 64 tall. Static parts are built and frozen once; only the face changes per frame.
 /// </summary>
-public sealed class PipVisual : FrameworkElement
+public sealed class PipVisual : PetVisual
 {
     public const double RigHeight = 64;
 
@@ -45,25 +45,15 @@ public sealed class PipVisual : FrameworkElement
     private const double EyeRy = 7.4;
 
     private PipPose _pose;
-    private double _scale = 1;
     private Brush _glow = Frozen(Color.FromRgb(0x2F, 0xD3, 0xC0));
 
-    /// <summary>Where the ground point sits in this element, in DIPs.</summary>
-    public Point Ground { get; set; }
+    public override Size Box => new(96, 84);
 
-    public double Scale
-    {
-        get => _scale;
-        set
-        {
-            _scale = value;
-            InvalidateVisual();
-        }
-    }
+    public override double HalfWidth => 30;
 
-    public void SetAccent(Color accent) => _glow = Frozen(accent);
+    public override void SetAccent(Color accent) => _glow = Frozen(accent);
 
-    public void Show(PipPose pose)
+    public override void Show(PipPose pose, PipExpression expression, bool walking, bool talking)
     {
         _pose = pose;
         InvalidateVisual();
@@ -72,7 +62,7 @@ public sealed class PipVisual : FrameworkElement
     protected override void OnRender(DrawingContext drawingContext)
     {
         ArgumentNullException.ThrowIfNull(drawingContext);
-        Draw(drawingContext, _pose, Ground, _scale, _glow);
+        Draw(drawingContext, _pose, Ground, Scale, _glow);
     }
 
     /// <summary>Draws one pose; also used for the developer sprite sheet.</summary>

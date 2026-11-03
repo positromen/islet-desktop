@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M4 — Pet v1 (Pip)
-Current task: M4 task 2, taskbar world and walking
+Current task: M4 task 3, drag, throw, land
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -62,7 +62,8 @@ M1 (docs/plans/M1.md), self-verified:
 
 M4 (docs/plans/M4.md):
 - [x] 1. Pip rig and pet window: 11 expressions, breathing and blinks, 50–200% and 20–100% live (sheet: `Islet.exe --dev-pip-sheet <png>`, DEBUG); awake idle 0.19% CPU, 45 MB private working set
-- [ ] 2. Taskbar world, walking, staying on top
+- [x] 2. Taskbar world, walking, staying on top: floor = work-area bottom per display (taskbar top edge; auto-hide → screen bottom); walks end to end and turns; topmost re-asserted on foreground change; hidden for fullscreen on its display (owner check: F11 video, clicking the taskbar)
+- [x] 2b. Owner's pick: Shin-chan sprite character (DECISIONS.md 2026-11-03); 8 clips from the owner's art, moods map to poses; walking 0.52% CPU, 48 MB private
 - [ ] 3. Drag, throw, land
 - [ ] 4. Mood engine, behaviours, sleep
 - [ ] 5. Speech bubbles
@@ -177,6 +178,6 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 ## Session handoff
 - M3 done (owner confirmed live 2026-11-03), plus polish: island-coloured answer chips, card stays clear of the expanded island, agent spinner. 289 tests (1 opt-in online).
 - sandbox/agent-playground stays connected at project level; user-level Connect is the owner's call.
-- M4 task 1 done (Pip rig, window, scale and opacity); next task 2 (taskbar world, walking, topmost).
+- M4 tasks 1–2 done; the pet is Shin-chan sprites by the owner's choice (Pip stays as an option). Next task 3 (drag, throw, land).
 - spikes/fake-player is the media test harness; ISLET_ONLINE_TESTS=1 runs the LRCLIB test; `isletctl agents status` shows where hooks are connected.
 - Local commits only; nothing pushed.

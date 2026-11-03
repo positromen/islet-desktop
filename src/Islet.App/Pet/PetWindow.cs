@@ -6,19 +6,17 @@ using Islet.Platform.Windows;
 namespace Islet.App.Pet;
 
 /// <summary>
-/// PET-01: Pip's window. Topmost, a tool window that never takes focus, per-pixel transparent:
+/// PET-01: the pet's window (Pip or a sprite character). Topmost, a tool window that never takes focus, per-pixel transparent:
 /// only Pip's drawn shape catches the mouse. Sized for the current scale with room for squash
 /// and tilt; positioned by its ground point.
 /// </summary>
 public sealed class PetWindow : Window
 {
-    // Room around the 64 DIP rig (at 100%) for squash, tilt and the sprout glow.
-    private const double BoxWidth = 96;
-    private const double BoxHeight = 84;
     private const double GroundInset = 2;
 
-    public PetWindow()
+    public PetWindow(PetVisual pip)
     {
+        Pip = pip;
         Title = Islet.Core.Branding.PetName;
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
@@ -32,7 +30,7 @@ public sealed class PetWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(this, Islet.Core.Branding.PetName);
     }
 
-    public PipVisual Pip { get; } = new();
+    public PetVisual Pip { get; }
 
     public nint Handle => new WindowInteropHelper(this).Handle;
 
@@ -40,8 +38,8 @@ public sealed class PetWindow : Window
     public void SetScale(double scale)
     {
         var ground = GroundPoint;
-        Width = BoxWidth * scale;
-        Height = BoxHeight * scale;
+        Width = Pip.Box.Width * scale;
+        Height = Pip.Box.Height * scale;
         Pip.Scale = scale;
         Pip.Ground = new Point(Width / 2, Height - (GroundInset * scale));
         PlaceGround(ground);

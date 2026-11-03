@@ -25,6 +25,7 @@ public sealed class ForegroundWatcher : IDisposable
     private UnhookWinEventSafeHandle? _foregroundHook;
     private UnhookWinEventSafeHandle? _locationHook;
     private uint _locationProcess;
+    private readonly HashSet<object> _users = [];
 
     public ForegroundWatcher(HookThread thread, ILogger<ForegroundWatcher> logger)
     {
@@ -37,6 +38,30 @@ public sealed class ForegroundWatcher : IDisposable
     public event EventHandler<ForegroundInfo?>? Changed;
 
     public bool IsRunning => _foregroundHook is not null;
+
+    /// <summary>
+    /// The island and Pip each switch the watcher on or off for themselves; it runs while anyone needs it.
+    /// </summary>
+    public Task UseAsync(object user, bool on)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        bool needed;
+        lock (_users)
+        {
+            if (on)
+            {
+                _users.Add(user);
+            }
+            else
+            {
+                _users.Remove(user);
+            }
+
+            needed = _users.Count > 0;
+        }
+
+        return needed ? StartAsync() : StopAsync();
+    }
 
     public Task StartAsync() => _thread.InvokeAsync(() =>
     {

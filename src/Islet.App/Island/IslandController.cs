@@ -170,7 +170,7 @@ public sealed class IslandController : IslandHost, IDisposable
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         RemoveAll();
         _modules?.Dispose();
-        _ = _foreground.StopAsync();
+        _ = _foreground.UseAsync(this, on: false);
     }
 
     /// <summary>Re-plans displays (hot-plug, follow-active-window) and applies settings. Safe to call often.</summary>
@@ -216,13 +216,9 @@ public sealed class IslandController : IslandHost, IDisposable
 
         // A disabled feature does no work: the watcher runs only when a rule needs it.
         var needWatcher = island.Visible && (island.HideInFullscreen || island.MinimalWhenMaximized || island.Placement == IslandPlacement.FollowActiveWindow);
-        if (needWatcher && !_foreground.IsRunning)
+        _ = _foreground.UseAsync(this, needWatcher);
+        if (!needWatcher)
         {
-            _ = _foreground.StartAsync();
-        }
-        else if (!needWatcher && _foreground.IsRunning)
-        {
-            _ = _foreground.StopAsync();
             _lastForeground = null;
         }
     }

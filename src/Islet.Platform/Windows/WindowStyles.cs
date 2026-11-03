@@ -37,6 +37,17 @@ public static class WindowStyles
         }
     }
 
+    /// <summary>
+    /// Puts a topmost window back at the top of the topmost band without activating it. The Windows 11
+    /// taskbar shares that band, so clicking it can cover a window that sits on top of it.
+    /// </summary>
+    public static void KeepTopmost(nint hwnd)
+    {
+        // HWND_TOPMOST is (HWND)-1.
+        const SET_WINDOW_POS_FLAGS flags = SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE;
+        _ = PInvoke.SetWindowPos(new HWND(hwnd), new HWND(-1), 0, 0, 0, 0, flags);
+    }
+
     /// <summary>Lets an overlay take focus (clears WS_EX_NOACTIVATE), e.g. so the owner can type a note.</summary>
     public static void AllowActivation(nint hwnd)
     {

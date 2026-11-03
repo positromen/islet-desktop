@@ -3,40 +3,76 @@ using System.Windows;
 using System.Windows.Threading;
 using Islet.App.Island;
 using Islet.App.Motion;
+using Islet.Core.Island;
 using Islet.Core.Pet;
 using Islet.Core.Settings;
 using Islet.Platform.Displays;
+using Islet.Platform.Windows;
 using Microsoft.Extensions.Logging;
+using Microsoft.Win32;
 
 namespace Islet.App.Pet;
 
 /// <summary>
-/// PET-01: owns Pip's window and animator. Full-rate frames come from the render loop only while
-/// something moves (walk, blink, expression change); otherwise a low-rate timer keeps the breathing
-/// going, 12 fps awake and 10 fps asleep (PET-28). Hidden Pip costs nothing. UI thread only.
+/// PET-01/02/04: owns Pip's window, animator and walker. Full-rate frames come from the render loop
+/// only while something moves (walk, blink, expression change); otherwise a low-rate timer keeps
+/// the breathing going, 12 fps awake and 10 fps asleep (PET-28). Pip stands on the taskbar's top
+/// edge, re-asserts topmost when the foreground changes, and hides while a fullscreen app runs on
+/// its display. Hidden Pip costs nothing. UI thread only.
 /// </summary>
-public sealed class PetController(ISettingsService settings, RenderLoop renderLoop, IslandController island, ILogger<PetController> logger) : IAnimated, IDisposable
+public sealed class PetController : IAnimated, IDisposable
 {
     public const double AwakeIdleFps = 12;
     public const double AsleepFps = 10;
 
-    // Blinks and breathing are decoration, not security: a plain PRNG is right here.
+    private readonly ISettingsService _settings;
+    private readonly RenderLoop _renderLoop;
+    private readonly IslandController _island;
+    private readonly ForegroundWatcher _foreground;
+    private readonly ILogger<PetController> _logger;
+
+    // Blinks, breathing and wandering are decoration, not security: a plain PRNG is right here.
 #pragma warning disable CA5394
-    private readonly PipAnimator _pip = new(new Random());
+    private readonly Random _random = new();
 #pragma warning restore CA5394
+    private readonly PipAnimator _pip;
+    private readonly PetWalker _walker = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private PetWindow? _window;
+    private string? _character;
     private DispatcherTimer? _idle;
     private TimeSpan _lastIdleTick;
+    private PetFloor _floor;
+    private double _scale = 1;
+    private bool _fullscreen;
+    private double _restLeft = 2;
+
+    public PetController(ISettingsService settings, RenderLoop renderLoop, IslandController island, ForegroundWatcher foreground, ILogger<PetController> logger)
+    {
+        _settings = settings;
+        _renderLoop = renderLoop;
+        _island = island;
+        _foreground = foreground;
+        _logger = logger;
+        _pip = new PipAnimator(_random);
+    }
 
     public bool IsShowing => _window?.IsVisible == true;
 
     public PipExpression Expression => _pip.Expression;
 
+    /// <summary>Set while a speech bubble is up (the sprite character plays its talking clip).</summary>
+    public bool Talking { get; set; }
+
+    /// <summary>Wanders on its own (task 4 replaces this with the behaviour picker).</summary>
+    public bool Wandering { get; set; } = true;
+
     public void Start()
     {
-        settings.Changed += OnSettingsChanged;
-        Apply(settings.Current.Pet.Normalized());
+        _settings.Changed += OnSettingsChanged;
+        _foreground.Changed += OnForegroundChanged;
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        Apply(_settings.Current.Pet.Normalized());
     }
 
     public void SetExpression(PipExpression expression)
@@ -45,30 +81,74 @@ public sealed class PetController(ISettingsService settings, RenderLoop renderLo
         Wake();
     }
 
+    public void WalkTo(double x)
+    {
+        _walker.WalkTo(x);
+        Wake();
+    }
+
     public void Dispose()
     {
-        settings.Changed -= OnSettingsChanged;
+        _settings.Changed -= OnSettingsChanged;
+        _foreground.Changed -= OnForegroundChanged;
+        SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        _ = _foreground.UseAsync(this, on: false);
         StopIdle();
-        renderLoop.Stop(this);
+        _renderLoop.Stop(this);
         _window?.Close();
         _window = null;
     }
 
-    bool IAnimated.Tick(double seconds)
+    bool IAnimated.Tick(double seconds) => Step(seconds, idle: false);
+
+    private bool Step(double seconds, bool idle)
     {
         if (_window is null)
         {
             return false;
         }
 
+        if (_walker.Walking)
+        {
+            if (_walker.Tick(seconds, _floor, _window.Pip.HalfWidth * _scale, _scale))
+            {
+                _restLeft = 3 + (_random.NextDouble() * 6);
+            }
+
+            Place();
+        }
+        else if (Wandering && idle)
+        {
+            _restLeft -= seconds;
+            if (_restLeft <= 0)
+            {
+                Wander();
+            }
+        }
+
+        _pip.Walking = _walker.Walking;
+        _pip.Facing = _walker.Facing;
         var busy = _pip.Tick(seconds);
-        _window.Pip.Show(_pip.Pose);
-        if (!busy)
+        _window.Pip.Show(_pip.Pose, _pip.Expression, _walker.Walking, Talking);
+        if (!busy && !idle)
         {
             StartIdle();
         }
+        else if (busy && idle)
+        {
+            Wake();
+        }
 
         return busy;
+    }
+
+    // Placeholder wander until the behaviour picker (M4 task 4): a stroll to a random spot, a rest, repeat.
+    private void Wander()
+    {
+        var span = _floor.Right - _floor.Left;
+        var distance = (0.15 + (_random.NextDouble() * 0.35)) * span;
+        var direction = _walker.X - _floor.Left < span * 0.25 ? 1 : _floor.Right - _walker.X < span * 0.25 ? -1 : _random.Next(2) == 0 ? -1 : 1;
+        WalkTo(_walker.X + (direction * distance));
     }
 
     private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
@@ -79,30 +159,74 @@ public sealed class PetController(ISettingsService settings, RenderLoop renderLo
         }
     }
 
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
+        Application.Current.Dispatcher.BeginInvoke(() =>
+        {
+            if (_window is not null && UpdateFloor())
+            {
+                Place();
+            }
+        });
+
+    private void OnForegroundChanged(object? sender, ForegroundInfo? info) =>
+        Application.Current.Dispatcher.BeginInvoke(() =>
+        {
+            if (_window is null || !_settings.Current.Pet.Visible)
+            {
+                return;
+            }
+
+            // PET-04: a fullscreen app on Pip's display hides it (the island's ISL-07 rule).
+            var fullscreen = info is not null && info.Display == _floor.Display && VisibilityRules.IsFullscreen(info);
+            if (fullscreen != _fullscreen)
+            {
+                _fullscreen = fullscreen;
+                _logger.LogInformation("{Pet} {State}", Islet.Core.Branding.PetName, fullscreen ? "hidden for a fullscreen app" : "back");
+                Apply(_settings.Current.Pet.Normalized());
+                return;
+            }
+
+            if (_window.IsVisible)
+            {
+                WindowStyles.KeepTopmost(_window.Handle);
+            }
+        });
+
     private void Apply(PetSettings pet)
     {
-        if (!pet.Visible)
+        _ = _foreground.UseAsync(this, pet.Visible);
+        if (!pet.Visible || _fullscreen)
         {
             StopIdle();
-            renderLoop.Stop(this);
+            _renderLoop.Stop(this);
             _window?.Hide();
             return;
         }
 
-        if (_window is null)
+        _scale = pet.ScalePercent / 100.0;
+        if (_window is not null && _character != pet.Character)
         {
-            _window = new PetWindow();
-            _window.SetScale(pet.ScalePercent / 100.0);
-            _window.Pip.SetAccent(island.Palette.Accent);
-            PlaceHome();
-            logger.LogInformation("{Pet} created at {Scale}%", Islet.Core.Branding.PetName, pet.ScalePercent);
-        }
-        else
-        {
-            _window.SetScale(pet.ScalePercent / 100.0);
+            // Switching characters: a new window for the new visual, same spot on the floor.
+            _renderLoop.Stop(this);
+            _window.Close();
+            _window = null;
         }
 
+        if (_window is null)
+        {
+            _character = pet.Character;
+            _window = new PetWindow(pet.Character == SpriteClips.Pip ? new PipVisual() : new SpriteVisual(pet.Character));
+            _window.Pip.SetAccent(_island.Palette.Accent);
+            if (UpdateFloor())
+            {
+                _walker.X = _floor.Left + ((_floor.Right - _floor.Left) * 0.78);
+            }
+            _logger.LogInformation("Pet {Character} created at {Scale}% on {Display}", pet.Character, pet.ScalePercent, _floor.Display);
+        }
+
+        _window.SetScale(_scale);
         _window.Opacity = pet.OpacityPercent / 100.0;
+        Place();
         if (!_window.IsVisible)
         {
             _window.Show();
@@ -111,16 +235,38 @@ public sealed class PetController(ISettingsService settings, RenderLoop renderLo
         Wake();
     }
 
-    // Until the taskbar world arrives (M4 task 2): stand on the primary display's work area, right of centre.
-    private void PlaceHome()
+    /// <summary>Re-reads the floor for Pip's display (or the primary if it went away). True if it changed.</summary>
+    private bool UpdateFloor()
     {
-        if (_window is null || Displays.All().FirstOrDefault(d => d.IsPrimary) is not { } display)
+        if (PetWorld.Home(Displays.All(), _floor.Display) is not { } display)
+        {
+            return false;
+        }
+
+        var floor = PetWorld.FloorFor(display);
+        if (floor == _floor)
+        {
+            return false;
+        }
+
+        if (floor.Display != _floor.Display && _floor.Display is not null)
+        {
+            _walker.X = (floor.Left + floor.Right) / 2;
+        }
+
+        _floor = floor;
+        return true;
+    }
+
+    private void Place()
+    {
+        if (_window is null)
         {
             return;
         }
 
-        var area = display.WorkArea;
-        _window.PlaceGround(new Point(((area.Left + (area.Width * 0.78)) / display.Scale), area.Bottom / display.Scale));
+        _walker.X = _floor.Clamp(_walker.X, _window.Pip.HalfWidth * _scale);
+        _window.PlaceGround(new Point(_walker.X, _floor.Y));
     }
 
     private void Wake()
@@ -131,7 +277,7 @@ public sealed class PetController(ISettingsService settings, RenderLoop renderLo
         }
 
         StopIdle();
-        renderLoop.Start(this);
+        _renderLoop.Start(this);
     }
 
     private void StartIdle()
@@ -160,12 +306,7 @@ public sealed class PetController(ISettingsService settings, RenderLoop renderLo
         }
 
         var now = _clock.Elapsed;
-        var busy = _pip.Tick((now - _lastIdleTick).TotalSeconds);
+        Step((now - _lastIdleTick).TotalSeconds, idle: true);
         _lastIdleTick = now;
-        _window.Pip.Show(_pip.Pose);
-        if (busy)
-        {
-            Wake();
-        }
     }
 }
