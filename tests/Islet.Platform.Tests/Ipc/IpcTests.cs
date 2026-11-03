@@ -6,12 +6,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Islet.Platform.Tests.Ipc;
 
-public sealed class PipeServerTests : IAsyncDisposable
+public sealed class PipeServerTests : IDisposable
 {
     private readonly string _pipe = $"Islet-test-{Guid.NewGuid():N}";
     private readonly PipeServer _server = new(NullLogger<PipeServer>.Instance);
 
-    public ValueTask DisposeAsync() => _server.DisposeAsync();
+    public void Dispose() => _server.Dispose();
 
     private async Task<IpcResponse?> SendAsync(string token, string payload)
     {

@@ -21,6 +21,9 @@ internal sealed class CrashHandler(IsletPaths paths, CrashPolicy policy, RecentL
     /// <summary>True once a crash is being handled; the app then ignores commands and menus.</summary>
     public static bool IsCrashing => Volatile.Read(ref _handling) == 1;
 
+    /// <summary>Set when Islet is shutting down: a failure then is logged, and Islet exits without a prompt.</summary>
+    public static bool IsQuitting { get; set; }
+
     public void Install(Application app)
     {
         app.DispatcherUnhandledException += OnDispatcherUnhandledException;
@@ -68,13 +71,19 @@ internal sealed class CrashHandler(IsletPaths paths, CrashPolicy policy, RecentL
             Log.CloseAndFlush();
         }
 
+        if (IsQuitting)
+        {
+            Environment.Exit(0);
+        }
+
         var where = file is null ? "A crash report couldn't be saved." : $"A crash report is saved in:\n{file}";
         var answer = MessageBox.Show(
             $"{Branding.AppName} hit an error and has to close.\n\n{where}\n\nRestart {Branding.AppName} now?",
             Branding.AppName,
             MessageBoxButton.YesNo,
             MessageBoxImage.Error,
-            MessageBoxResult.Yes);
+            MessageBoxResult.Yes,
+            MessageBoxOptions.DefaultDesktopOnly);
 
         if (answer == MessageBoxResult.Yes && Environment.ProcessPath is { } exe)
         {

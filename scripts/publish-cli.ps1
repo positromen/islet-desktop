@@ -12,5 +12,5 @@ if (Test-Path $installer) { $env:PATH = "$installer;$env:PATH" }
 
 dotnet publish (Join-Path $root 'src\Islet.Cli\Islet.Cli.csproj') -c Release -r win-x64 -warnaserror --nologo -v q -clp:ErrorsOnly
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-$exe = Join-Path $root 'src\Islet.Cli\bin\Release\net10.0\win-x64\publish\isletctl.exe'
+$exe = Join-Path $root 'src\Islet.Cli\bin\Release\net10.0-windows\win-x64\publish\isletctl.exe'
 Write-Output ("Published {0} ({1:N2} MB)" -f $exe, ((Get-Item $exe).Length / 1MB))

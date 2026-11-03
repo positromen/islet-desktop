@@ -9,7 +9,7 @@ namespace Islet.Platform.Ipc;
 /// user (and makes clients verify the server's owner); every request must carry the install token.
 /// Each connection is handled on the pool; a decision request may wait for the owner's choice.
 /// </summary>
-public sealed class PipeServer(ILogger<PipeServer> logger) : IAsyncDisposable
+public sealed class PipeServer(ILogger<PipeServer> logger) : IDisposable
 {
     private readonly CancellationTokenSource _stop = new();
     private Task? _loop;
@@ -29,22 +29,26 @@ public sealed class PipeServer(ILogger<PipeServer> logger) : IAsyncDisposable
         logger.LogInformation("Agent pipe listening");
     }
 
-    public async ValueTask DisposeAsync()
+    /// <summary>
+    /// Synchronous and bounded on purpose: the host disposes on the UI thread, so an async dispose
+    /// that resumes there would deadlock.
+    /// </summary>
+    public void Dispose()
     {
-        await _stop.CancelAsync();
-        if (_loop is not null)
+        if (_stop.IsCancellationRequested)
         {
-            try
-            {
-                await _loop;
-            }
-            catch (OperationCanceledException)
-            {
-                // Expected on shutdown.
-            }
+            return;
         }
 
-        _stop.Dispose();
+        _stop.Cancel();
+        try
+        {
+            _loop?.Wait(TimeSpan.FromMilliseconds(500));
+        }
+        catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is OperationCanceledException))
+        {
+            // The accept loop ends by cancellation.
+        }
     }
 
     private async Task AcceptLoopAsync(CancellationToken cancellationToken)

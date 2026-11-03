@@ -121,6 +121,7 @@ public partial class App : Application, IShell
             Services.GetRequiredService<IslandController>().Start();
             Services.GetRequiredService<Islet.App.Music.VisualizerController>().Start();
             Services.GetRequiredService<Islet.App.Music.NowPlayingAnnouncer>().Start();
+            Services.GetRequiredService<Islet.App.Agents.AgentBridge>().Start();
             await RegisterShortcutsAsync();
             _instance.Listen(command => Dispatcher.BeginInvoke(() => OnInstanceCommand(command)));
             _ = MarkHealthyLaterAsync(crashPolicy, _lifetime.Token);
@@ -237,6 +238,7 @@ public partial class App : Application, IShell
         }
 
         _quitting = true;
+        CrashHandler.IsQuitting = true;
         Log.Information("Quitting");
         await _lifetime.CancelAsync();
         _hud?.Close();
@@ -244,6 +246,8 @@ public partial class App : Application, IShell
         if (_host is not null)
         {
             await _host.StopAsync(TimeSpan.FromSeconds(5));
+
+            // Synchronous on purpose: services that own WPF objects must be disposed on the UI thread.
             _host.Dispose();
         }
 

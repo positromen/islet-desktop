@@ -39,7 +39,8 @@ public sealed class VisualizerController(ISignalBus bus, MusicService music, Isl
     {
         music.Changed -= OnChanged;
         island.ShowingChanged -= OnChanged;
-        StopSubscription();
+        _subscription?.Dispose();
+        _subscription = null;
         _registration?.Dispose();
     }
 

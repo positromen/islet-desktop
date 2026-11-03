@@ -95,6 +95,11 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.Platform.Audio.LoopbackBandsProducer>();
         builder.Services.AddSingleton<Islet.App.Music.VisualizerController>();
         builder.Services.AddSingleton<Islet.App.Music.NowPlayingAnnouncer>();
+        builder.Services.AddSingleton<Islet.Platform.Ipc.PipeServer>();
+        builder.Services.AddSingleton<Islet.App.Agents.BridgeInstaller>();
+        builder.Services.AddSingleton<Islet.App.Agents.IAgentEventSink, Islet.App.Agents.LoggingAgentSink>();
+        builder.Services.AddSingleton<Islet.App.Agents.AgentBridge>();
+        builder.Services.AddSingleton<Islet.Core.Secrets.ISecretStore, Islet.Platform.Secrets.CredentialStore>();
         builder.Services.AddSingleton<Islet.App.Island.Modes.IslandModuleCatalog>();
         builder.Services.AddSingleton<Islet.App.Themes.AccentResolver>();
         builder.Services.AddSingleton<IActivityEngine, ActivityEngine>();
