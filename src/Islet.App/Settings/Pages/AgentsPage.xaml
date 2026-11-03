@@ -5,7 +5,6 @@
       Title="Agents"
       Foreground="{DynamicResource TextFillColorPrimaryBrush}">
   <!-- AGT-17/18: connect Claude Code, decisions, sounds and history. -->
-  <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="32,20,32,32">
       <ui:TextBlock Text="Agents" FontTypography="Title" Margin="0,0,0,8" />
       <ui:TextBlock TextWrapping="Wrap"
@@ -126,5 +125,4 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </StackPanel>
-  </ScrollViewer>
 </Page>

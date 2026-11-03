@@ -29,7 +29,42 @@ public partial class SettingsWindow : FluentWindow
         Search.SuggestionChosen += OnSuggestionChosen;
         Loaded += (_, _) => Navigation.Navigate(_firstPage);
         Closed += (_, _) => _pages.Clear();
+#if DEBUG
+        Navigation.Navigated += (_, _) => Dispatcher.BeginInvoke(LogScroll, System.Windows.Threading.DispatcherPriority.ContextIdle);
+#endif
     }
+
+#if DEBUG
+    // Pages have no ScrollViewer of their own: NavigationView's dynamic scroll viewer scrolls them.
+    // Logged so scripts can check a long page really scrolls (extent taller than the viewport).
+    private void LogScroll()
+    {
+        if (Find<NavigationViewContentPresenter>(Navigation) is { } presenter && Find<DynamicScrollViewer>(presenter) is { } scroller)
+        {
+            Serilog.Log.Debug("Settings scroll: extent {Extent:0} viewport {Viewport:0}", scroller.ExtentHeight, scroller.ViewportHeight);
+        }
+    }
+
+    private static T? Find<T>(System.Windows.DependencyObject root)
+        where T : System.Windows.DependencyObject
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T found)
+            {
+                return found;
+            }
+
+            if (Find<T>(child) is { } deeper)
+            {
+                return deeper;
+            }
+        }
+
+        return null;
+    }
+#endif
 
     /// <summary>Before the window has loaded this picks the first page; afterwards it navigates.</summary>
     public void ShowPage(Type page)

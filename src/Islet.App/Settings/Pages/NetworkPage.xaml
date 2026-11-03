@@ -5,7 +5,6 @@
       Title="Network use"
       Foreground="{DynamicResource TextFillColorPrimaryBrush}">
   <!-- PLT-01: every feature that goes online is listed here with its own switch. -->
-  <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="32,20,32,32">
       <ui:TextBlock Text="Network use" FontTypography="Title" Margin="0,0,0,8" />
       <ui:TextBlock TextWrapping="Wrap"
@@ -32,5 +31,4 @@
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                     Text="Currency rates, link previews, integrations and updates will appear here as they arrive." />
     </StackPanel>
-  </ScrollViewer>
 </Page>

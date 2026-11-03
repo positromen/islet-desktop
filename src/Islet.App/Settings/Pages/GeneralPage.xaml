@@ -15,7 +15,6 @@
     </Style>
   </Page.Resources>
 
-  <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="32,20,32,32">
       <ui:TextBlock Text="General" FontTypography="Title" Margin="0,0,0,16" />
 
@@ -66,5 +65,4 @@
                   AutomationProperties.Name="Start delay" />
       </ui:CardControl>
     </StackPanel>
-  </ScrollViewer>
 </Page>
