@@ -1,7 +1,7 @@
 # Progress
 
-Current milestone: M4 — Pip (planning)
-Current task: write docs/plans/M4.md
+Current milestone: M4 — Pet v1 (Pip)
+Current task: M4 task 1, Pip rig and pet window
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -167,6 +167,6 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 ## Session handoff
 - M3 done (owner confirmed live 2026-11-03), plus polish: island-coloured answer chips, card stays clear of the expanded island, agent spinner. 289 tests (1 opt-in online).
 - sandbox/agent-playground stays connected at project level; user-level Connect is the owner's call.
-- Next: docs/plans/M4.md (Pip), then build M4 task by task.
+- M4 plan written (docs/plans/M4.md, 8 tasks); building task 1 (Pip rig and pet window).
 - spikes/fake-player is the media test harness; ISLET_ONLINE_TESTS=1 runs the LRCLIB test; `isletctl agents status` shows where hooks are connected.
 - Local commits only; nothing pushed.
