@@ -46,12 +46,12 @@ public sealed class AgentAlertPolicy(TimeProvider time)
         switch (e.Name)
         {
             case "Stop":
-                return new AgentAlert(AgentAlertKind.Done, $"Done · {project}", e.Message ?? "Claude finished.", settings.SoundOnDone);
+                return new AgentAlert(AgentAlertKind.Done, $"Done · {project}", Activities.ActivityText.OneLine(e.Message) ?? "Claude finished.", settings.SoundOnDone);
             case "StopFailure":
                 return new AgentAlert(AgentAlertKind.Error, $"{ErrorTitle(e.Error)} · {project}", ErrorHint(e.Error), settings.SoundOnError);
             case "PostToolUseFailure" when !e.IsInterrupt:
                 // Failing commands are routine while an agent works: a banner, no sound.
-                return new AgentAlert(AgentAlertKind.Error, $"{e.ToolName ?? "A tool"} failed · {project}", e.Error, PlaySound: false);
+                return new AgentAlert(AgentAlertKind.Error, $"{e.ToolName ?? "A tool"} failed · {project}", Activities.ActivityText.OneLine(e.Error), PlaySound: false);
             case "PermissionRequest":
             case "PreToolUse" when e.ToolName is "AskUserQuestion" or "ExitPlanMode":
             case "Notification" when e.NotificationType is "permission_prompt" or "idle_prompt" or "agent_needs_input" or "elicitation_dialog":

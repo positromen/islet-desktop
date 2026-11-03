@@ -32,6 +32,8 @@
                  FontSize="12"
                  FontWeight="SemiBold"
                  TextTrimming="CharacterEllipsis"
+                 TextWrapping="NoWrap"
+                 MaxHeight="18"
                  IsHitTestVisible="False"
                  Opacity="0" />
       <ContentControl x:Name="ExpandedHost" Focusable="False" Opacity="0" />

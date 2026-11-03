@@ -353,7 +353,10 @@ internal sealed class IslandInstance : IDisposable
         {
             var symbol = activity.Busy && !_host.ReducedMotion ? Spinner.Frame(_spinStep) : activity.Glyph;
             var glyph = symbol is null ? string.Empty : symbol + "  ";
-            Window.SetPeekText(activity.Subtitle is null ? glyph + activity.Title : $"{glyph}{activity.Title} · {activity.Subtitle}");
+            // Any activity text may hold line breaks (tool output); the peek line is always one line.
+            var title = ActivityText.OneLine(activity.Title);
+            var subtitle = ActivityText.OneLine(activity.Subtitle);
+            Window.SetPeekText(string.IsNullOrEmpty(subtitle) ? glyph + title : $"{glyph}{title} · {subtitle}");
         }
         else if (_host.Modules.Current is { } module)
         {
