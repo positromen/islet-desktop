@@ -127,6 +127,10 @@ public sealed class ExpandedView : Grid, IAnimated
             UIElement element => element,
             _ => null,
         };
+        if (_content.Content is IPaletteAware aware)
+        {
+            aware.ApplyPalette(_palette);
+        }
     }
 
     private StackPanel Placeholder(ModePlaceholder placeholder) => new()

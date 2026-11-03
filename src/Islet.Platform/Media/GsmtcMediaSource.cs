@@ -80,7 +80,25 @@ public sealed class GsmtcMediaSource(ILogger<GsmtcMediaSource> logger) : IMediaS
 
     public Task<bool> PreviousAsync(string sessionId) => Run(sessionId, s => s.TrySkipPreviousAsync().AsTask());
 
-    public Task<bool> SeekAsync(string sessionId, TimeSpan position) => Run(sessionId, s => s.TryChangePlaybackPositionAsync(position.Ticks).AsTask());
+    public async Task<bool> SeekAsync(string sessionId, TimeSpan position)
+    {
+        var ok = await Run(sessionId, s => s.TryChangePlaybackPositionAsync(position.Ticks).AsTask());
+        if (ok)
+        {
+            // Some players only republish their timeline later; read it back once the seek lands.
+            await Task.Delay(300);
+            Tracked? tracked;
+            lock (_gate)
+            {
+                tracked = _sessions.FirstOrDefault(t => t.Id == sessionId);
+            }
+
+            tracked?.RefreshTimelineNow();
+            Publish();
+        }
+
+        return ok;
+    }
 
     public async Task<byte[]?> GetThumbnailAsync(string sessionId, CancellationToken cancellationToken)
     {
@@ -363,6 +381,8 @@ public sealed class GsmtcMediaSource(ILogger<GsmtcMediaSource> logger) : IMediaS
                 _owner._log.LogDebug(ex, "Playback info unavailable for {Session}", Id);
             }
         }
+
+        public void RefreshTimelineNow() => RefreshTimeline();
 
         private void RefreshTimeline()
         {

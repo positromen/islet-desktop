@@ -147,11 +147,22 @@ internal sealed class IslandInstance : IDisposable
         var arrived = activity is not null && activity.Id != _activity?.Id;
         _activity = activity;
         UpdatePeekText();
-        Window.SetGlow(activity?.GlowColor is { } hex ? IslandPalette.ParseColor(hex, IslandPalette.Lagoon) : null);
+        UpdateGlow();
         if (Window.IsVisible && _machine.State == IslandState.Collapsed)
         {
             Window.SetTarget(Target(IslandState.Collapsed), ContentFor(IslandState.Collapsed), arrived ? SpringParameters.Snappy : SpringParameters.Smooth);
         }
+    }
+
+    /// <summary>An activity's colour wins; otherwise the ambient glow (artwork colour while music plays, ISL-14).</summary>
+    public void UpdateGlow() =>
+        Window.SetGlow(_activity?.GlowColor is { } hex ? IslandPalette.ParseColor(hex, IslandPalette.Lagoon) : _host.AmbientGlow);
+
+    /// <summary>A module's summary changed (track change): refresh the peek line.</summary>
+    public void OnModuleUpdated()
+    {
+        UpdatePeekText();
+        UpdateGlow();
     }
 
     public void OnModeSwitched(int direction)
@@ -240,6 +251,7 @@ internal sealed class IslandInstance : IDisposable
                 e.Handled = true;
             }
         };
+        Window.MiddleClicked += (_, _) => _host.OnMiddleClick();
         Window.RightClicked += (_, _) => _host.ShowMenu(this, _machine.Pinned, () => _machine.DoubleClick());
         Window.KeyboardFocusChanged += (_, focused) => _machine.KeyboardFocused = focused;
         Window.DisplayChanged += (_, _) => Place();

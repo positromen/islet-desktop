@@ -64,6 +64,14 @@ public partial class IslandWindow : Window, IAnimated
             RightClicked?.Invoke(this, EventArgs.Empty);
         };
         Root.PreviewMouseWheel += (_, e) => Wheel?.Invoke(this, e);
+        Root.MouseDown += (_, e) =>
+        {
+            if (e.ChangedButton == MouseButton.Middle)
+            {
+                e.Handled = true;
+                MiddleClicked?.Invoke(this, EventArgs.Empty);
+            }
+        };
         PreviewKeyDown += (_, e) => KeyPressed?.Invoke(this, e);
         IsKeyboardFocusWithinChanged += (_, e) => KeyboardFocusChanged?.Invoke(this, (bool)e.NewValue);
         DpiChanged += (_, _) => DisplayChanged?.Invoke(this, EventArgs.Empty);
@@ -135,6 +143,8 @@ public partial class IslandWindow : Window, IAnimated
     public event EventHandler<bool>? KeyboardFocusChanged;
 
     public event EventHandler? RightClicked;
+
+    public event EventHandler? MiddleClicked;
 
     public event EventHandler<MouseWheelEventArgs>? Wheel;
 

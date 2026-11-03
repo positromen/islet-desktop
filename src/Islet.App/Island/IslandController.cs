@@ -36,6 +36,11 @@ internal interface IslandHost
     void ShowMenu(IslandInstance instance, bool pinned, Action togglePin);
 
     void OnSuppressionChanged(IslandInstance instance, IslandSuppression suppression);
+
+    /// <summary>ISL-14: the artwork colour while music plays, else null.</summary>
+    System.Windows.Media.Color? AmbientGlow { get; }
+
+    void OnMiddleClick();
 }
 
 /// <summary>
@@ -50,6 +55,8 @@ public sealed class IslandController : IslandHost, IDisposable
     private readonly ForegroundWatcher _foreground;
     private readonly AccentResolver _accents;
     private readonly IActivityEngine _activities;
+    private readonly IslandModuleCatalog _catalog;
+    private readonly Music.MusicService _music;
     private readonly IShell _shell;
     private readonly ILogger<IslandController> _logger;
     private readonly Dictionary<string, IslandInstance> _instances = [];
@@ -59,8 +66,10 @@ public sealed class IslandController : IslandHost, IDisposable
     private bool _clickHookOn;
     private ForegroundInfo? _lastForeground;
 
-    public IslandController(ISettingsService settings, RenderLoop renderLoop, AppInfo info, MouseClickWatcher clicks, ForegroundWatcher foreground, AccentResolver accents, IActivityEngine activities, IShell shell, ILogger<IslandController> logger)
+    public IslandController(ISettingsService settings, RenderLoop renderLoop, AppInfo info, MouseClickWatcher clicks, ForegroundWatcher foreground, AccentResolver accents, IActivityEngine activities, IslandModuleCatalog catalog, Music.MusicService music, IShell shell, ILogger<IslandController> logger)
     {
+        _catalog = catalog;
+        _music = music;
         _accents = accents;
         _activities = activities;
         _activities.Changed += (_, snapshot) => Application.Current.Dispatcher.BeginInvoke(() =>
@@ -183,6 +192,11 @@ public sealed class IslandController : IslandHost, IDisposable
             _lastForeground = null;
         }
     }
+
+    public System.Windows.Media.Color? AmbientGlow =>
+        _music.Current is { IsPlaying: true } && _modules?.Modules.Any(m => m.Id == "music") == true ? _music.CurrentArtwork?.Accent : null;
+
+    void IslandHost.OnMiddleClick() => _ = _music.TogglePlayPauseAsync();
 
     void IslandHost.OnSuppressionChanged(IslandInstance instance, IslandSuppression suppression) =>
         _logger.LogInformation("Island on {Display}: {Suppression}", instance.DisplayName, suppression switch
@@ -318,7 +332,17 @@ public sealed class IslandController : IslandHost, IDisposable
 
         RemoveAll();
         _modules?.Dispose();
-        _modules = new IslandModuleSet(PlaceholderModule.Registrations, island.DisabledModules, island.LastMode);
+        _modules = new IslandModuleSet(_catalog.Registrations, island.DisabledModules, island.LastMode);
+        foreach (var live in _modules.Modules.OfType<IIslandModuleUpdates>())
+        {
+            live.Updated += (_, _) =>
+            {
+                foreach (var instance in _instances.Values)
+                {
+                    instance.OnModuleUpdated();
+                }
+            };
+        }
         _modules.Switched += (_, direction) => OnModeSwitched(direction);
         _modulesKey = key;
         _logger.LogInformation("Island modules: {Modules}", string.Join(", ", _modules.Modules.Select(m => m.Id)));

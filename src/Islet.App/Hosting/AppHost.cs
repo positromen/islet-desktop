@@ -82,6 +82,9 @@ internal static class AppHost
         builder.Services.AddSingleton<ForegroundWatcher>();
         builder.Services.AddSingleton<RenderLoop>();
         builder.Services.AddSingleton<IslandController>();
+        builder.Services.AddSingleton<Islet.Core.Music.IMediaSource, Islet.Platform.Media.GsmtcMediaSource>();
+        builder.Services.AddSingleton<Islet.App.Music.MusicService>();
+        builder.Services.AddSingleton<Islet.App.Island.Modes.IslandModuleCatalog>();
         builder.Services.AddSingleton<Islet.App.Themes.AccentResolver>();
         builder.Services.AddSingleton<IActivityEngine, ActivityEngine>();
         foreach (var probe in Probes.All)

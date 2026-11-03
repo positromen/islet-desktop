@@ -53,3 +53,4 @@ WINEVENT_OUTOFCONTEXT
 WINEVENT_SKIPOWNPROCESS
 IDesktopWallpaper
 DesktopWallpaper
+ShowWindow
