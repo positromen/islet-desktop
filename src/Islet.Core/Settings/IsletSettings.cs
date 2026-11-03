@@ -1,18 +1,23 @@
 using System.Text.Json.Serialization;
+using Islet.Core.Island;
 
 namespace Islet.Core.Settings;
 
 /// <summary>
 /// Root of settings.json. Records give value equality, so an update that changes nothing is detected.
-/// Each milestone adds its own section.
+/// Each milestone adds its own section. Properties use <c>set</c>, not <c>init</c>: the source-generated
+/// reader assigns init properties even when a key is missing, which would wipe the defaults.
+/// Treat instances as immutable and change them with <c>with</c>.
 /// </summary>
 public sealed record IsletSettings
 {
     public const int CurrentSchemaVersion = 1;
 
-    public int SchemaVersion { get; init; } = CurrentSchemaVersion;
+    public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
-    public GeneralSettings General { get; init; } = new();
+    public GeneralSettings General { get; set; } = new();
+
+    public IslandSettings Island { get; set; } = new();
 
     /// <summary>Returns a copy with out-of-range values pulled back into range.</summary>
     public IsletSettings Normalized() => this with
@@ -22,6 +27,7 @@ public sealed record IsletSettings
         {
             StartDelaySeconds = Math.Clamp(General.StartDelaySeconds, 0, GeneralSettings.MaxStartDelaySeconds),
         },
+        Island = (Island ?? new IslandSettings()).Normalized(),
     };
 }
 
@@ -30,10 +36,10 @@ public sealed record GeneralSettings
     public const int MaxStartDelaySeconds = 300;
 
     /// <summary>PLT-16: HKCU Run entry with --background.</summary>
-    public bool StartWithWindows { get; init; }
+    public bool StartWithWindows { get; set; }
 
     /// <summary>PLT-16: optional wait after sign-in before Islet starts its work.</summary>
-    public int StartDelaySeconds { get; init; }
+    public int StartDelaySeconds { get; set; }
 }
 
 [JsonSourceGenerationOptions(

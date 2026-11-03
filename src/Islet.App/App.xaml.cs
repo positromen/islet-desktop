@@ -7,6 +7,7 @@ using System.Windows.Media;
 using Islet.App.Developer;
 using Islet.App.Diagnostics;
 using Islet.App.Hosting;
+using Islet.App.Island;
 using Islet.App.Settings;
 using Islet.App.Shell;
 using Islet.App.Tray;
@@ -117,6 +118,7 @@ public partial class App : Application, IShell
             }
 
             Services.GetRequiredService<TrayIconHost>().Create();
+            Services.GetRequiredService<IslandController>().Start();
             await RegisterShortcutsAsync();
             _instance.Listen(command => Dispatcher.BeginInvoke(() => OnInstanceCommand(command)));
             _ = MarkHealthyLaterAsync(crashPolicy, _lifetime.Token);
@@ -162,15 +164,15 @@ public partial class App : Application, IShell
         _settingsWindow.Activate();
     }
 
-    /// <summary>Ctrl+Alt+I. The island itself arrives in M1 task 3.</summary>
+    /// <summary>Ctrl+Alt+I and the tray: show or hide the island (remembered across restarts).</summary>
     public void ToggleIsland()
     {
-        if (CrashHandler.IsCrashing)
+        if (CrashHandler.IsCrashing || _quitting)
         {
             return;
         }
 
-        Log.Information("Toggle island requested");
+        Services.GetRequiredService<IslandController>().ToggleVisible();
     }
 
     public void ToggleHud()

@@ -20,3 +20,10 @@ WM_APP
 WM_CLOSE
 WM_DESTROY
 HOT_KEY_MODIFIERS
+EnumDisplayMonitors
+GetMonitorInfo
+MONITORINFOEXW
+GetDpiForMonitor
+MonitorFromWindow
+MonitorFromPoint
+SetWindowPos

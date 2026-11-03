@@ -1,0 +1,24 @@
+<Window x:Class="Islet.App.Island.IslandWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:island="clr-namespace:Islet.App.Island"
+        Title="Islet island"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        SizeToContent="Manual"
+        WindowStartupLocation="Manual"
+        UseLayoutRounding="True"
+        AutomationProperties.Name="Islet island">
+  <Grid x:Name="Root">
+    <island:IslandSurface x:Name="Surface" />
+    <!-- Content lives inside the shape; the canvas itself doesn't hit-test. -->
+    <Canvas x:Name="ContentLayer" IsHitTestVisible="True" Background="{x:Null}">
+      <Ellipse x:Name="AccentDot" Width="8" Height="8" IsHitTestVisible="False" />
+    </Canvas>
+  </Grid>
+</Window>

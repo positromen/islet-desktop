@@ -1,5 +1,6 @@
 using System.IO;
 using Islet.App.Diagnostics;
+using Islet.App.Island;
 using Islet.App.Motion;
 using Islet.App.Shell;
 using Islet.App.Tray;
@@ -77,6 +78,7 @@ internal static class AppHost
         builder.Services.AddSingleton<HookThread>();
         builder.Services.AddSingleton<GlobalHotkeys>();
         builder.Services.AddSingleton<RenderLoop>();
+        builder.Services.AddSingleton<IslandController>();
         builder.Services.AddSingleton<IActivityEngine, ActivityEngine>();
         foreach (var probe in Probes.All)
         {
