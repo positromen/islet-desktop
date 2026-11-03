@@ -69,7 +69,31 @@ public sealed class AudioControls(AudioEndpoints endpoints, IActivityEngine acti
         }
 
         logger.LogInformation("Headphones disconnected ({Form})", device.Form);
-        activities.Post(new ActivityRequest(HeadphonesActivity, "controls", ActivityPriority.Normal, "Headphones disconnected", device.Name, "E7F6", null, TimeSpan.FromSeconds(3), CoalesceKey: HeadphonesActivity));
+        _ = AnnounceLeftAsync(device.Name);
+    }
+
+    // Windows switches the default output a moment after the headphones go; wait for it so the
+    // alert can say where the sound went. Amber glow: attention, not an error.
+    private async Task AnnounceLeftAsync(string name)
+    {
+        var before = endpoints.State.OutputName;
+        for (var i = 0; i < 8 && endpoints.State.OutputName == before; i++)
+        {
+            await Task.Delay(100).ConfigureAwait(true);
+        }
+
+        var now = endpoints.State.OutputName;
+        var subtitle = now is not null && now != name ? $"Now playing on {now}" : name;
+        activities.Post(new ActivityRequest(
+            HeadphonesActivity,
+            "controls",
+            ActivityPriority.Normal,
+            "Headphones disconnected",
+            subtitle,
+            "\uE7F6",
+            "#FFB020",
+            TimeSpan.FromSeconds(3.5),
+            CoalesceKey: HeadphonesActivity));
     }
 
     private void OnArrived(object? sender, (string Name, AudioFormFactor Form) device)
