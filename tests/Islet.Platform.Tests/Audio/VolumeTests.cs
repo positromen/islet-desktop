@@ -3,6 +3,7 @@ using Islet.Platform.Audio;
 namespace Islet.Platform.Tests.Audio;
 
 /// <summary>Reads the real speakers' volume; changes it by zero so the owner's level is untouched.</summary>
+[Collection("Speakers")]
 public class VolumeTests
 {
     [Fact]

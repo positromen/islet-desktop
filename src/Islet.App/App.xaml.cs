@@ -133,6 +133,7 @@ public partial class App : Application, IShell
             Services.GetRequiredService<IslandController>().Start();
             Services.GetRequiredService<Islet.App.Pet.PetController>().Start();
             Services.GetRequiredService<Islet.App.Pet.PetReactions>().Start();
+            Services.GetRequiredService<Islet.App.Controls.AudioControls>().Start();
             Services.GetRequiredService<Islet.App.Music.VisualizerController>().Start();
             Services.GetRequiredService<Islet.App.Music.NowPlayingAnnouncer>().Start();
             Services.GetRequiredService<Islet.App.Agents.DecisionBroker>().Start();

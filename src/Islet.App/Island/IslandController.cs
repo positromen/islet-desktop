@@ -231,7 +231,7 @@ public sealed class IslandController : IslandHost, IDisposable
     /// <summary>MUS-20: 2% per wheel notch; the island shows the level as a short OSD activity.</summary>
     void IslandHost.OnVolumeWheel(int delta, bool currentPlayerOnly)
     {
-        var step = 0.02f * delta / 120f;
+        var step = Islet.Core.Controls.AudioDevices.WheelStep(delta, _settings.Current.Controls.Normalized().WheelStepPercent);
         string label;
         float? level;
         if (currentPlayerOnly && _music.Current is { } session)

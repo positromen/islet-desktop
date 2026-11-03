@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M5 — Command center (M4 built; owner's live checks still open)
-Current task: M5 task 1, audio endpoints
+Current task: M5 task 2, per-app mixer
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -61,7 +61,7 @@ M1 (docs/plans/M1.md), self-verified:
 - [x] 8. Accent, island settings page, developer activities, exit demo
 
 M5 (docs/plans/M5.md):
-- [ ] 1. Audio endpoints: volume, mute, mic, headphones
+- [x] 1. Audio endpoints: default speakers and mic (volume, mute, mic mute) in sync both ways via Core Audio callbacks (real-endpoint round trip test); default-device and arrival notifications marshalled to the UI thread (NAudio 3 client); headphones/headset (form factor or name) → activity + accent glow (ACT-08); wheel step setting (2% default)
 - [ ] 2. Per-app mixer
 - [ ] 3. Brightness
 - [ ] 4. Battery and power
