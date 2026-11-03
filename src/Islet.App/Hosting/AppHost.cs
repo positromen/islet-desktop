@@ -87,6 +87,8 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.Platform.Input.KeyboardActivity>();
         builder.Services.AddSingleton<Islet.Platform.Audio.AudioEndpoints>();
         builder.Services.AddSingleton<Islet.App.Controls.AudioControls>();
+        builder.Services.AddSingleton<Islet.Platform.Displays.BrightnessWatcher>();
+        builder.Services.AddSingleton<Islet.App.Controls.BrightnessControls>();
         builder.Services.AddSingleton<Islet.Core.Music.IMediaSource, Islet.Platform.Media.GsmtcMediaSource>();
         builder.Services.AddSingleton<Islet.App.Music.MusicService>();
         builder.Services.AddSingleton(_ =>

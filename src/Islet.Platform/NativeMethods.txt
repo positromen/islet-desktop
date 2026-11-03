@@ -65,3 +65,9 @@ GetSystemTimes
 RegisterRawInputDevices
 RAWINPUTDEVICE
 WM_INPUT
+GetNumberOfPhysicalMonitorsFromHMONITOR
+GetPhysicalMonitorsFromHMONITOR
+GetMonitorBrightness
+SetMonitorBrightness
+DestroyPhysicalMonitors
+PHYSICAL_MONITOR

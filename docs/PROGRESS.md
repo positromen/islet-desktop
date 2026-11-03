@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M5 — Command center (M4 built; owner's live checks still open)
-Current task: M5 task 3, brightness
+Current task: M5 task 4, battery and power
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -63,7 +63,7 @@ M1 (docs/plans/M1.md), self-verified:
 M5 (docs/plans/M5.md):
 - [x] 1. Audio endpoints: default speakers and mic (volume, mute, mic mute) in sync both ways via Core Audio callbacks (real-endpoint round trip test); default-device and arrival notifications marshalled to the UI thread (NAudio 3 client); headphones/headset (form factor or name) → activity + accent glow (ACT-08); wheel step setting (2% default)
 - [x] 2. Per-app mixer: sessions on the default speakers grouped by app (browser helpers together; names from the session or the exe description; playing first, system sounds last); per-app volume and mute; real-device test plays silence from the test process, changes only its own session and leaves the master untouched; MixerView rows (icon, name, slider, mute) refresh once a second only while shown; it appears in the Controls mode (task 7)
-- [ ] 3. Brightness
+- [x] 3. Brightness: built-in panel via WMI (detected at 50% here), external monitors via DDC/CI with an unsupported monitor listed with its reason, all off the UI thread; Islet's brightness OSD from WmiMonitorBrightnessEvent; Windows' own OSD can't be suppressed (FEASIBILITY.md). Owner check: the external monitor
 - [ ] 4. Battery and power
 - [ ] 5. Network, radios, Do Not Disturb
 - [ ] 6. Devices and USB alerts

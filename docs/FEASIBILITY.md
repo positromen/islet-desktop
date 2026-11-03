@@ -41,3 +41,8 @@ Template:
 - Recommendation: build as specified, keeping the "Answer in terminal" path (no decision) for everything. Fallback: "Open terminal" only.
 - Effort: within M3 tasks 2 and 5
 - Decision (owner): primary (spec default; no owner change requested)
+
+## CTL-05 / CTL-15 brightness (M5 task 3, 2026-11-04)
+- Built-in panel: WMI `root\WMI` WmiMonitorBrightness (read) and WmiMonitorBrightnessMethods.WmiSetBrightness (write) work as a standard user. Verified on the dev laptop (50%).
+- External monitors: DDC/CI through dxva2 (GetPhysicalMonitorsFromHMONITOR, Get/SetMonitorBrightness), range mapped to percent. Calls take tens of milliseconds, so they run off the UI thread. A monitor that doesn't answer stays listed, disabled, with "turn on DDC/CI in its on-screen menu". Not yet tried on the owner's external monitor.
+- OSD: WmiMonitorBrightnessEvent fires on every built-in panel change (keys, Windows, Islet), so Islet shows its own OSD. Result of the spike: Windows' native brightness OSD is drawn by the shell after firmware or driver handling and can't be suppressed by a standard-user app; both OSDs appear. Documented as infeasible, as SPEC CTL-15 expected.
