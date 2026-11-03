@@ -19,6 +19,8 @@ public sealed record IsletSettings
 
     public IslandSettings Island { get; set; } = new();
 
+    public MusicSettings Music { get; set; } = new();
+
     /// <summary>Returns a copy with out-of-range values pulled back into range.</summary>
     public IsletSettings Normalized() => this with
     {
@@ -28,7 +30,14 @@ public sealed record IsletSettings
             StartDelaySeconds = Math.Clamp(General.StartDelaySeconds, 0, GeneralSettings.MaxStartDelaySeconds),
         },
         Island = (Island ?? new IslandSettings()).Normalized(),
+        Music = Music ?? new MusicSettings(),
     };
+}
+
+public sealed record MusicSettings
+{
+    /// <summary>MUS-08: fetch synced lyrics from LRCLIB. Network feature, off until the owner turns it on.</summary>
+    public bool LyricsEnabled { get; set; }
 }
 
 public sealed record GeneralSettings

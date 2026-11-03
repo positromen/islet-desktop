@@ -11,19 +11,26 @@
       <ui:TextBlock TextWrapping="Wrap"
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                     Margin="0,0,0,16"
-                    Text="Islet works offline and has no account or telemetry. Each feature that goes online gets its own switch here, so unplugging the network only affects the features listed." />
+                    Text="Islet works offline and has no account or telemetry. Each feature that goes online gets its own switch here, so unplugging the network only affects the features listed. Everything here starts off." />
 
-      <ui:CardControl Icon="{ui:SymbolIcon PlugDisconnected24}">
+      <ui:CardControl Icon="{ui:SymbolIcon MusicNote224}">
         <ui:CardControl.Header>
           <StackPanel>
-            <ui:TextBlock Text="Nothing goes online yet" FontTypography="Body" />
+            <ui:TextBlock Text="Synced lyrics" FontTypography="Body" />
             <ui:TextBlock TextWrapping="Wrap"
                           FontTypography="Caption"
                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                          Text="Lyrics, currency rates, link previews, integrations and updates will appear here as they arrive." />
+                          Text="Sends the playing track's title, artist, album and length to lrclib.net. Lyrics already fetched stay available offline." />
           </StackPanel>
         </ui:CardControl.Header>
+        <ui:ToggleSwitch IsChecked="{Binding LyricsEnabled}" AutomationProperties.Name="Synced lyrics" />
       </ui:CardControl>
+
+      <ui:TextBlock Margin="0,12,0,0"
+                    TextWrapping="Wrap"
+                    FontTypography="Caption"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Text="Currency rates, link previews, integrations and updates will appear here as they arrive." />
     </StackPanel>
   </ScrollViewer>
 </Page>

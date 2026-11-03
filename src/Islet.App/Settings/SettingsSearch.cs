@@ -30,6 +30,7 @@ public static class SettingsSearch
         new("Modes", typeof(IslandPage)),
         new("Network use", typeof(NetworkPage)),
         new("Offline", typeof(NetworkPage)),
+        new("Synced lyrics", typeof(NetworkPage)),
         new("Diagnostics", typeof(DiagnosticsPage)),
         new("Capabilities", typeof(DiagnosticsPage)),
         new("Recent errors", typeof(DiagnosticsPage)),

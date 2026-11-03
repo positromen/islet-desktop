@@ -48,6 +48,9 @@ public sealed class MusicView : Grid, IPaletteAware
     private readonly TextBlock _playGlyph = new();
     private readonly Border _picker;
     private readonly TextBlock _pickerText = new() { FontFamily = TextFont, FontSize = 12 };
+    private readonly TextBlock _lyric = new() { FontFamily = TextFont, FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 8, 0, 0), MinHeight = 18 };
+    private readonly Border _lyricsToggle;
+    private readonly TextBlock _lyricsToggleText = new() { FontFamily = TextFont, FontSize = 12, Text = "Lyrics" };
     private readonly StackPanel _empty = new() { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly Grid _content = new();
     private readonly DispatcherTimer _timer;
@@ -126,14 +129,25 @@ public sealed class MusicView : Grid, IPaletteAware
         buttons.Children.Add(_previous);
         buttons.Children.Add(_playPause);
         buttons.Children.Add(_next);
+        _lyricsToggle = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(12, 5, 12, 5), Cursor = Cursors.Hand, Child = _lyricsToggleText, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+        _lyricsToggle.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            _music.SetLyricsEnabled(!_music.LyricsEnabled);
+        };
+        System.Windows.Automation.AutomationProperties.SetName(_lyricsToggle, "Show synced lyrics");
         var controls = new Grid { Margin = new Thickness(0, 10, 0, 0) };
+        controls.Children.Add(_lyricsToggle);
         controls.Children.Add(buttons);
         controls.Children.Add(_picker);
 
         _content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        _content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _content.Children.Add(top);
-        SetRow(controls, 1);
+        SetRow(_lyric, 1);
+        _content.Children.Add(_lyric);
+        SetRow(controls, 2);
         _content.Children.Add(controls);
         _content.VerticalAlignment = VerticalAlignment.Center;
         Children.Add(_content);
@@ -162,6 +176,7 @@ public sealed class MusicView : Grid, IPaletteAware
         _track.Background = palette.Raised;
         _pickerText.Foreground = palette.TextSecondary;
         _picker.Background = palette.Raised;
+        _lyric.Foreground = palette.TextPrimary;
         foreach (var b in new[] { _previous, _playPause, _next })
         {
             ((TextBlock)b.Child).Foreground = palette.TextPrimary;
@@ -236,6 +251,10 @@ public sealed class MusicView : Grid, IPaletteAware
         _pickerText.Text = $"{session.AppName}  ";
         _pickerText.FontFamily = new FontFamily("Segoe UI Variable Text, Segoe Fluent Icons, Segoe UI");
 
+        _lyricsToggle.Background = _music.LyricsEnabled ? new SolidColorBrush(_palette.Accent) : _palette.Raised;
+        _lyricsToggleText.Foreground = _music.LyricsEnabled ? Brushes.Black : _palette.TextSecondary;
+        _lyricsToggleText.Text = _music.LyricsEnabled ? "Lyrics on" : "Lyrics";
+
         UpdateProgress();
         if (session.IsPlaying && IsLoaded)
         {
@@ -267,6 +286,14 @@ public sealed class MusicView : Grid, IPaletteAware
         _fill.Width = Math.Clamp(fraction, 0, 1) * Math.Max(0, _bar.ActualWidth);
         _elapsed.Text = Format(position - timeline.Start);
         _total.Text = timeline.HasDuration ? Format(timeline.Duration) : string.Empty;
+
+        // MUS-08: the line being sung now; plain or missing lyrics say so quietly.
+        var lyrics = _music.CurrentLyrics;
+        _lyric.Text = !_music.LyricsEnabled ? string.Empty
+            : lyrics.IsSynced ? lyrics.LineAt(position - timeline.Start)?.Text ?? "♪"
+            : lyrics.Instrumental ? "Instrumental"
+            : lyrics.Plain is not null ? "Lyrics aren't synced for this track"
+            : "No lyrics";
     }
 
     /// <summary>MUS-02: long titles scroll slowly back and forth; short ones stay still.</summary>

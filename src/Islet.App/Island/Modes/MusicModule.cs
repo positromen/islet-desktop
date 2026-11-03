@@ -36,7 +36,7 @@ public sealed class MusicModule : IIslandModule, IIslandModuleUpdates, IDisposab
 
     public int Order => 1;
 
-    public double ExpandedHeight => 200;
+    public double ExpandedHeight => 226;
 
     public string PeekSummary => _music.Current is { Track.IsEmpty: false } s
         ? string.IsNullOrWhiteSpace(s.Track.Artist) ? s.Track.Title : $"{s.Track.Title} — {s.Track.Artist}"

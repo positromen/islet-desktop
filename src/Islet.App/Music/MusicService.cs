@@ -5,6 +5,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Islet.Core.Color;
 using Islet.Core.Music;
+using Islet.Core.Music.Lyrics;
+using Islet.Core.Settings;
 using Microsoft.Extensions.Logging;
 
 namespace Islet.App.Music;
@@ -17,7 +19,7 @@ public sealed record Artwork(ImageSource Image, Color? Accent);
 /// source; runs only between <see cref="StartAsync"/> and <see cref="StopAsync"/>.
 /// <see cref="Changed"/> is raised on the UI thread.
 /// </summary>
-public sealed class MusicService(IMediaSource source, ILogger<MusicService> logger) : IDisposable
+public sealed class MusicService(IMediaSource source, LyricsService lyrics, ISettingsService settings, ILogger<MusicService> logger) : IDisposable
 {
     private const int ArtworkCacheSize = 24;
 
@@ -27,6 +29,8 @@ public sealed class MusicService(IMediaSource source, ILogger<MusicService> logg
     private CancellationTokenSource? _artworkLoad;
     private (string Id, long Version)? _artworkFor;
     private bool _running;
+    private string? _lyricsFor;
+    private CancellationTokenSource? _lyricsLoad;
 
     public event EventHandler? Changed;
 
@@ -38,6 +42,14 @@ public sealed class MusicService(IMediaSource source, ILogger<MusicService> logg
 
     public bool IsManualPick => _picker.IsManual;
 
+    /// <summary>MUS-08: lyrics for the current track (empty when off, offline and uncached, or not found).</summary>
+    public TrackLyrics CurrentLyrics { get; private set; } = TrackLyrics.None;
+
+    public bool LyricsEnabled => settings.Current.Music.LyricsEnabled;
+
+    public void SetLyricsEnabled(bool on) =>
+        settings.Update(s => s with { Music = s.Music with { LyricsEnabled = on } });
+
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         if (_running)
@@ -47,6 +59,7 @@ public sealed class MusicService(IMediaSource source, ILogger<MusicService> logg
 
         _running = true;
         source.Changed += OnSourceChanged;
+        settings.Changed += OnSettingsChanged;
         try
         {
             await source.StartAsync(cancellationToken);
@@ -67,6 +80,7 @@ public sealed class MusicService(IMediaSource source, ILogger<MusicService> logg
 
         _running = false;
         source.Changed -= OnSourceChanged;
+        settings.Changed -= OnSettingsChanged;
         await source.StopAsync();
         Snapshot = MediaSnapshot.Empty;
         CurrentArtwork = null;
@@ -122,7 +136,43 @@ public sealed class MusicService(IMediaSource source, ILogger<MusicService> logg
             _ = LoadArtworkAsync(current.Id);
         }
 
+        if (current?.Track.Key != _lyricsFor)
+        {
+            _lyricsFor = current?.Track.Key;
+            CurrentLyrics = TrackLyrics.None;
+            if (current is { Track.IsEmpty: false })
+            {
+                _ = LoadLyricsAsync(current);
+            }
+        }
+
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnSettingsChanged(object? sender, Islet.Core.Settings.SettingsChangedEventArgs e)
+    {
+        if (e.Previous.Music.LyricsEnabled != e.Current.Music.LyricsEnabled)
+        {
+            Application.Current?.Dispatcher.BeginInvoke(() =>
+            {
+                _lyricsFor = null;
+                Refresh();
+            });
+        }
+    }
+
+    private async Task LoadLyricsAsync(MediaSessionInfo session)
+    {
+        _lyricsLoad?.Cancel();
+        _lyricsLoad?.Dispose();
+        var cts = _lyricsLoad = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var duration = session.Timeline?.Duration ?? TimeSpan.Zero;
+        var result = await Task.Run(() => lyrics.GetAsync(session.Track, duration, LyricsEnabled, cts.Token), cts.Token).ConfigureAwait(true);
+        if (!cts.IsCancellationRequested && Current?.Track.Key == session.Track.Key)
+        {
+            CurrentLyrics = result;
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>MUS-01: decode off the UI thread; cache by content hash.</summary>

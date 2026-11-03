@@ -84,6 +84,14 @@ internal static class AppHost
         builder.Services.AddSingleton<IslandController>();
         builder.Services.AddSingleton<Islet.Core.Music.IMediaSource, Islet.Platform.Media.GsmtcMediaSource>();
         builder.Services.AddSingleton<Islet.App.Music.MusicService>();
+        builder.Services.AddSingleton(_ =>
+        {
+            var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd(Islet.Core.Music.Lyrics.LrclibClient.UserAgent);
+            return http;
+        });
+        builder.Services.AddSingleton<Islet.Core.Music.Lyrics.ILyricsClient, Islet.Core.Music.Lyrics.LrclibClient>();
+        builder.Services.AddSingleton<Islet.Core.Music.Lyrics.LyricsService>();
         builder.Services.AddSingleton<Islet.Platform.Audio.LoopbackBandsProducer>();
         builder.Services.AddSingleton<Islet.App.Music.VisualizerController>();
         builder.Services.AddSingleton<Islet.App.Music.NowPlayingAnnouncer>();
