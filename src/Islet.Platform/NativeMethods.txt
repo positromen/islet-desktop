@@ -60,3 +60,4 @@ CredDelete
 CredFree
 CREDENTIALW
 IsWindowVisible
+GetLastInputInfo

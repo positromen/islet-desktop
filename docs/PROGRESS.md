@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M4 — Pet v1 (Pip)
-Current task: M4 task 4, mood engine, behaviours, sleep
+Current task: M4 task 5, speech bubbles
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -65,7 +65,7 @@ M4 (docs/plans/M4.md):
 - [x] 2. Taskbar world, walking, staying on top: floor = work-area bottom per display (taskbar top edge; auto-hide → screen bottom); walks end to end and turns; topmost re-asserted on foreground change; hidden for fullscreen on its display (owner check: F11 video, clicking the taskbar)
 - [x] 2b. Owner's pick: Shin-chan sprite character (DECISIONS.md 2026-11-03); 8 clips from the owner's art, moods map to poses; walking 0.52% CPU, 48 MB private
 - [x] 3. Drag, throw, land: press-drag with pointer capture, release velocity (last 80 ms), gravity, wall and floor bounce across displays, squash on landing (sit pose), shaken → dizzy (wiggle) for 4 s, tap → happy hop; new art: held, sit, alert, stand, 2-frame dance (owner check: throw him)
-- [ ] 4. Mood engine, behaviours, sleep
+- [x] 4. Mood engine, behaviours, sleep: signals → scores with half-lives, 4 s dwell and a margin (no flicker); utility picker (wander, idle, sit, look at cursor, nap) from mood and needs, never three in a row; asleep after N idle minutes (GetLastInputInfo) via the drowsy pose, wakes with a yawn; live: varied picks over 90 s, 0.54% CPU including walks
 - [ ] 5. Speech bubbles
 - [ ] 6. Reactions: music, battery, CPU, typing, activities, agents
 - [ ] 7. Tray, Find My Pet, petting, settings page, developer menu

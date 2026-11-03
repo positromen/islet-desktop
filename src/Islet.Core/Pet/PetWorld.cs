@@ -60,6 +60,8 @@ public sealed class PetWalker
 
     public void Stop() => Target = null;
 
+    public void Face(int direction) => Facing = direction >= 0 ? 1 : -1;
+
     /// <summary>Moves toward the target; returns true when it arrived (or hit an edge) this tick.</summary>
     public bool Tick(double seconds, PetFloor floor, double halfWidth, double scale)
     {

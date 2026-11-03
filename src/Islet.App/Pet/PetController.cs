@@ -7,6 +7,7 @@ using Islet.Core.Island;
 using Islet.Core.Pet;
 using Islet.Core.Settings;
 using Islet.Platform.Displays;
+using Islet.Platform.Input;
 using Islet.Platform.Windows;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
@@ -45,14 +46,22 @@ public sealed class PetController : IAnimated, IDisposable
     private PetFloor _floor;
     private double _scale = 1;
     private bool _fullscreen;
-    private double _restLeft = 2;
+    private readonly MoodEngine _mood = new(TimeProvider.System);
+    private readonly PetNeeds _needs = new();
+    private readonly BehaviourPicker _picker;
+    private PetBehaviour _behaviour = PetBehaviour.Idle;
+    private double _behaviourLeft = 2;
+    private double _senseLeft;
+    private bool _asleep;
+    private double _drowsyLeft;
+    private bool _cursorNear;
+    private TimeSpan _lastCursorPush = TimeSpan.FromMinutes(-1);
     private readonly PetPhysics _physics = new();
     private readonly DragTracker _drag = new();
     private PetActivity _activity = PetActivity.Standing;
     private Vector _grab;
     private bool _dragMoved;
     private double _landingLeft;
-    private double _dizzyLeft;
     private IReadOnlyList<PetFloor> _floors = [];
     private string? _reaction;
     private double _reactionLeft;
@@ -68,6 +77,27 @@ public sealed class PetController : IAnimated, IDisposable
         _foreground = foreground;
         _logger = logger;
         _pip = new PipAnimator(_random);
+        _picker = new BehaviourPicker(_random);
+    }
+
+    /// <summary>The mood behind the face (PET-12).</summary>
+    public PetMood Mood => _mood.Mood;
+
+    public bool IsAsleep => _asleep;
+
+    /// <summary>Reactions and the developer menu feed moods through here.</summary>
+    public void Signal(PetSignal signal)
+    {
+        _mood.Push(signal);
+        Sense();
+    }
+
+    public void Hold(PetSignal signal, bool on) => _mood.Hold(signal, on);
+
+    public void ForceMood(PetMood mood)
+    {
+        _mood.Force(mood);
+        Sense();
     }
 
     public bool IsShowing => _window?.IsVisible == true;
@@ -77,7 +107,7 @@ public sealed class PetController : IAnimated, IDisposable
     /// <summary>Set while a speech bubble is up (the sprite character plays its talking clip).</summary>
     public bool Talking { get; set; }
 
-    /// <summary>Wanders on its own (task 4 replaces this with the behaviour picker).</summary>
+    /// <summary>Picks its own behaviours (PET-03); off while a script or the tray drives it.</summary>
     public bool Wandering { get; set; } = true;
 
     public void Start()
@@ -150,18 +180,23 @@ public sealed class PetController : IAnimated, IDisposable
         {
             if (_walker.Tick(seconds, _floor, _window.Pip.HalfWidth * _scale, _scale))
             {
-                _restLeft = 3 + (_random.NextDouble() * 6);
+                // Arrived: a short pause before the next choice.
+                _behaviour = PetBehaviour.Idle;
+                _behaviourLeft = 0.5 + (_random.NextDouble() * 1.5);
             }
 
             Place();
         }
-        else if (Wandering && idle && _activity == PetActivity.Standing)
+        else if (idle && _activity is PetActivity.Standing or PetActivity.Sitting or PetActivity.Napping)
         {
-            _restLeft -= seconds;
-            if (_restLeft <= 0)
-            {
-                Wander();
-            }
+            Live(seconds);
+        }
+
+        _senseLeft -= seconds;
+        if (_senseLeft <= 0)
+        {
+            _senseLeft = 1;
+            Sense();
         }
 
         if (_reactionLeft > 0)
@@ -173,24 +208,20 @@ public sealed class PetController : IAnimated, IDisposable
             }
         }
 
-        if (_dizzyLeft > 0)
-        {
-            _dizzyLeft -= seconds;
-            if (_dizzyLeft <= 0 && _pip.Expression == PipExpression.Dizzy)
-            {
-                _pip.SetExpression(PipExpression.Neutral);
-            }
-        }
-
-        var onGround = _activity is PetActivity.Standing or PetActivity.Walking or PetActivity.Talking;
+        var onGround = _activity is PetActivity.Standing or PetActivity.Walking or PetActivity.Talking or PetActivity.Sitting or PetActivity.Napping;
         if (onGround)
         {
-            _activity = _walker.Walking ? PetActivity.Walking : Talking ? PetActivity.Talking : PetActivity.Standing;
+            _activity = _walker.Walking ? PetActivity.Walking
+                : Talking ? PetActivity.Talking
+                : _asleep || _reaction is not null ? PetActivity.Standing
+                : _behaviour == PetBehaviour.Sit ? PetActivity.Sitting
+                : _behaviour == PetBehaviour.Nap ? PetActivity.Napping
+                : PetActivity.Standing;
         }
 
         _pip.Walking = _walker.Walking && onGround;
         _pip.Facing = _walker.Facing;
-        var busy = _pip.Tick(seconds) || !onGround || _dizzyLeft > 0 || _reactionLeft > 0;
+        var busy = _pip.Tick(seconds) || !onGround;
         _window.Pip.Show(_pip.Pose, _pip.Expression, _activity, _reaction);
         if (!busy && !idle)
         {
@@ -215,7 +246,13 @@ public sealed class PetController : IAnimated, IDisposable
         _walker.Stop();
         _physics.Stop();
         _activity = PetActivity.Held;
+        _behaviour = PetBehaviour.Idle;
         _dragMoved = false;
+        if (_asleep)
+        {
+            WakeUp();
+        }
+
         _grab = _window.GroundPoint - pointer;
         _drag.Begin(_clock.Elapsed, pointer.X, pointer.Y);
         Wake();
@@ -239,8 +276,8 @@ public sealed class PetController : IAnimated, IDisposable
         if (_drag.Shaken && _pip.Expression != PipExpression.Dizzy)
         {
             _logger.LogDebug("Pet shaken while dragged: dizzy");
-            _pip.SetExpression(PipExpression.Dizzy);
-            _dizzyLeft = 4;
+            _mood.Push(PetSignal.Shaken);
+            Sense();
         }
 
         Wake();
@@ -257,7 +294,8 @@ public sealed class PetController : IAnimated, IDisposable
         {
             // A tap: a laugh and a little hop on the spot (petting arrives with M4 task 7).
             _activity = PetActivity.Standing;
-            _pip.SetExpression(PipExpression.Happy);
+            _needs.Played();
+            _mood.Push(PetSignal.TaskCompleted);
             _pip.Squash(0.15);
             React("laugh", 1.6);
             return;
@@ -291,7 +329,8 @@ public sealed class PetController : IAnimated, IDisposable
             _pip.Squash(PetPhysics.SquashFor(speed));
             _activity = PetActivity.Landing;
             _landingLeft = 0.5;
-            _restLeft = 2 + (_random.NextDouble() * 3);
+            _behaviour = PetBehaviour.Idle;
+            _behaviourLeft = 2 + (_random.NextDouble() * 3);
             Place();
         }
     }
@@ -301,7 +340,112 @@ public sealed class PetController : IAnimated, IDisposable
             ? hit
             : _floors.MinBy(f => Math.Min(Math.Abs(x - f.Left), Math.Abs(x - f.Right)));
 
-    // Placeholder wander until the behaviour picker (M4 task 4): a stroll to a random spot, a rest, repeat.
+    // PET-03: when the current behaviour runs out, the picker chooses the next one.
+    private void Live(double seconds)
+    {
+        if (!Wandering || _asleep || _reaction is not null)
+        {
+            return;
+        }
+
+        _needs.Tick(seconds, _behaviour);
+        _behaviourLeft -= seconds;
+        if (_behaviourLeft > 0)
+        {
+            return;
+        }
+
+        var (next, duration) = _picker.Next(_mood.Mood, _needs, _cursorNear);
+        _behaviour = next;
+        _behaviourLeft = duration.TotalSeconds;
+        _logger.LogDebug("Pet behaviour {Behaviour} for {Seconds:0} s ({Mood})", next, duration.TotalSeconds, _mood.Mood);
+        switch (next)
+        {
+            case PetBehaviour.Wander:
+                Wander();
+                break;
+            case PetBehaviour.LookAtCursor:
+                if (UserInput.CursorPosition() is { } p && Displays.All().FirstOrDefault(d => d.DeviceName == _floor.Display) is { } display)
+                {
+                    _walker.Face(p.X / display.Scale > _walker.X ? 1 : -1);
+                }
+
+                React("lookback", duration.TotalSeconds);
+                break;
+            default:
+                break;
+        }
+    }
+
+    // About once a second: idle time (PET-28), cursor nearby (PET-12 Curious), mood → face.
+    private void Sense()
+    {
+        if (_window is null)
+        {
+            return;
+        }
+
+        var pet = _settings.Current.Pet.Normalized();
+        var idleFor = UserInput.IdleFor();
+        _mood.Hold(PetSignal.UserIdle, idleFor > TimeSpan.FromMinutes(1));
+        if (!_asleep && idleFor >= TimeSpan.FromMinutes(pet.SleepAfterMinutes) && _activity is PetActivity.Standing or PetActivity.Sitting or PetActivity.Napping)
+        {
+            FallAsleep();
+        }
+        else if (_asleep && idleFor < TimeSpan.FromSeconds(2))
+        {
+            WakeUp();
+        }
+
+        if (UserInput.CursorPosition() is { } p && Displays.All().FirstOrDefault(d => d.DeviceName == _floor.Display) is { } display)
+        {
+            var dx = (p.X / display.Scale) - _walker.X;
+            var dy = (p.Y / display.Scale) - (_floor.Y - (40 * _scale));
+            var near = Math.Sqrt((dx * dx) + (dy * dy)) < 220 * _scale;
+            if (near && !_cursorNear && _clock.Elapsed - _lastCursorPush > TimeSpan.FromSeconds(20) && !_asleep)
+            {
+                _lastCursorPush = _clock.Elapsed;
+                _mood.Push(PetSignal.CursorNear);
+            }
+
+            _cursorNear = near;
+            _pip.Look = (Math.Clamp(dx / 300, -1, 1) * _walker.Facing, Math.Clamp(dy / 300, -1, 1));
+        }
+
+        var mood = _mood.Tick();
+        if (_asleep)
+        {
+            _drowsyLeft -= 1;
+            _needs.Sleep(1);
+            _pip.SetExpression(_drowsyLeft > 0 ? PipExpression.Sleepy : PipExpression.Asleep);
+        }
+        else
+        {
+            _pip.SetExpression(BehaviourPicker.ExpressionFor(mood));
+        }
+    }
+
+    private void FallAsleep()
+    {
+        _asleep = true;
+        _drowsyLeft = 3;
+        _walker.Stop();
+        _reaction = null;
+        _behaviour = PetBehaviour.Idle;
+        _logger.LogInformation("Pet fell asleep");
+        Wake();
+    }
+
+    private void WakeUp()
+    {
+        _asleep = false;
+        _behaviourLeft = 3;
+        _pip.SetExpression(BehaviourPicker.ExpressionFor(_mood.Tick()));
+        React("yawn", 2);
+        _logger.LogInformation("Pet woke up");
+    }
+
+    // Wander: a stroll to a random spot, away from a nearby edge.
     private void Wander()
     {
         var span = _floor.Right - _floor.Left;
