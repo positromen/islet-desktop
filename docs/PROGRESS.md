@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M5 — Command center (M4 built; owner's live checks still open)
-Current task: M5 task 8, volume keys OSD, exit demo, measurements
+Current task: M5 exit: owner's live checks (list under M5 exit demo)
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -28,7 +28,7 @@ Checked 2026-11-03.
 - [x] M2 Music (2026-11-03; owner confirmed with real players)
 - [x] M3 Agent hub v1 (Claude Code) (2026-11-03; owner confirmed live in the sandbox)
 - [ ] M4 Pet v1 (Shin-chan; Pip selectable): 8 of 8 tasks done; owner's live checks pending
-- [ ] M5 Command center
+- [ ] M5 Command center: 8 of 8 tasks done; owner's live checks pending
 - [ ] M6 System status
 - [ ] M7 Calendar and notifications
 - [ ] M8 Tools I
@@ -68,7 +68,7 @@ M5 (docs/plans/M5.md):
 - [x] 5. Network, radios, Do Not Disturb: offline/limited/online live with SSID, bars and band (here: Wi-Fi · GharConnect · 5 GHz); island activities when going offline and coming back; Wi-Fi and Bluetooth switchable through Windows.Devices.Radios (access Allowed, both on; switching is an owner check), else ms-settings with the reason; DND = Islet's own, Windows' has no public toggle (FEASIBILITY.md)
 - [x] 6. Devices and USB alerts: DeviceWatcher for removable drives and paired Bluetooth (classic + LE, connected state); devices present at start never announced; USB plug/unplug → one island activity each (1 s gate, tested); earbud battery found on the hands-free PnP device by container (OnePlus Nord Buds 3 Pro 100%, Stone Ignite 60%, JBL 80%); L/R/case not exposed, so CTL-21 stays off (FEASIBILITY.md); the pet reacts to headphones, USB and network events with its own pose and line (Developer → Fake device event). Owner check: a flash drive
 - [x] 7. Controls mode in the island: tiles (Wi-Fi, Bluetooth, mic, Islet focus, battery saver → settings), volume with mute, brightness per screen (DDC/CI calls queued one at a time), battery and network line, Apps page (per-app mixer) and Devices page (one row per headset, battery while connected); island-accent sliders; every control a named button or slider (UIA pressed Apps, Back, Devices); Developer → Open island on <mode>; screenshots m5-controls*
-- [ ] 8. Volume keys OSD, exit demo, measurements
+- [x] 8. Volume keys OSD (opt-in WH_KEYBOARD_LL taking only the 3 volume keys; install/remove tested; off by default), Controls settings page (--open-settings controls), exit demo and measurements (below)
 
 M4 (docs/plans/M4.md):
 - [x] 1. Pip rig and pet window: 11 expressions, breathing and blinks, 50–200% and 20–100% live (sheet: `Islet.exe --dev-pip-sheet <png>`, DEBUG); awake idle 0.19% CPU, 45 MB private working set
@@ -90,6 +90,22 @@ M3 (docs/plans/M3.md), self-verified with recorded hook events replayed through 
 - [x] 6. Alerts: done (green), errors by type (red), needs-input sound (amber); per-type mutes
 - [x] 7. History (SQLite, retention, search), Agents settings page, Connect/Disconnect, `isletctl agents`
 - [x] 8. Sandbox, replayed exit demo, latency numbers
+
+## M5 exit demo
+Self-verified (screenshots in artifacts/screens/m5-*, dev/*; no synthetic mouse or keyboard input):
+- [x] Volume, mute and mic in sync both ways; the island shows changes made anywhere (external mute → "Muted", unmute → "Volume 48%")
+- [x] Per-app mixer: Chrome, Edge WebView, WhatsApp, System sounds; one app's change leaves the master alone (real-device test)
+- [x] Brightness: built-in panel via WMI (50%); island OSD on change; Windows' own OSD can't be suppressed (FEASIBILITY.md)
+- [x] Battery alerts: charging, unplugged, full, 20/10/5% (fakes from the developer menu; logic tested)
+- [x] Network: "Wi-Fi · GharConnect · 5 GHz"; offline and back-online alerts; Wi-Fi and Bluetooth switchable (access Allowed)
+- [x] USB drive alerts, one each way (owner confirmed); headphones connected (owner confirmed) and disconnected alerts
+- [x] Earbud battery read from the hands-free device (OnePlus 100%, Stone 60%, JBL 80%); shown only while connected
+- [x] Controls mode: tiles, sliders, status line, Apps and Devices pages pressed through UI Automation
+- [x] Pet reacts to headphones, USB and network events (developer fakes, screenshots)
+- [ ] Owner: turn Wi-Fi and Bluetooth off and on from the Controls tiles
+- [ ] Owner: Settings → Controls → "Show Islet's volume instead of Windows'" on; press the volume keys (island OSD, no Windows flyout); switch it off again
+- [ ] Owner: external monitor brightness (DDC/CI) from the Controls slider
+- [ ] Owner: Apps page: move one app's slider and mute one app
 
 ## M4 exit demo
 Self-verified (screenshots in artifacts/screens/m4-*; no synthetic mouse or keyboard input):
@@ -202,8 +218,8 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 - Live UI checks can be thrown off by real clicks while they run; restart Islet to clear queued cards.
 
 ## Session handoff
-- M4 built: 8 tasks + the owner's Shin-chan pivot (DECISIONS.md 2026-11-03); 350 tests pass (1 opt-in online). Settings scrolling fixed; island text stays one line.
-- Next: the owner's M4 live checks (list above), then M5 planning.
-- New art goes in Dynamic_Iand/New folder; regenerate frames with `python scripts/make-pet-sprites.py "../../New folder" src/Islet.App/Assets/Pets/shinchan`.
-- Test switches: `--find-pet`, `--open-settings pet|agents`, DEBUG `--dev-pip-sheet <png>`; tray Developer menu fakes moods, battery and CPU.
+- M5 built (8 tasks): audio, mixer, brightness, battery, network and radios, devices, the Controls mode, opt-in volume keys. 421 tests pass (1 opt-in online).
+- Next: the owner's M5 live checks (list above) and the open M4 ones; then M6 (System status) planning.
+- Developer switches: `--dev <id>` (every tray Developer action, ids in DeveloperActions), `--open-settings agents|pet|controls`, `--find-pet`.
+- New art: Dynamic_Iand/New folder, then `python scripts/make-pet-sprites.py "../../New folder" src/Islet.App/Assets/Pets/shinchan`.
 - Local commits only; nothing pushed. The Shin-chan assets aren't covered by MIT: decide before any public push.
