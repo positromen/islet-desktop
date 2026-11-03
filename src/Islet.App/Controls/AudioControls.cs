@@ -21,11 +21,15 @@ public sealed class AudioControls(AudioEndpoints endpoints, IActivityEngine acti
 
     public EndpointState State => endpoints.State;
 
+    private EndpointState? _shown;
+
     public void Start()
     {
         endpoints.Changed += OnChanged;
         endpoints.OutputArrived += OnArrived;
+        endpoints.OutputLeft += OnLeft;
         endpoints.Start();
+        _shown = endpoints.State;
     }
 
     public void SetVolume(float level) => endpoints.SetVolume(level);
@@ -40,11 +44,33 @@ public sealed class AudioControls(AudioEndpoints endpoints, IActivityEngine acti
     {
         endpoints.Changed -= OnChanged;
         endpoints.OutputArrived -= OnArrived;
+        endpoints.OutputLeft -= OnLeft;
         endpoints.Dispose();
     }
 
     private void OnChanged(object? sender, EndpointState state) =>
-        Application.Current?.Dispatcher.BeginInvoke(() => Changed?.Invoke(this, state));
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            // ACT-03: whoever changed it (keys, the Windows flyout, an app), the island shows it.
+            if (VolumeOsd.For(_shown, state) is { } osd)
+            {
+                activities.Post(new ActivityRequest(osd.Id, "volume", ActivityPriority.High, osd.Title, null, osd.Glyph, null, TimeSpan.FromSeconds(1.5), CoalesceKey: osd.Id));
+            }
+
+            _shown = state;
+            Changed?.Invoke(this, state);
+        });
+
+    private void OnLeft(object? sender, (string Name, AudioFormFactor Form) device)
+    {
+        if (!settings.Current.Controls.HeadphoneAlerts || !AudioDevices.LooksLikeHeadphones(device.Form, device.Name))
+        {
+            return;
+        }
+
+        logger.LogInformation("Headphones disconnected ({Form})", device.Form);
+        activities.Post(new ActivityRequest(HeadphonesActivity, "controls", ActivityPriority.Normal, "Headphones disconnected", device.Name, "E7F6", null, TimeSpan.FromSeconds(3), CoalesceKey: HeadphonesActivity));
+    }
 
     private void OnArrived(object? sender, (string Name, AudioFormFactor Form) device)
     {

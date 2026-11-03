@@ -72,3 +72,48 @@ public static class AudioDevices
     /// <summary>Wheel notches (120 per notch) to a volume change on the 0–1 scale.</summary>
     public static float WheelStep(int delta, int stepPercent) => stepPercent / 100f * delta / 120f;
 }
+
+/// <summary>What the island shows for a volume, mute or microphone change (ACT-03).</summary>
+public sealed record VolumeOsdItem(string Id, string Title, string Glyph);
+
+/// <summary>
+/// ACT-03: turns a change in the speakers or microphone into the island's OSD, whoever made it
+/// (volume keys, the Windows flyout, another app). A switch of output device shows nothing here;
+/// the headphone alert covers that.
+/// </summary>
+public static class VolumeOsd
+{
+    public const string VolumeId = "volume";
+    public const string MicId = "controls.mic";
+
+    public static VolumeOsdItem? For(EndpointState? before, EndpointState now)
+    {
+        ArgumentNullException.ThrowIfNull(now);
+        if (before is null || before.OutputName != now.OutputName)
+        {
+            return null;
+        }
+
+        if (before.MicMuted is { } wasMic && now.MicMuted is { } isMic && wasMic != isMic)
+        {
+            return new VolumeOsdItem(MicId, isMic ? "Microphone off" : "Microphone on", isMic ? "" : "");
+        }
+
+        if (now.Volume is not { } level)
+        {
+            return null;
+        }
+
+        var percent = (int)Math.Round(level * 100);
+        if (before.Muted != now.Muted)
+        {
+            return now.Muted ? new VolumeOsdItem(VolumeId, "Muted", "") : new VolumeOsdItem(VolumeId, $"Volume {percent}%", Glyph(percent));
+        }
+
+        return before.Volume is { } was && Math.Abs(was - level) >= 0.005f
+            ? new VolumeOsdItem(VolumeId, now.Muted ? $"Volume {percent}% (muted)" : $"Volume {percent}%", now.Muted ? "" : Glyph(percent))
+            : null;
+    }
+
+    public static string Glyph(int percent) => percent == 0 ? "" : percent < 34 ? "" : percent < 67 ? "" : "";
+}

@@ -29,6 +29,9 @@ public sealed class AudioEndpoints : IDisposable
     /// <summary>An output device became active (plugged in or turned on): its name and form factor.</summary>
     public event EventHandler<(string Name, AudioFormFactor Form)>? OutputArrived;
 
+    /// <summary>An output device went away (unplugged, turned off or disabled).</summary>
+    public event EventHandler<(string Name, AudioFormFactor Form)>? OutputLeft;
+
     public EndpointState State { get; private set; } = new(null, null, false, null, null, AudioFormFactor.Unknown);
 
     public void Start()
@@ -131,11 +134,6 @@ public sealed class AudioEndpoints : IDisposable
 
     private void OnDeviceStateChanged(object? sender, DeviceStateChangedEventArgs e)
     {
-        if (e.NewState != DeviceState.Active)
-        {
-            return;
-        }
-
         lock (_gate)
         {
             try
@@ -143,7 +141,15 @@ public sealed class AudioEndpoints : IDisposable
                 using var device = _enumerator?.GetDevice(e.DeviceId);
                 if (device is { DataFlow: DataFlow.Render })
                 {
-                    OutputArrived?.Invoke(this, (device.FriendlyName, FormOf(device)));
+                    var info = (device.FriendlyName, FormOf(device));
+                    if (e.NewState == DeviceState.Active)
+                    {
+                        OutputArrived?.Invoke(this, info);
+                    }
+                    else
+                    {
+                        OutputLeft?.Invoke(this, info);
+                    }
                 }
             }
             catch (COMException ex)
