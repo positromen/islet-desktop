@@ -11,8 +11,8 @@ using Microsoft.Extensions.Logging;
 namespace Islet.App.Tray;
 
 /// <summary>
-/// PLT-17: the tray icon and its menu. Show/hide island, show/hide Pip and "Pause 1 h" join the
-/// menu in M1 and M4, when those features exist.
+/// PLT-17: the tray icon and its menu. Show/hide Pip and "Pause 1 h" join the menu in M4,
+/// when those features exist.
 /// </summary>
 internal sealed class TrayIconHost(IShell shell, ILogger<TrayIconHost> logger) : IDisposable
 {
@@ -23,6 +23,9 @@ internal sealed class TrayIconHost(IShell shell, ILogger<TrayIconHost> logger) :
     {
         var menu = new ContextMenu();
         menu.Items.Add(Item("Open settings", shell.ShowSettings, isDefault: true));
+        var island = Item("Hide island", shell.ToggleIslandVisible);
+        menu.Items.Add(island);
+        menu.Opened += (_, _) => island.Header = shell.IsIslandVisible ? "Hide island" : "Show island";
 
         if (AppInfo.IsDebugBuild)
         {

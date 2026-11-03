@@ -77,6 +77,7 @@ internal static class AppHost
         builder.Services.AddSingleton<TrayIconHost>();
         builder.Services.AddSingleton<HookThread>();
         builder.Services.AddSingleton<GlobalHotkeys>();
+        builder.Services.AddSingleton<MouseClickWatcher>();
         builder.Services.AddSingleton<RenderLoop>();
         builder.Services.AddSingleton<IslandController>();
         builder.Services.AddSingleton<IActivityEngine, ActivityEngine>();

@@ -13,12 +13,21 @@
         SizeToContent="Manual"
         WindowStartupLocation="Manual"
         UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
         AutomationProperties.Name="Islet island">
+  <!-- Root has no background: only the drawn shape and content catch the mouse. -->
   <Grid x:Name="Root">
     <island:IslandSurface x:Name="Surface" />
-    <!-- Content lives inside the shape; the canvas itself doesn't hit-test. -->
-    <Canvas x:Name="ContentLayer" IsHitTestVisible="True" Background="{x:Null}">
+    <Canvas x:Name="ContentLayer">
       <Ellipse x:Name="AccentDot" Width="8" Height="8" IsHitTestVisible="False" />
+      <TextBlock x:Name="PeekLine"
+                 FontFamily="Segoe UI Variable Text, Segoe UI"
+                 FontSize="12"
+                 FontWeight="SemiBold"
+                 TextTrimming="CharacterEllipsis"
+                 IsHitTestVisible="False"
+                 Opacity="0" />
+      <ContentControl x:Name="ExpandedHost" Focusable="False" Opacity="0" />
     </Canvas>
   </Grid>
 </Window>

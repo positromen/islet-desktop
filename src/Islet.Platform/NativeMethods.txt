@@ -27,3 +27,13 @@ GetDpiForMonitor
 MonitorFromWindow
 MonitorFromPoint
 SetWindowPos
+SetWindowsHookEx
+UnhookWindowsHookEx
+CallNextHookEx
+MSLLHOOKSTRUCT
+WM_LBUTTONDOWN
+WM_RBUTTONDOWN
+WM_MBUTTONDOWN
+GetForegroundWindow
+SetForegroundWindow
+GetWindowRect

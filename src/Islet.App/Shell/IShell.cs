@@ -7,6 +7,10 @@ public interface IShell
 
     void ToggleIsland();
 
+    void ToggleIslandVisible();
+
+    bool IsIslandVisible { get; }
+
     Task QuitAsync();
 
     bool IsHudVisible { get; }

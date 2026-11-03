@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using Islet.App.Motion;
@@ -11,11 +12,16 @@ using Islet.Platform.Windows;
 namespace Islet.App.Island;
 
 /// <summary>
-/// One island on one display: a transparent, topmost window that never takes focus
-/// (WS_EX_NOACTIVATE + WS_EX_TOOLWINDOW). The shape springs toward <see cref="SetTarget"/>.
+/// One island on one display: a transparent, topmost window that never takes focus from the mouse
+/// (WS_EX_NOACTIVATE + WS_EX_TOOLWINDOW). The shape springs toward its target; content follows the
+/// DESIGN.md §5.2 sequence (fade out 90 ms → shape springs → fade in 120 ms at ~85%).
 /// </summary>
 public partial class IslandWindow : Window, IAnimated
 {
+    private const double FadeOutSeconds = 0.09;
+    private const double FadeInSeconds = 0.12;
+    private const double ContentPadding = 16;
+
     private readonly RenderLoop _renderLoop;
     private readonly SpringSet _springs = new();
     private readonly Spring _along;
@@ -27,13 +33,18 @@ public partial class IslandWindow : Window, IAnimated
     private IslandEdge _edge = IslandEdge.Top;
     private IslandPalette? _palette;
     private double _surfaceOpacity = 1;
-    private bool _reducedMotion;
+    private ShapeTarget _target;
+    private double _startAlong;
+    private IslandState _wantedContent = IslandState.Collapsed;
+    private IslandState _shownContent = IslandState.Collapsed;
+    private double _contentOpacity;
 
     public IslandWindow(RenderLoop renderLoop)
     {
         _renderLoop = renderLoop;
         InitializeComponent();
         var start = IslandLayout.For(IslandStyle.Notch, IslandState.Collapsed, IslandEdge.Top);
+        _target = start;
         _along = _springs.Add(new Spring(start.Along, SpringParameters.Smooth, 0.05));
         _across = _springs.Add(new Spring(start.Across, SpringParameters.Smooth, 0.05));
         _radius = _springs.Add(new Spring(start.CornerRadius, SpringParameters.Smooth, 0.05));
@@ -41,20 +52,33 @@ public partial class IslandWindow : Window, IAnimated
         _ear = _springs.Add(new Spring(start.EarRadius, SpringParameters.Smooth, 0.05));
         _opacity = _springs.Add(new Spring(start.Opacity, SpringParameters.Smooth, 0.002));
         SizeChanged += (_, _) => Redraw();
+
+        Root.MouseEnter += (_, _) => PointerEntered?.Invoke(this, EventArgs.Empty);
+        Root.MouseLeave += (_, _) => PointerExited?.Invoke(this, EventArgs.Empty);
+        Root.MouseLeftButtonDown += (_, e) => Clicked?.Invoke(this, e.ClickCount);
+        PreviewKeyDown += (_, e) => KeyPressed?.Invoke(this, e);
     }
+
+    public event EventHandler? PointerEntered;
+
+    public event EventHandler? PointerExited;
+
+    /// <summary>Left button down; the argument is the click count (2 = double click).</summary>
+    public event EventHandler<int>? Clicked;
+
+    public event EventHandler<KeyEventArgs>? KeyPressed;
 
     public string? DisplayName { get; set; }
 
     public IslandEdge Edge => _edge;
 
-    /// <summary>Reduced motion or safe mode: jump to targets instead of springing.</summary>
-    public bool ReducedMotion
-    {
-        get => _reducedMotion;
-        set => _reducedMotion = value;
-    }
+    /// <summary>Reduced motion or safe mode: the shape jumps; content only cross-fades.</summary>
+    public bool ReducedMotion { get; set; }
 
     public nint Handle => new WindowInteropHelper(this).Handle;
+
+    /// <summary>The shape's bounds in this window's DIPs.</summary>
+    public Rect ShapeBounds => Surface.ShapeBounds;
 
     public void SetEdge(IslandEdge edge)
     {
@@ -65,14 +89,24 @@ public partial class IslandWindow : Window, IAnimated
 
     public void SetPalette(IslandPalette palette, double surfaceOpacity)
     {
+        ArgumentNullException.ThrowIfNull(palette);
         _palette = palette;
         _surfaceOpacity = surfaceOpacity;
         AccentDot.Fill = new SolidColorBrush(palette.Accent);
+        PeekLine.Foreground = palette.TextPrimary;
+        ExpandedHost.Foreground = palette.TextPrimary;
         Redraw();
     }
 
-    public void SetTarget(ShapeTarget target, SpringParameters motion)
+    public void SetPeekText(string text) => PeekLine.Text = text;
+
+    public void SetExpandedContent(object content) => ExpandedHost.Content = content;
+
+    public void SetTarget(ShapeTarget target, IslandState content, SpringParameters motion)
     {
+        _target = target;
+        _startAlong = _along.Value;
+        _wantedContent = content;
         _springs.Parameters = motion;
         _along.SetTarget(target.Along);
         _across.SetTarget(target.Across);
@@ -80,29 +114,47 @@ public partial class IslandWindow : Window, IAnimated
         _gap.SetTarget(target.Gap);
         _ear.SetTarget(target.EarRadius);
         _opacity.SetTarget(target.Opacity);
-        if (_reducedMotion || !IsVisible)
+
+        if (!IsVisible)
         {
             _springs.SnapAll();
+            _shownContent = content;
+            _contentOpacity = 0;
             Redraw();
             return;
         }
 
-        if (!_springs.IsAtRest)
+        if (ReducedMotion)
         {
-            _renderLoop.Start(this);
+            _springs.SnapAll();
         }
+
+        _renderLoop.Start(this);
     }
 
     public bool Tick(double seconds)
     {
         _springs.Step(seconds);
-        Redraw();
-        if (_springs.IsAtRest)
+        var progress = Math.Abs(_target.Along - _startAlong) < 1
+            ? 1
+            : 1 - (Math.Abs(_along.Value - _target.Along) / Math.Abs(_target.Along - _startAlong));
+
+        if (_shownContent != _wantedContent)
         {
-            Serilog.Log.Debug("Island at rest: {Along}x{Across} r{Radius} gap{Gap} opacity{Opacity} surface{Surface}", _along.Value, _across.Value, _radius.Value, _gap.Value, _opacity.Value, _surfaceOpacity);
+            // Old content fades out first; then swap.
+            _contentOpacity = Math.Max(0, _contentOpacity - (seconds / FadeOutSeconds));
+            if (_contentOpacity <= 0)
+            {
+                _shownContent = _wantedContent;
+            }
+        }
+        else if (progress >= 0.85 || ReducedMotion)
+        {
+            _contentOpacity = Math.Min(1, _contentOpacity + (seconds / FadeInSeconds));
         }
 
-        return !_springs.IsAtRest;
+        Redraw();
+        return !_springs.IsAtRest || _shownContent != _wantedContent || _contentOpacity < 1;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -129,20 +181,48 @@ public partial class IslandWindow : Window, IAnimated
         Surface.Height = ActualHeight;
         Surface.Update(shape, _edge, _palette.Surface, _surfaceOpacity, _palette.Stroke);
 
-        // M1: the collapsed island shows the accent dot only (DESIGN.md §4.1).
         var bounds = Surface.ShapeBounds;
-        var showDot = shape.Across >= 20 && shape.Opacity > 0.5;
-        AccentDot.Visibility = showDot ? Visibility.Visible : Visibility.Hidden;
+        var fade = _contentOpacity * shape.Opacity;
+
+        // Collapsed and peek show the accent dot at the trailing end (DESIGN.md §4.1).
+        var dotVisible = _shownContent != IslandState.Expanded && shape.Across >= 20 && shape.Opacity > 0.5;
+        AccentDot.Visibility = dotVisible ? Visibility.Visible : Visibility.Hidden;
         AccentDot.Opacity = shape.Opacity;
+        var inset = Math.Max(Math.Min(bounds.Width, bounds.Height) / 2, 14);
         if (_edge == IslandEdge.Top)
         {
-            Canvas.SetLeft(AccentDot, bounds.Right - Math.Max(bounds.Height / 2, 14) - (AccentDot.Width / 2));
+            Canvas.SetLeft(AccentDot, bounds.Right - inset - (AccentDot.Width / 2));
             Canvas.SetTop(AccentDot, bounds.Top + ((bounds.Height - AccentDot.Height) / 2));
         }
         else
         {
             Canvas.SetLeft(AccentDot, bounds.Left + ((bounds.Width - AccentDot.Width) / 2));
-            Canvas.SetTop(AccentDot, bounds.Bottom - Math.Max(bounds.Width / 2, 14) - (AccentDot.Height / 2));
+            Canvas.SetTop(AccentDot, bounds.Bottom - inset - (AccentDot.Height / 2));
+        }
+
+        // Peek: one line, left of the dot.
+        PeekLine.Opacity = _shownContent == IslandState.Peek ? fade : 0;
+        if (_shownContent == IslandState.Peek)
+        {
+            PeekLine.Width = Math.Max(0, bounds.Width - (2 * inset) - 12);
+            Canvas.SetLeft(PeekLine, bounds.Left + inset);
+            Canvas.SetTop(PeekLine, bounds.Top + ((bounds.Height - 16) / 2));
+        }
+
+        // Expanded: laid out for the final size so it doesn't re-measure every frame.
+        var expanded = _shownContent == IslandState.Expanded;
+        ExpandedHost.Opacity = expanded ? fade : 0;
+        ExpandedHost.IsHitTestVisible = expanded && fade > 0.5;
+        ExpandedHost.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        if (expanded)
+        {
+            var final = _edge == IslandEdge.Top
+                ? new Size(_target.Along, _target.Across)
+                : new Size(_target.Across, _target.Along);
+            ExpandedHost.Width = Math.Max(0, final.Width - (2 * ContentPadding));
+            ExpandedHost.Height = Math.Max(0, final.Height - (2 * ContentPadding));
+            Canvas.SetLeft(ExpandedHost, bounds.Left + ContentPadding);
+            Canvas.SetTop(ExpandedHost, bounds.Top + ContentPadding);
         }
     }
 }

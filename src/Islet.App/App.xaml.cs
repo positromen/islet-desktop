@@ -164,8 +164,19 @@ public partial class App : Application, IShell
         _settingsWindow.Activate();
     }
 
-    /// <summary>Ctrl+Alt+I and the tray: show or hide the island (remembered across restarts).</summary>
+    /// <summary>Ctrl+Alt+I: open or close the island (shows it first if hidden).</summary>
     public void ToggleIsland()
+    {
+        if (CrashHandler.IsCrashing || _quitting)
+        {
+            return;
+        }
+
+        Services.GetRequiredService<IslandController>().ToggleFromShortcut();
+    }
+
+    /// <summary>Tray: show or hide the island (remembered across restarts).</summary>
+    public void ToggleIslandVisible()
     {
         if (CrashHandler.IsCrashing || _quitting)
         {
@@ -174,6 +185,8 @@ public partial class App : Application, IShell
 
         Services.GetRequiredService<IslandController>().ToggleVisible();
     }
+
+    public bool IsIslandVisible => _host?.Services.GetService<ISettingsService>()?.Current.Island.Visible ?? false;
 
     public void ToggleHud()
     {

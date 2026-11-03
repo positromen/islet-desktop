@@ -132,7 +132,7 @@ The spring animates width, height, corner radius, vertical offset and surface op
 - Expand: content fades out 90 ms → shape springs (Smooth) → new content fades in (120 ms) once the shape is ~85% of the way.
 - Collapse: content fades out 90 ms → shape springs back.
 - Mode switch: old content slides 24 DIP and fades out, new content slides in from the other side (Smooth), shape height springs to the new mode's height.
-- Peek: Snappy grow after the hover delay (default 150 ms); leaving collapses after the auto-collapse delay (default 3 s, 1–30 s). Pinned never auto-collapses.
+- Peek: Snappy grow after the hover delay (default 150 ms); leaving a peek collapses after a 300 ms grace. Leaving an expanded island collapses it after the auto-collapse delay (default 3 s, 1–30 s). Pinned never auto-collapses.
 - Activity arrival: Snappy pulse (+4% size, then back) and the glow fades to the activity colour over 400 ms. Minimum on screen 1.5 s.
 - Hide for fullscreen: 120 ms fade out, no shape motion; return ≤500 ms after fullscreen ends.
 
@@ -148,7 +148,7 @@ Render hook attached only while a spring is moving. Brushes and geometries froze
 | Input | Collapsed | Expanded |
 |---|---|---|
 | Hover (after delay) | Peek | — |
-| Click | Expand | Collapse (click on empty area of the card does nothing) |
+| Click | Expand | Nothing (buttons inside work); collapse with Esc, a click elsewhere or the auto-collapse delay |
 | Double-click | Pin / unpin expanded | — |
 | Middle click | Play/pause (M2) | Play/pause (M2) |
 | Right click | Island menu: style, dock, pin, settings | Same |
@@ -157,7 +157,8 @@ Render hook attached only while a spring is moving. Brushes and geometries froze
 | ← / → | — | Previous / next mode (keyboard focus only, see below) |
 | Esc / click elsewhere | — | Collapse |
 | Alt + drag | Move along the docked edge | Same |
-| Ctrl+Alt+I | Show / hide the island | Same |
+| Ctrl+Alt+I | Open (shows the island first if hidden) | Close |
+| Tray menu | Show island / Hide island | Same |
 
 **Focus:** the island never takes focus from a mouse action. When I expand it with the keyboard shortcut, it takes keyboard focus so ←/→, Tab and Esc work, then gives focus back to the previous window on collapse. Owner decision (2026-11-03): this is a setting, "Take keyboard focus when opened with the shortcut", on by default; switching it off keeps the island mouse-only.
 
