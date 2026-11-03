@@ -1,7 +1,7 @@
 # Progress
 
-Current milestone: M5 — Command center (M4 built; owner's live checks still open)
-Current task: M5 exit: owner's live checks (list under M5 exit demo)
+Current milestone: M6 — System status (M4 and M5 built; owner's live checks open)
+Current task: M6 task 1, metrics sampler
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -59,6 +59,16 @@ M1 (docs/plans/M1.md), self-verified:
 - [x] 6. Docking, multiple monitors, move and resize (+ ISL-19 AppBar, off by default)
 - [x] 7. Fullscreen hide and maximized compaction
 - [x] 8. Accent, island settings page, developer activities, exit demo
+
+M6 (docs/plans/M6.md):
+- [ ] 1. Metrics sampler
+- [ ] 2. Processes and apps
+- [ ] 3. Battery health and power
+- [ ] 4. Status mode in the island
+- [ ] 5. Compact readings beside the pill
+- [ ] 6. Alerts for high use
+- [ ] 7. Dashboard window
+- [ ] 8. Sensor Helper spike, exit demo, measurements
 
 M5 (docs/plans/M5.md):
 - [x] 1. Audio endpoints: default speakers and mic (volume, mute, mic mute) in sync both ways via Core Audio callbacks (real-endpoint round trip test); default-device and arrival notifications marshalled to the UI thread (NAudio 3 client); headphones/headset (form factor or name) → activity + accent glow (ACT-08); wheel step setting (2% default)
