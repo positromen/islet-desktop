@@ -69,6 +69,7 @@ public sealed class PetController : IAnimated, IDisposable
     private BubbleWindow? _bubble;
     private TimeSpan _lastCurious = TimeSpan.FromMinutes(-10);
     private bool _greeted;
+    private PetMood? _shownMood = PetMood.Happy;
     private bool _dancing;
     private bool _hiding;
     private bool _findPending;
@@ -106,10 +107,18 @@ public sealed class PetController : IAnimated, IDisposable
 
     public void Hold(PetSignal signal, bool on) => _mood.Hold(signal, on);
 
+    /// <summary>Developer menu: shows a mood now, stopping whatever he's doing so the pose is visible.</summary>
     public void ForceMood(PetMood mood)
     {
+        if (_asleep)
+        {
+            WakeUp();
+        }
+
         _mood.Force(mood);
-        Sense();
+        _logger.LogInformation("Pet mood forced: {Mood}", mood);
+        _shownMood = null;
+        Sense(showFor: 6);
     }
 
     public bool IsShowing => _window?.IsVisible == true;
@@ -587,7 +596,7 @@ public sealed class PetController : IAnimated, IDisposable
     }
 
     // About once a second: idle time (PET-28), cursor nearby (PET-12 Curious), mood → face.
-    private void Sense()
+    private void Sense(double? showFor = null)
     {
         if (_window is null)
         {
@@ -632,10 +641,23 @@ public sealed class PetController : IAnimated, IDisposable
             _drowsyLeft -= 1;
             _needs.Sleep(1);
             _pip.SetExpression(_drowsyLeft > 0 ? PipExpression.Sleepy : PipExpression.Asleep);
+            return;
         }
-        else
+
+        var expression = BehaviourPicker.ExpressionFor(mood);
+        _pip.SetExpression(expression);
+
+        // A new mood is shown, not just felt: walking, sitting and napping have their own art, so
+        // he stops and wears the mood's pose for a moment (never mid-air, while dancing or hiding).
+        if (mood != _shownMood)
         {
-            _pip.SetExpression(BehaviourPicker.ExpressionFor(mood));
+            _shownMood = mood;
+            if (mood != PetMood.Happy && !_dancing && !_hiding && _activity is PetActivity.Standing or PetActivity.Walking or PetActivity.Sitting or PetActivity.Napping)
+            {
+                _behaviour = PetBehaviour.Idle;
+                _logger.LogDebug("Pet shows mood {Mood}", mood);
+                React(SpriteClips.ClipFor(expression, PetActivity.Standing), showFor ?? 3);
+            }
         }
     }
 

@@ -82,6 +82,7 @@ public sealed class BehaviourPicker(Random random)
         {
             (PetBehaviour.Wander, PetMood.Curious or PetMood.Excited) => 1.6,
             (PetBehaviour.Wander, PetMood.Sleepy or PetMood.Focused) => 0.35,
+            (PetBehaviour.Wander, PetMood.Dizzy) => 0.2,
             (PetBehaviour.Sit, PetMood.Focused) => 2.2,
             (PetBehaviour.Sit or PetBehaviour.Nap, PetMood.Sleepy) => 2.5,
             (PetBehaviour.Nap, PetMood.Excited or PetMood.Dizzy) => 0.1,
