@@ -255,6 +255,12 @@ internal sealed class IslandInstance : IDisposable
                 SwitchMode(e.Delta < 0 ? +1 : -1);
                 e.Handled = true;
             }
+            else if (_machine.State != IslandState.Expanded || Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+            {
+                // MUS-20: wheel = master volume, Ctrl+wheel = the current player's own volume.
+                _host.OnVolumeWheel(e.Delta, Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
+                e.Handled = true;
+            }
         };
         Window.MiddleClicked += (_, _) => _host.OnMiddleClick();
         Window.RightClicked += (_, _) => _host.ShowMenu(this, _machine.Pinned, () => _machine.DoubleClick());

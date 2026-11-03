@@ -41,6 +41,8 @@ internal interface IslandHost
     System.Windows.Media.Color? AmbientGlow { get; }
 
     void OnMiddleClick();
+
+    void OnVolumeWheel(int delta, bool currentPlayerOnly);
 }
 
 /// <summary>
@@ -217,6 +219,33 @@ public sealed class IslandController : IslandHost, IDisposable
         _music.Current is { IsPlaying: true } && _modules?.Modules.Any(m => m.Id == "music") == true ? _music.CurrentArtwork?.Accent : null;
 
     void IslandHost.OnMiddleClick() => _ = _music.TogglePlayPauseAsync();
+
+    /// <summary>MUS-20: 2% per wheel notch; the island shows the level as a short OSD activity.</summary>
+    void IslandHost.OnVolumeWheel(int delta, bool currentPlayerOnly)
+    {
+        var step = 0.02f * delta / 120f;
+        string label;
+        float? level;
+        if (currentPlayerOnly && _music.Current is { } session)
+        {
+            level = Islet.Platform.Audio.Volume.ChangeApp(session.Id[..session.Id.LastIndexOf('#')], step);
+            label = session.AppName;
+        }
+        else
+        {
+            level = Islet.Platform.Audio.Volume.ChangeMaster(step);
+            label = "Volume";
+        }
+
+        if (level is not { } l)
+        {
+            return;
+        }
+
+        var percent = (int)Math.Round(l * 100);
+        var glyph = percent == 0 ? "\uE74F" : percent < 34 ? "\uE993" : percent < 67 ? "\uE994" : "\uE995";
+        _activities.Post(new ActivityRequest("volume", "volume", ActivityPriority.High, $"{label} {percent}%", null, glyph, null, TimeSpan.FromSeconds(1.5), CoalesceKey: "volume"));
+    }
 
     void IslandHost.OnSuppressionChanged(IslandInstance instance, IslandSuppression suppression)
     {
