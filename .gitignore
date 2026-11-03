@@ -1,0 +1,20 @@
+# Build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.binlog
+
+# Islet
+artifacts/
+spikes/**/bin/
+spikes/**/obj/
+sandbox/**/.claude/settings.local.json
+sandbox/**/.cursor/
+sandbox/**/.codex/
+
+# Secrets and local files
+.env
+*.pfx
+secrets/
