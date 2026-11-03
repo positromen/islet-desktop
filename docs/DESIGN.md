@@ -1,6 +1,6 @@
 # Islet design system (v1, M1)
 
-Expands SPEC §4. Status: **draft, waiting for owner approval**. Values marked *(proposal)* aren't in SPEC; I picked them.
+Expands SPEC §4. Status: **approved by the owner on 2026-11-03**. Values marked *(proposal)* aren't in SPEC; I picked them.
 
 ## 1. Principles in practice
 - The island is hardware. The notch is always true black (#000000) and never shows a gradient or a tinted black. Capsule and minimal use the same surface at the owner's opacity.
@@ -159,7 +159,7 @@ Render hook attached only while a spring is moving. Brushes and geometries froze
 | Alt + drag | Move along the docked edge | Same |
 | Ctrl+Alt+I | Show / hide the island | Same |
 
-**Focus:** the island never takes focus from a mouse action. When I expand it with the keyboard shortcut, it takes keyboard focus so ←/→, Tab and Esc work, then gives focus back to the previous window on collapse. *(proposal, needs your OK)*
+**Focus:** the island never takes focus from a mouse action. When I expand it with the keyboard shortcut, it takes keyboard focus so ←/→, Tab and Esc work, then gives focus back to the previous window on collapse. Owner decision (2026-11-03): this is a setting, "Take keyboard focus when opened with the shortcut", on by default; switching it off keeps the island mouse-only.
 
 ## 7. Accessibility
 - Every control has an AutomationProperties.Name; the island announces mode changes and activities through UIA live regions.
