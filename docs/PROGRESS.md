@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M4 — Pet v1 (Pip)
-Current task: M4 task 8, exit demo and measurements
+Current task: M4 exit: owner's live checks (list under M4 exit demo)
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -27,7 +27,7 @@ Checked 2026-11-03.
 - [x] M1 Island shell (2026-11-03; second-monitor and game checks pending with the owner)
 - [x] M2 Music (2026-11-03; owner confirmed with real players)
 - [x] M3 Agent hub v1 (Claude Code) (2026-11-03; owner confirmed live in the sandbox)
-- [ ] M4 Pet v1 (Pip)
+- [ ] M4 Pet v1 (Shin-chan; Pip selectable): 8 of 8 tasks done; owner's live checks pending
 - [ ] M5 Command center
 - [ ] M6 System status
 - [ ] M7 Calendar and notifications
@@ -69,7 +69,7 @@ M4 (docs/plans/M4.md):
 - [x] 5. Speech bubbles: Baloo 2 (OFL, bundled with OFL.txt), typewriter at 40 chars/s, 4 s hold and fade, up to 3 waiting, repeats dropped, cut to two lines, kept inside the work area with the tail on the pet (below it when there's no room above); talking pose while typing; says hello on start and speaks on tap, shake, landing, sleep, waking and curiosity
 - [x] 6. Reactions: music → dance on detected beats (bass onsets, ±60 ms on a synthetic 120 BPM track); battery low / charging / full (PowerManager); CPU ≥85% for 30 s → panic and sweat (GetSystemTimes every 5 s while showing); new activities → look up; Claude done → victory + bubble (verified live with a replayed Stop), error → cry, needs input → peek; agents working → Focused and the sprout pulses. Typing rate (PET-16, opt-in Raw Input) moves to task 7 with its settings switch
 - [x] 7. Tray, Find My Pet, petting, settings page, developer menu: tray Hide pet (walks to the tray at 4× pace, then hides) / Show pet / Find My Pet; Ctrl+Alt+P and `--find-pet` pop him next to the pointer on its display with a ring, a chirp and a bubble (verified live); stroking back and forth pets → In love (flowers + bubble); Pet settings page (show, character Shin-chan/Pip, size, opacity, sleep after, typing, sounds; `--open-settings pet`), size verified live via UIA (135 → 203 px at 150%); PET-16 typing rate opt-in via Raw Input event counts only (on/off verified); developer menu: force mood, fake battery, hot CPU
-- [ ] 8. Exit demo and measurements
+- [x] 8. Exit demo and measurements (below); owner's live checks pending
 
 M3 (docs/plans/M3.md), self-verified with recorded hook events replayed through isletctl:
 - [x] 1. Secure local IPC (current-user pipe, DPAPI token) and Credential Manager secret store
@@ -80,6 +80,21 @@ M3 (docs/plans/M3.md), self-verified with recorded hook events replayed through 
 - [x] 6. Alerts: done (green), errors by type (red), needs-input sound (amber); per-type mutes
 - [x] 7. History (SQLite, retention, search), Agents settings page, Connect/Disconnect, `isletctl agents`
 - [x] 8. Sandbox, replayed exit demo, latency numbers
+
+## M4 exit demo
+Self-verified (screenshots in artifacts/screens/m4-*; no synthetic mouse or keyboard input):
+- [x] Walks the taskbar end to end and turns; stands on the taskbar's top edge (sampled positions over 40 s)
+- [x] Picks its own behaviours: wander, idle, sit, look at the cursor (log over 90 s); moods with no flicker (tests)
+- [x] Bubbles above the head, inside the screen, talking pose while typing ("Here I am!", "Claude's done!")
+- [x] Claude Code finishing → victory pose + bubble (replayed Stop); tool failures show one line in the island
+- [x] Find My Pet (`--find-pet`) moves it next to the pointer; Pet settings size 100 → 150% applies live (UIA); typing counter on/off
+- [x] Beats found within ±60 ms on a synthetic 120 BPM signal; battery, CPU and petting logic tested
+- [ ] Owner: drag and throw him (arc, bounce, squash into the crouch); shake him (dizzy)
+- [ ] Owner: stroke back and forth over him (hearts eyes, then flowers and a bubble)
+- [ ] Owner: play a 120 BPM song (dances on the beat); plug in the charger (victory grin)
+- [ ] Owner: leave the PC alone 5 min (drowsy, then asleep with the bubble); move the mouse (yawns awake)
+- [ ] Owner: tray Hide pet (walks to the tray, hides), Show pet; Ctrl+Alt+P on the external monitor; F11 video hides him; clicking the taskbar doesn't
+- [ ] Owner: CPU idle with him asleep (60 s) for the §6 row
 
 ## M3 exit demo
 Replayed through the installed isletctl into the running app (screenshots in artifacts/screens/m3-*), UI pressed with UI Automation:
@@ -151,6 +166,7 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 ## Performance log
 | Milestone | Idle CPU | Active CPU | RAM | Notes |
 |---|---|---|---|---|
+| M4 | 0.72% awake (60 s: breathing at 12 fps plus walks; asleep figure pending) | walking 0.52% | 71.6 MB | Sprite pet 24→31 frames decoded once; render loop only while moving |
 | M3 | not re-measured (no new idle work: pipe waits on I/O, cards and alerts only on events) | hook 38.5 ms running / 21.8 ms closed (median) | n/a | Decision card timeout 45 s by default (10–55) |
 | M2 | 0.002% (60 s, music mode on, nothing playing) | 0.29% music + visualizer (notch) | 37.9 MB | Capture stops 40 ms after playback ends; lyrics only with the owner's switch on |
 | M1 | 0.000% (60 s, island visible) | ~1 frame per state change; render loop detached at rest | 38.8 MB private working set (island visible) | Warm start ~250–600 ms. Fixed: system-wide WinEvent location hook cost 0.44% idle; now scoped to the foreground process |
@@ -176,8 +192,8 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 - Live UI checks can be thrown off by real clicks while they run; restart Islet to clear queued cards.
 
 ## Session handoff
-- M3 done (owner confirmed live 2026-11-03), plus polish: island-coloured answer chips, card stays clear of the expanded island, agent spinner. 289 tests (1 opt-in online).
-- sandbox/agent-playground stays connected at project level; user-level Connect is the owner's call.
-- M4 tasks 1–2 done; the pet is Shin-chan sprites by the owner's choice (Pip stays as an option). Task 3 (drag, throw, land) done; next task 4 (moods, behaviours, sleep). Sleep art arrived (sit, nap, drowsy, sleep poses from the owner); the watermarked 6x6 sheets stay unused.
-- spikes/fake-player is the media test harness; ISLET_ONLINE_TESTS=1 runs the LRCLIB test; `isletctl agents status` shows where hooks are connected.
-- Local commits only; nothing pushed.
+- M4 built: 8 tasks + the owner's Shin-chan pivot (DECISIONS.md 2026-11-03); 350 tests pass (1 opt-in online). Settings scrolling fixed; island text stays one line.
+- Next: the owner's M4 live checks (list above), then M5 planning.
+- New art goes in Dynamic_Iand/New folder; regenerate frames with `python scripts/make-pet-sprites.py "../../New folder" src/Islet.App/Assets/Pets/shinchan`.
+- Test switches: `--find-pet`, `--open-settings pet|agents`, DEBUG `--dev-pip-sheet <png>`; tray Developer menu fakes moods, battery and CPU.
+- Local commits only; nothing pushed. The Shin-chan assets aren't covered by MIT: decide before any public push.
