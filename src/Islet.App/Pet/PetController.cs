@@ -69,6 +69,8 @@ public sealed class PetController : IAnimated, IDisposable
     private BubbleWindow? _bubble;
     private TimeSpan _lastCurious = TimeSpan.FromMinutes(-10);
     private bool _greeted;
+    private bool _dancing;
+    private bool _beatFlip;
 
     /// <summary>A press that moves less than this is a tap, not a drag (DIPs).</summary>
     private const double DragThreshold = 4;
@@ -147,6 +149,45 @@ public sealed class PetController : IAnimated, IDisposable
         _reactionLeft = seconds;
         _walker.Stop();
         Wake();
+    }
+
+    /// <summary>PET-13: dance while music plays (behaviours pause; each beat bounces and swaps the pose).</summary>
+    public void Dance(bool on)
+    {
+        _dancing = on;
+        if (on)
+        {
+            _walker.Stop();
+            _behaviour = PetBehaviour.Idle;
+        }
+
+        Wake();
+    }
+
+    public void Beat()
+    {
+        if (!_dancing || _asleep || _activity is not (PetActivity.Standing or PetActivity.Talking) || (_reaction is not null && _reaction is not ("kamen" or "joyjump")))
+        {
+            return;
+        }
+
+        _beatFlip = !_beatFlip;
+        _pip.Squash(0.09);
+        React(_beatFlip ? "kamen" : "joyjump", 0.55);
+    }
+
+    /// <summary>The sprout (Pip) pulses while an agent works.</summary>
+    public bool SproutPulsing
+    {
+        get => _pip.SproutPulsing;
+        set
+        {
+            if (_pip.SproutPulsing != value)
+            {
+                _pip.SproutPulsing = value;
+                Wake();
+            }
+        }
     }
 
     public void WalkTo(double x)
@@ -392,7 +433,7 @@ public sealed class PetController : IAnimated, IDisposable
     // PET-03: when the current behaviour runs out, the picker chooses the next one.
     private void Live(double seconds)
     {
-        if (!Wandering || _asleep || _reaction is not null)
+        if (!Wandering || _asleep || _dancing || _reaction is not null)
         {
             return;
         }

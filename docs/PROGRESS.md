@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M4 — Pet v1 (Pip)
-Current task: M4 task 6, reactions (music, battery, CPU, typing, activities, agents)
+Current task: M4 task 7, tray, Find My Pet, petting, settings page, developer menu (+ PET-16 typing rate)
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -67,7 +67,7 @@ M4 (docs/plans/M4.md):
 - [x] 3. Drag, throw, land: press-drag with pointer capture, release velocity (last 80 ms), gravity, wall and floor bounce across displays, squash on landing (sit pose), shaken → dizzy (wiggle) for 4 s, tap → happy hop; new art: held, sit, alert, stand, 2-frame dance (owner check: throw him)
 - [x] 4. Mood engine, behaviours, sleep: signals → scores with half-lives, 4 s dwell and a margin (no flicker); utility picker (wander, idle, sit, look at cursor, nap) from mood and needs, never three in a row; asleep after N idle minutes (GetLastInputInfo) via the drowsy pose, wakes with a yawn; live: varied picks over 90 s, 0.54% CPU including walks
 - [x] 5. Speech bubbles: Baloo 2 (OFL, bundled with OFL.txt), typewriter at 40 chars/s, 4 s hold and fade, up to 3 waiting, repeats dropped, cut to two lines, kept inside the work area with the tail on the pet (below it when there's no room above); talking pose while typing; says hello on start and speaks on tap, shake, landing, sleep, waking and curiosity
-- [ ] 6. Reactions: music, battery, CPU, typing, activities, agents
+- [x] 6. Reactions: music → dance on detected beats (bass onsets, ±60 ms on a synthetic 120 BPM track); battery low / charging / full (PowerManager); CPU ≥85% for 30 s → panic and sweat (GetSystemTimes every 5 s while showing); new activities → look up; Claude done → victory + bubble (verified live with a replayed Stop), error → cry, needs input → peek; agents working → Focused and the sprout pulses. Typing rate (PET-16, opt-in Raw Input) moves to task 7 with its settings switch
 - [ ] 7. Tray, Find My Pet, petting, settings page, developer menu
 - [ ] 8. Exit demo and measurements
 
