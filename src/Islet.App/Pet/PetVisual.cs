@@ -32,5 +32,6 @@ public abstract class PetVisual : FrameworkElement
     {
     }
 
-    public abstract void Show(PipPose pose, PipExpression expression, PetActivity activity);
+    /// <summary>Draws a pose; <paramref name="reaction"/> names a one-shot sprite clip (the rig ignores it).</summary>
+    public abstract void Show(PipPose pose, PipExpression expression, PetActivity activity, string? reaction);
 }

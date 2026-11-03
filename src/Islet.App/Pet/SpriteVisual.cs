@@ -21,6 +21,7 @@ public sealed class SpriteVisual : PetVisual
     private PipPose _pose;
     private PipExpression _expression;
     private PetActivity _activity;
+    private string? _reaction;
 
     public SpriteVisual(string id)
     {
@@ -36,8 +37,9 @@ public sealed class SpriteVisual : PetVisual
 
     public override double HalfWidth => 28;
 
-    public override void Show(PipPose pose, PipExpression expression, PetActivity activity)
+    public override void Show(PipPose pose, PipExpression expression, PetActivity activity, string? reaction)
     {
+        _reaction = reaction;
         _pose = pose;
         _expression = expression;
         _activity = activity;
@@ -47,7 +49,7 @@ public sealed class SpriteVisual : PetVisual
     protected override void OnRender(DrawingContext drawingContext)
     {
         ArgumentNullException.ThrowIfNull(drawingContext);
-        var (clip, index) = SpriteClips.FrameFor(_character, _pose, _expression, _activity);
+        var (clip, index) = SpriteClips.FrameFor(_character, _pose, _expression, _activity, _reaction);
         var frame = _frames[clip][index];
         var info = _character.Clips[clip];
         var factor = CharacterHeight / _character.CharacterHeight * Scale;

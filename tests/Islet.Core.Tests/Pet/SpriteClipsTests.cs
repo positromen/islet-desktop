@@ -4,26 +4,24 @@ namespace Islet.Core.Tests.Pet;
 
 public sealed class SpriteClipsTests
 {
-    private static readonly SpriteCharacter Character = new("shinchan", 220, 8, new Dictionary<string, SpriteClip>
+    private static readonly SpriteCharacter Character = new("shinchan", 220, 8, Clips());
+
+    private static Dictionary<string, SpriteClip> Clips()
     {
-        ["walk"] = new("walk", 6, 8, true, 171, 236),
-        ["idle"] = new("idle", 6, 4, true, 154, 236),
-        ["talk"] = new("talk", 6, 8, true, 141, 236),
-        ["proud"] = new("proud", 1, 1, false, 196, 236),
-        ["lookback"] = new("lookback", 1, 1, false, 165, 241),
-        ["flowers"] = new("flowers", 1, 1, false, 277, 264),
-        ["surprised"] = new("surprised", 1, 1, false, 180, 239),
-        ["wiggle"] = new("wiggle", 1, 1, false, 231, 272),
-        ["stand"] = new("stand", 1, 1, false, 155, 236),
-        ["alert"] = new("alert", 1, 1, false, 158, 236),
-        ["held"] = new("held", 1, 1, false, 205, 268),
-        ["sit"] = new("sit", 1, 1, false, 183, 213),
-        ["squat"] = new("squat", 1, 1, false, 182, 228),
-        ["nap"] = new("nap", 1, 1, false, 202, 207),
-        ["drowsy"] = new("drowsy", 1, 1, false, 149, 200),
-        ["sleep"] = new("sleep", 1, 1, false, 189, 148),
-        ["dance"] = new("dance", 2, 2, true, 205, 268),
-    });
+        var clips = new Dictionary<string, SpriteClip>
+        {
+            ["walk"] = new("walk", 6, 8, true, 171, 236),
+            ["idle"] = new("idle", 6, 4, true, 154, 236),
+            ["talk"] = new("talk", 6, 8, true, 141, 236),
+            ["dance"] = new("dance", 2, 2, true, 224, 249),
+        };
+        foreach (var pose in (string[])["proud", "lookback", "flowers", "wiggle", "stand", "jump", "crouch", "laugh", "sassy", "surprised", "joyjump", "sit", "nap", "drowsy", "sleep", "peek", "tongue", "victory", "kamen", "panic", "cry", "eat", "climb", "love", "dizzy", "shiver", "think", "apologize", "sparkle", "yawn"])
+        {
+            clips[pose] = new(pose, 1, 1, false, 160, 230);
+        }
+
+        return clips;
+    }
 
     private static PipPose Pose(double lid = 0, double time = 0) =>
         new(Expressions.For(PipExpression.Neutral), lid, 1, 1, 0, 0, 0, 1, 0, 0, 0, time);
@@ -56,14 +54,24 @@ public sealed class SpriteClipsTests
     [Fact]
     public void Moods_and_activities_pick_their_art()
     {
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.InLove, PetActivity.Standing).Clip.ShouldBe("flowers");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Dizzy, PetActivity.Standing).Clip.ShouldBe("wiggle");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.InLove, PetActivity.Standing).Clip.ShouldBe("love");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.Dizzy, PetActivity.Standing).Clip.ShouldBe("dizzy");
         SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Talking).Clip.ShouldBe("talk");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Held).Clip.ShouldBe("held");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Landing).Clip.ShouldBe("squat");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Held).Clip.ShouldBe("jump");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Landing).Clip.ShouldBe("crouch");
         SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Sitting).Clip.ShouldBe("sit");
         SpriteClips.FrameFor(Character, Pose(), PipExpression.Sleepy, PetActivity.Napping).Clip.ShouldBe("nap");
         SpriteClips.FrameFor(Character, Pose(time: 0.6), PipExpression.Happy, PetActivity.Dancing).ShouldBe(("dance", 1));
+    }
+
+    [Fact]
+    public void Reactions_show_while_standing_but_not_mid_walk_or_mid_air()
+    {
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Standing, "victory").Clip.ShouldBe("victory");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Walking, "victory").Clip.ShouldBe("walk");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Falling, "victory").Clip.ShouldBe("jump");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Standing, "nope").Clip.ShouldBe("idle");
+        SpriteClips.Reactions.ShouldAllBe(r => Character.Clips.ContainsKey(r));
     }
 
     [Fact]

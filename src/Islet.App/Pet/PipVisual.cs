@@ -53,7 +53,7 @@ public sealed class PipVisual : PetVisual
 
     public override void SetAccent(Color accent) => _glow = Frozen(accent);
 
-    public override void Show(PipPose pose, PipExpression expression, PetActivity activity)
+    public override void Show(PipPose pose, PipExpression expression, PetActivity activity, string? reaction)
     {
         _pose = pose;
         InvalidateVisual();

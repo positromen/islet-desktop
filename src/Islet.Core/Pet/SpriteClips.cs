@@ -24,37 +24,46 @@ public static class SpriteClips
     /// <summary>Index of the closed-eyes frame in the idle strip.</summary>
     public const int BlinkFrame = 5;
 
+    /// <summary>One-shot reactions the controller can play by name (PET-27 and friends).</summary>
+    public static IReadOnlyList<string> Reactions { get; } =
+        ["laugh", "cry", "victory", "joyjump", "peek", "tongue", "yawn", "eat", "wiggle", "flowers", "kamen", "shiver", "apologize"];
+
     public static string ClipFor(PipExpression expression, PetActivity activity) => activity switch
     {
         PetActivity.Walking => Walk,
         PetActivity.Talking => Talk,
-        PetActivity.Held or PetActivity.Falling => "held",
-        PetActivity.Landing => "squat",
+        PetActivity.Held or PetActivity.Falling => "jump",
+        PetActivity.Landing => "crouch",
         PetActivity.Sitting => "sit",
         PetActivity.Napping => "nap",
         PetActivity.Dancing => "dance",
         _ => expression switch
         {
-            PipExpression.Curious => "lookback",
-            PipExpression.Worried => "alert",
-            PipExpression.Focused => "proud",
-            PipExpression.Grin => "stand",
-            PipExpression.Excited => "surprised",
-            PipExpression.InLove => "flowers",
-            PipExpression.Dizzy => "wiggle",
+            PipExpression.Curious => "think",
+            PipExpression.Worried => "panic",
+            PipExpression.Focused => "sassy",
+            PipExpression.Grin => "victory",
+            PipExpression.Excited => "sparkle",
+            PipExpression.InLove => "love",
+            PipExpression.Dizzy => "dizzy",
             PipExpression.Sleepy => "drowsy",
             PipExpression.Asleep => "sleep",
             _ => Idle,
         },
     };
 
-    public static (string Clip, int Frame) FrameFor(SpriteCharacter character, PipPose pose, PipExpression expression, PetActivity activity)
+    /// <summary>
+    /// The frame to show. A <paramref name="reaction"/> clip wins while standing still on the ground
+    /// (never mid-walk or mid-air); a missing clip falls back to the mood pose, then to idle.
+    /// </summary>
+    public static (string Clip, int Frame) FrameFor(SpriteCharacter character, PipPose pose, PipExpression expression, PetActivity activity, string? reaction = null)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var name = ClipFor(expression, activity);
+        var name = reaction is not null && activity is PetActivity.Standing or PetActivity.Talking && character.Clips.ContainsKey(reaction)
+            ? reaction
+            : ClipFor(expression, activity);
         if (!character.Clips.TryGetValue(name, out var clip))
         {
-            // A character without that art falls back to its mood pose, then to idle.
             var standing = ClipFor(expression, PetActivity.Standing);
             name = character.Clips.ContainsKey(standing) ? standing : Idle;
             clip = character.Clips[name];

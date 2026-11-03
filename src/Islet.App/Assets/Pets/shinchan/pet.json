@@ -44,13 +44,6 @@
       "width": 277,
       "height": 264
     },
-    "surprised": {
-      "frames": 1,
-      "fps": 1,
-      "loop": false,
-      "width": 179,
-      "height": 239
-    },
     "wiggle": {
       "frames": 1,
       "fps": 1,
@@ -58,75 +51,194 @@
       "width": 231,
       "height": 272
     },
+    "stand": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 162,
+      "height": 236
+    },
+    "jump": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 212,
+      "height": 256
+    },
+    "crouch": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 163,
+      "height": 210
+    },
+    "laugh": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 161,
+      "height": 234
+    },
+    "sassy": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 164,
+      "height": 244
+    },
+    "surprised": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 163,
+      "height": 243
+    },
+    "joyjump": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 224,
+      "height": 249
+    },
     "sit": {
       "frames": 1,
       "fps": 1,
       "loop": false,
-      "width": 183,
-      "height": 213
+      "width": 163,
+      "height": 206
     },
     "nap": {
       "frames": 1,
       "fps": 1,
       "loop": false,
-      "width": 202,
-      "height": 207
+      "width": 181,
+      "height": 214
     },
     "drowsy": {
       "frames": 1,
       "fps": 1,
       "loop": false,
-      "width": 149,
-      "height": 200
+      "width": 159,
+      "height": 196
     },
     "sleep": {
       "frames": 1,
       "fps": 1,
       "loop": false,
-      "width": 189,
-      "height": 148
+      "width": 225,
+      "height": 136
     },
-    "stand": {
+    "peek": {
       "frames": 1,
       "fps": 1,
       "loop": false,
-      "width": 155,
+      "width": 159,
+      "height": 227
+    },
+    "tongue": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 159,
+      "height": 228
+    },
+    "victory": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 207,
       "height": 236
     },
-    "alert": {
+    "kamen": {
       "frames": 1,
       "fps": 1,
       "loop": false,
-      "width": 158,
-      "height": 236
+      "width": 217,
+      "height": 235
     },
-    "held": {
+    "panic": {
       "frames": 1,
       "fps": 1,
       "loop": false,
-      "width": 178,
-      "height": 232
+      "width": 222,
+      "height": 230
     },
-    "action": {
+    "cry": {
       "frames": 1,
       "fps": 1,
       "loop": false,
-      "width": 174,
-      "height": 223
+      "width": 250,
+      "height": 199
     },
-    "squat": {
+    "eat": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 165,
+      "height": 216
+    },
+    "climb": {
       "frames": 1,
       "fps": 1,
       "loop": false,
       "width": 182,
-      "height": 228
+      "height": 243
+    },
+    "love": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 166,
+      "height": 234
+    },
+    "dizzy": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 180,
+      "height": 227
+    },
+    "shiver": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 154,
+      "height": 210
+    },
+    "think": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 159,
+      "height": 206
+    },
+    "apologize": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 199,
+      "height": 154
+    },
+    "sparkle": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 163,
+      "height": 214
+    },
+    "yawn": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 153,
+      "height": 216
     },
     "dance": {
       "frames": 2,
       "fps": 2,
       "loop": true,
-      "width": 178,
-      "height": 232
+      "width": 224,
+      "height": 249
     }
   }
 }

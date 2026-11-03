@@ -26,28 +26,27 @@ STRIPS = {
     "gen-2443fa1d": ("idle", 6, 6, 4, True),
     "gen-450e9f29": ("talk", 8, 6, 8, True),
 }
-# Single clean poses (real transparency): file prefix -> clip name. They're drawn at two sizes, so
-# each is scaled by the same factor as the standing reference "stand", times its own hint
-# (the 768x768 webp poses come out a little big at the same factor).
-SINGLES = {
-    "gen-ccb59c61": ("stand", 1.0),
-    "gen-b3fef3c4": ("alert", 1.0),
-    "6e21af31de79": ("held", 0.97),
-    "1d86d1aaf116": ("action", 0.97),
-    "e954b0d84bd7": ("squat", 0.97),
-}
-# Clips built from single poses: clip -> (poses, fps, loop).
-COMBOS = {"dance": (["action", "held"], 2, True)}
-# Not used: the two 6x6 sleep/yawn sheets (watermarked) and images.jpeg (official logo on white).
-# Poses in the painted sheet, left to right.
-# Painted pose sheets: file -> pose names left to right (None skips one). The first pose of each
-# sheet is a standing one and sets that sheet's scale. Text labels, "z"s and sparkles are dropped
-# because only blobs at least half as tall as the tallest count as poses.
+# Clips built from sheet poses: clip -> (poses, fps, loop).
+COMBOS = {"dance": (["kamen", "joyjump"], 2, True)}
+# Not used: the two 6x6 sleep/yawn sheets (watermarked), images.jpeg (official logo on white), the
+# webp and single png poses and the earlier sleep sheet (the grid sheets redo them in one style).
+# Painted pose sheets: file -> (pose names in reading order, 5 per row; None skips one, the
+# reference pose that sets the sheet's scale). Text labels, speech words, "z"s, stars and sweat
+# drops are dropped: only blobs at least 45% as tall as the tallest count as poses.
 POSE_SHEETS = {
-    "Gemini_Generated_Image_3056ly3056ly3056.png": ["proud", "lookback", "flowers", "surprised", "wiggle"],
-    "Gemini_Generated_Image_gge3z9gge3z9gge3.png": ["walkpose", "sit", "nap", "drowsy", "sleep"],
+    "Gemini_Generated_Image_3056ly3056ly3056.png": (["proud", "lookback", "flowers", None, "wiggle"], "proud"),
+    "Gemini_Generated_Image_pb5q3dpb5q3dpb5q.png": ([
+        "stand", None, "jump", "crouch", "laugh",
+        "sassy", None, "surprised", "joyjump", None,
+        None, "sit", "nap", "drowsy", "sleep",
+    ], "stand"),
+    "Gemini_Generated_Image_r6ur8rr6ur8rr6ur.png": ([
+        "peek", "tongue", "victory", "kamen", "panic",
+        "cry", "eat", "climb", "love", "dizzy",
+        "shiver", "think", "apologize", "sparkle", "yawn",
+    ], "victory"),
 }
-SKIP = {"walkpose"}  # only sets the scale; the walk strip is the real walk
+COLUMNS = 5
 
 
 def find(src: Path, prefix: str) -> Path:
@@ -217,30 +216,26 @@ def main() -> None:
         factor = HEIGHT / max(f.height for f in frames)
         save(dst, manifest, clip, place(frames, factor), fps, loop)
 
-    for file, names in POSE_SHEETS.items():
+    for file, (names, reference) in POSE_SHEETS.items():
         sheet = remove_painted_background(Image.open(src / file))
-        boxes = components(sheet, min_pixels=20000)
+        boxes = components(sheet, min_pixels=sheet.width * sheet.height // 400)
         tallest = max(b[3] - b[1] for b in boxes)
         boxes = [b for b in boxes if b[3] - b[1] >= tallest * 0.45]
         if len(boxes) != len(names):
             raise SystemExit(f"{file}: expected {len(names)} poses, found {len(boxes)}")
-        poses = [trim(sheet.crop(b)) for b in boxes]
-        factor = HEIGHT / poses[0].height
-        for name, pose in zip(names, poses):
-            if name not in SKIP:
+        # Reading order: rows by height on the sheet, then left to right.
+        boxes.sort(key=lambda b: (b[1] + b[3]) / 2)
+        boxes = [b for i in range(0, len(boxes), COLUMNS) for b in sorted(boxes[i:i + COLUMNS], key=lambda b: b[0])]
+        poses = dict(zip(names, (trim(sheet.crop(b)) for b in boxes)))
+        factor = HEIGHT / poses[reference].height
+        for name, pose in poses.items():
+            if name is not None:
                 save(dst, manifest, name, place([pose], factor), 1, False)
 
-    singles = {name: (trim(Image.open(find(src, prefix)).convert("RGBA")), hint) for prefix, (name, hint) in SINGLES.items()}
-    base = HEIGHT / singles["stand"][0].height
-    placed = {}
-    for name, (pose, hint) in singles.items():
-        placed[name] = pose
-        save(dst, manifest, name, place([pose], base * hint), 1, False)
     for clip, (names, fps, loop) in COMBOS.items():
         # Frames of one clip share a canvas so the feet line up between them.
-        hints = [singles[n][1] for n in names]
-        frames = [placed[n].resize((round(placed[n].width * h / hints[0]), round(placed[n].height * h / hints[0])), Image.LANCZOS) for n, h in zip(names, hints)]
-        save(dst, manifest, clip, place(frames, base * hints[0]), fps, loop)
+        frames = [Image.open(dst / f"{n}_0.png") for n in names]
+        save(dst, manifest, clip, place([trim(f) for f in frames], 1.0), fps, loop)
 
     (dst / "pet.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({k: (v["frames"], v["width"], v["height"]) for k, v in manifest["clips"].items()}))

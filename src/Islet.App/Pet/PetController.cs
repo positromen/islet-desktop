@@ -54,6 +54,8 @@ public sealed class PetController : IAnimated, IDisposable
     private double _landingLeft;
     private double _dizzyLeft;
     private IReadOnlyList<PetFloor> _floors = [];
+    private string? _reaction;
+    private double _reactionLeft;
 
     /// <summary>A press that moves less than this is a tap, not a drag (DIPs).</summary>
     private const double DragThreshold = 4;
@@ -89,6 +91,15 @@ public sealed class PetController : IAnimated, IDisposable
     public void SetExpression(PipExpression expression)
     {
         _pip.SetExpression(expression);
+        Wake();
+    }
+
+    /// <summary>Shows a one-shot reaction pose (laugh, cry, victory, …) for a while; walking stops for it.</summary>
+    public void React(string clip, double seconds = 2.5)
+    {
+        _reaction = clip;
+        _reactionLeft = seconds;
+        _walker.Stop();
         Wake();
     }
 
@@ -153,6 +164,15 @@ public sealed class PetController : IAnimated, IDisposable
             }
         }
 
+        if (_reactionLeft > 0)
+        {
+            _reactionLeft -= seconds;
+            if (_reactionLeft <= 0)
+            {
+                _reaction = null;
+            }
+        }
+
         if (_dizzyLeft > 0)
         {
             _dizzyLeft -= seconds;
@@ -170,8 +190,8 @@ public sealed class PetController : IAnimated, IDisposable
 
         _pip.Walking = _walker.Walking && onGround;
         _pip.Facing = _walker.Facing;
-        var busy = _pip.Tick(seconds) || !onGround || _dizzyLeft > 0;
-        _window.Pip.Show(_pip.Pose, _pip.Expression, _activity);
+        var busy = _pip.Tick(seconds) || !onGround || _dizzyLeft > 0 || _reactionLeft > 0;
+        _window.Pip.Show(_pip.Pose, _pip.Expression, _activity, _reaction);
         if (!busy && !idle)
         {
             StartIdle();
@@ -235,11 +255,11 @@ public sealed class PetController : IAnimated, IDisposable
 
         if (!_dragMoved)
         {
-            // A tap: a happy hop on the spot (petting arrives with M4 task 7).
+            // A tap: a laugh and a little hop on the spot (petting arrives with M4 task 7).
             _activity = PetActivity.Standing;
             _pip.SetExpression(PipExpression.Happy);
             _pip.Squash(0.15);
-            Wake();
+            React("laugh", 1.6);
             return;
         }
 
