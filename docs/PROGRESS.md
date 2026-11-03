@@ -1,7 +1,7 @@
 # Progress
 
-Current milestone: M2 — Music (not started)
-Current task: none (M1 done 2026-11-03; owner's exit-demo checks pending)
+Current milestone: M3 — Agent hub v1 (not started)
+Current task: none (M2 done 2026-11-03; owner checks with real players pending)
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -25,7 +25,7 @@ Checked 2026-11-03.
 ## Milestones
 - [x] M0 Foundations (2026-11-03)
 - [x] M1 Island shell (2026-11-03; second-monitor and game checks pending with the owner)
-- [ ] M2 Music
+- [x] M2 Music (2026-11-03; real-player checks pending with the owner)
 - [ ] M3 Agent hub v1 (Claude Code)
 - [ ] M4 Pet v1 (Pip)
 - [ ] M5 Command center
@@ -60,6 +60,20 @@ M1 (docs/plans/M1.md), self-verified:
 - [x] 7. Fullscreen hide and maximized compaction
 - [x] 8. Accent, island settings page, developer activities, exit demo
 
+## M2 exit demo
+Checked with a real Windows media session (muted test player in spikes/fake-player) and the real LRCLIB service:
+- [x] Artwork (rounded, cached by hash), title with marquee, artist and album, live progress (interpolated), previous/play/next following the app's controls, session picker
+- [x] Play/pause and seek reach the player through GSMTC (integration test); middle-click = play/pause
+- [x] Artwork-coloured glow (ISL-14) and progress colour
+- [x] Five-bar visualizer from loopback audio; capture stopped 40 ms after the player went away (budget 2 s); 0.29% CPU while visualizing
+- [x] "Now playing" banner once per track; "#shorts" clips stay quiet (Quiet Feed)
+- [x] Synced lyrics: LRCLIB returns timed lines for "Blue Monday" (opt-in online test); cache and offline paths tested; off until switched on
+- [x] Idle CPU 0.002% with the music mode on and nothing playing; 37.9 MB
+- [ ] Owner: Spotify and YouTube in a browser (and Apple Music if installed): artwork, controls, seek, switching between them
+- [ ] Owner: turn on Lyrics (music view or Network use) and play a popular song: the current line follows the music
+- [ ] Owner: wheel over the island changes the volume and shows the OSD; Ctrl+wheel changes only the player
+- [ ] Owner: scroll YouTube Shorts for a minute: no banners
+
 ## M1 exit demo
 Seen in the real app (screenshots in artifacts/screens/m1-*):
 - [x] Notch, capsule and minimal at the top centre; only the shape catches clicks
@@ -83,6 +97,7 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 - [x] `/verify` all green: build with warnings as errors, 57 tests, format
 
 ## Wins
+- ✅ Music mode: artwork, marquee, seekable progress, controls, session picker, artwork glow, 5-bar visualizer, Now playing banners with Quiet Feed, opt-in synced lyrics, wheel volume
 - ✅ Island settings page; accents from lagoon, custom, Windows or each display's wallpaper (OKLab k-means + contrast guard)
 - ✅ Activities show in the island with a glow; developer menu posts them by priority
 - ✅ Hides for full-screen apps, goes Minimal for maximized windows, per display
@@ -104,10 +119,14 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 ## Performance log
 | Milestone | Idle CPU | Active CPU | RAM | Notes |
 |---|---|---|---|---|
+| M2 | 0.002% (60 s, music mode on, nothing playing) | 0.29% music + visualizer (notch) | 37.9 MB | Capture stops 40 ms after playback ends; lyrics only with the owner's switch on |
 | M1 | 0.000% (60 s, island visible) | ~1 frame per state change; render loop detached at rest | 38.8 MB private working set (island visible) | Warm start ~250–600 ms. Fixed: system-wide WinEvent location hook cost 0.44% idle; now scoped to the foreground process |
 | M0 | 0.002% (60 s, tray only) | n/a (no island yet) | 27.7 MB private working set idle; settings window open 47 MB, 7.5 MB above baseline 35 s after closing | Warm start 233–249 ms to "Started". Wake-ups: no timers while idle (HUD and Diagnostics tick only while visible). Measured with Win32_PerfFormattedData_PerfProc_Process |
 
 ## Known issues and follow-ups
+- Seek position: the Windows MediaPlayer test harness reported its post-seek position ~12 s off; check with Spotify/YouTube whether GSMTC positions after a seek need a correction.
+- MUS-09 (24-band spectrum, P2) not built; ask before starting. MUS-15 VLC 3 connector deferred (FEASIBILITY.md).
+- With "Use Minimal when a window is maximized" on, the idle island is the thin bar, so the visualizer bars don't show over a maximized window (banners still do).
 - Not tested here (one display): hot-plug re-placement, All displays, Follow active window, per-display DPI. Code paths exist; needs the owner's external monitor.
 - ISL-14 album-art glow and real mode content arrive in M2, M5, M6, M7. "Chosen display" placement exists in settings data but has no picker yet (shows as Main display).
 - Activity glow is drawn as 6 soft rings (no blur effect); revisit with a cached bitmap if it looks banded on light wallpapers.
@@ -120,7 +139,7 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 - Second-launch forwarding uses named events for now; full argument forwarding over the secured pipe comes with PLT-03 (M3).
 
 ## Session handoff
-- M1 done: 8 tasks, 164 tests, exit demo seen except the two hardware checks above.
-- Next: M2 planning (Music: GSMTC sessions, artwork glow ISL-14, visualizer, lyrics; ACT-13 Quiet Feed needs the owner's confirmation per Appendix A).
-- Owner decisions so far: DESIGN approved; AppBar off by default; shortcut focus is a setting; Ctrl+Alt+I opens/closes, tray shows/hides.
+- M2 done: 8 tasks, 213 tests (1 opt-in online), exit demo checked with a real media session; four owner checks with real players listed above.
+- Next: M3 planning (Agent hub v1, Claude Code): read SPEC §5.7.1 contract; agent hooks only in sandbox/agent-playground until M3 exit tests pass; never edit ~/.claude without backup, diff preview and consent.
+- spikes/fake-player is the media test harness (dotnet build spikes/fake-player); ISLET_ONLINE_TESTS=1 runs the LRCLIB test.
 - Local commits only; nothing pushed.
