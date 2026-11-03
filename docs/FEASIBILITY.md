@@ -27,3 +27,17 @@ Template:
 - Recommendation: GSMTC now (done). Fallback: an opt-in VLC 3 connector later.
 - Effort: fallback ≈ 2 h
 - Decision (owner): primary now, fallback deferred (M2 planning)
+
+## AGT-12, AGT-13, AGT-14: island decisions for permissions, questions and plans (2026-11-03)
+- Result: works (per the current docs; live check in the M3 exit demo)
+- Evidence: code.claude.com/docs/en/hooks (read 2026-11-03).
+  - Command hooks support exec form (`command` + `args`, no shell), `async: true` and `onFailure: "continue"` (needs v2.1.295+; the dev machine has 2.1.317).
+  - PermissionRequest input: `tool_name`, `tool_input`, optional `permission_suggestions` (no `tool_use_id`). Output: `hookSpecificOutput.decision.behavior` "allow"/"deny", optional `updatedInput` (allow), `message` and `interrupt` (deny).
+  - PreToolUse output: `hookSpecificOutput.permissionDecision` "allow"/"deny"/"ask"/"defer", `permissionDecisionReason`, `updatedInput`.
+  - AskUserQuestion is answered with permissionDecision "allow" plus `updatedInput` that echoes `questions` and adds `answers` {question text: label}; "allow" alone is not enough.
+  - ExitPlanMode `tool_input` has `plan` (Markdown) and `planFilePath`.
+  - StopFailure: `error` (rate_limit, overloaded, authentication_failed, billing_error, invalid_request, server_error, max_output_tokens, …), `error_details`, `last_assistant_message`. Stop: `last_assistant_message`, `stop_hook_active`. PostToolUseFailure: `error`, `is_interrupt`. Notification: `message`, `title`, `notification_type`.
+- Constraints: no admin, no package identity. Command hook timeout defaults to 600 s, so Islet sets 60. Differences from SPEC §5.7.1: PermissionRequest has no tool_use_id (match by session + tool + input); StopFailure carries `error_details`. `defer` exists as a PreToolUse decision but Islet doesn't need it.
+- Recommendation: build as specified, keeping the "Answer in terminal" path (no decision) for everything. Fallback: "Open terminal" only.
+- Effort: within M3 tasks 2 and 5
+- Decision (owner): primary (spec default; no owner change requested)
