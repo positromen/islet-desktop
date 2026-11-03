@@ -46,3 +46,7 @@ Template:
 - Built-in panel: WMI `root\WMI` WmiMonitorBrightness (read) and WmiMonitorBrightnessMethods.WmiSetBrightness (write) work as a standard user. Verified on the dev laptop (50%).
 - External monitors: DDC/CI through dxva2 (GetPhysicalMonitorsFromHMONITOR, Get/SetMonitorBrightness), range mapped to percent. Calls take tens of milliseconds, so they run off the UI thread. A monitor that doesn't answer stays listed, disabled, with "turn on DDC/CI in its on-screen menu". Not yet tried on the owner's external monitor.
 - OSD: WmiMonitorBrightnessEvent fires on every built-in panel change (keys, Windows, Islet), so Islet shows its own OSD. Result of the spike: Windows' native brightness OSD is drawn by the shell after firmware or driver handling and can't be suppressed by a standard-user app; both OSDs appear. Documented as infeasible, as SPEC CTL-15 expected.
+
+## CTL-10 battery saver (M5 task 4, 2026-11-04)
+- State: `PowerManager.EnergySaverStatus` reads correctly as a standard user (also used by MUS-19).
+- Toggle: Windows has no public API to switch battery saver (or Energy Saver on 24H2+) from an app; the setting lives in the shell. Islet shows the state and its button opens `ms-settings:batterysaver`. Documented fallback, as SPEC CTL-10 allows.

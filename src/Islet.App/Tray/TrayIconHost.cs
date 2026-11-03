@@ -15,7 +15,7 @@ namespace Islet.App.Tray;
 /// PLT-17: the tray icon and its menu. Show/hide Pip and "Pause 1 h" join the menu in M4,
 /// when those features exist.
 /// </summary>
-internal sealed class TrayIconHost(IShell shell, Islet.App.Pet.PetController pet, Islet.App.Pet.PetReactions reactions, ILogger<TrayIconHost> logger) : IDisposable
+internal sealed class TrayIconHost(IShell shell, Islet.App.Pet.PetController pet, Islet.App.Pet.PetReactions reactions, Islet.App.Controls.PowerControls power, ILogger<TrayIconHost> logger) : IDisposable
 {
     private TaskbarIcon? _icon;
     private System.Drawing.Icon? _image;
@@ -64,10 +64,16 @@ internal sealed class TrayIconHost(IShell shell, Islet.App.Pet.PetController pet
             }
 
             developer.Items.Add(mood);
-            var battery = new MenuItem { Header = "Pet battery" };
-            battery.Items.Add(Item("15%, on battery", () => reactions.FakeBattery(new(15, false))));
-            battery.Items.Add(Item("Plugged in", () => reactions.FakeBattery(new(40, true))));
-            battery.Items.Add(Item("Full", () => reactions.FakeBattery(new(100, true))));
+            var battery = new MenuItem { Header = "Fake battery" };
+            foreach (var (label, reading) in new (string, Islet.Core.Pet.BatteryReading)[] { ("15%, on battery", new(15, false)), ("4%, on battery", new(4, false)), ("Plugged in", new(40, true)), ("Full", new(100, true)) })
+            {
+                battery.Items.Add(Item(label, () =>
+                {
+                    reactions.FakeBattery(reading);
+                    power.Fake(reading);
+                }));
+            }
+
             developer.Items.Add(battery);
             developer.Items.Add(Item("Pet: hot CPU", reactions.FakeHot));
             developer.Items.Add(Item("Crash now", shell.CrashNow));
