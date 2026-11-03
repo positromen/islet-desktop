@@ -3,7 +3,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Islet.App.Hosting;
+using Islet.App.Island.Modes;
 using Islet.App.Motion;
+using Islet.App.Shell;
 using Islet.App.Themes;
 using Islet.Core.Island;
 using Islet.Core.Motion;
@@ -29,14 +31,19 @@ public sealed class IslandController : IDisposable
     private readonly AppInfo _info;
     private readonly MouseClickWatcher _clicks;
     private readonly ILogger<IslandController> _logger;
+    private readonly IShell _shell;
     private readonly IslandStateMachine _machine = new(TimeProvider.System);
+    private IslandModuleSet? _modules;
+    private string _modulesKey = "";
+    private ExpandedView? _view;
     private IslandWindow? _window;
     private IslandPalette? _palette;
     private int _hideVersion;
     private nint _focusToRestore;
 
-    public IslandController(ISettingsService settings, RenderLoop renderLoop, AppInfo info, MouseClickWatcher clicks, ILogger<IslandController> logger)
+    public IslandController(ISettingsService settings, RenderLoop renderLoop, AppInfo info, MouseClickWatcher clicks, IShell shell, ILogger<IslandController> logger)
     {
+        _shell = shell;
         _settings = settings;
         _renderLoop = renderLoop;
         _info = info;
@@ -86,13 +93,15 @@ public sealed class IslandController : IDisposable
         _settings.Changed -= OnSettingsChanged;
         SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         _machine.Dispose();
+        _modules?.Dispose();
         _window?.Close();
         _window = null;
     }
 
     private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
     {
-        if (e.Previous.Island != e.Current.Island)
+        // Switching modes only saves LastMode; that alone needs no re-apply.
+        if (e.Previous.Island with { LastMode = string.Empty } != e.Current.Island with { LastMode = string.Empty })
         {
             Application.Current.Dispatcher.BeginInvoke(Apply);
         }
@@ -123,8 +132,12 @@ public sealed class IslandController : IDisposable
         window.ReducedMotion = _info.SafeMode || !SystemParameters.ClientAreaAnimation;
         _palette = IslandPalette.Resolve(island, AccentFor(island));
         window.SetPalette(_palette, island.Opacity / 100.0);
-        window.SetPeekText("Music · Nothing playing");
-        window.SetExpandedContent(Placeholder("Nothing playing", "Start music in any app to see it here.", _palette));
+        EnsureModules(island);
+        _view ??= new ExpandedView(_modules!, _palette, _renderLoop);
+        _view.SetPalette(_palette);
+        _view.ReducedMotion = window.ReducedMotion;
+        window.SetExpandedContent(_view);
+        UpdatePeekText();
         if (!window.IsVisible)
         {
             _hideVersion++;
@@ -137,7 +150,114 @@ public sealed class IslandController : IDisposable
     }
 
     private ShapeTarget Target(IslandState state) =>
-        IslandLayout.For(Settings.Style, state, Settings.Edge, IslandLayout.DefaultExpandedWidth, 180);
+        IslandLayout.For(Settings.Style, state, Settings.Edge, IslandLayout.DefaultExpandedWidth, _modules?.Current?.ExpandedHeight ?? 180);
+
+    /// <summary>CUS-09: modules are (re)built only when the disabled list changes; disabled ones aren't created.</summary>
+    private void EnsureModules(IslandSettings island)
+    {
+        var key = string.Join(',', island.DisabledModules.Order(StringComparer.Ordinal));
+        if (_modules is not null && key == _modulesKey)
+        {
+            return;
+        }
+
+        _modules?.Dispose();
+        _modules = new IslandModuleSet(PlaceholderModule.Registrations, island.DisabledModules, island.LastMode);
+        _modules.Switched += (_, direction) => OnModeSwitched(direction);
+        _modulesKey = key;
+        _view = null;
+        _logger.LogInformation("Island modules: {Modules}", string.Join(", ", _modules.Modules.Select(m => m.Id)));
+    }
+
+    private void OnModeSwitched(int direction)
+    {
+        var id = _modules?.Current?.Id;
+        if (id is null || _window is null)
+        {
+            return;
+        }
+
+        _settings.Update(s => s with { Island = s.Island with { LastMode = id } });
+        _view?.ShowCurrent(direction);
+        UpdatePeekText();
+        if (_machine.State == IslandState.Expanded)
+        {
+            _window.SetTarget(Target(IslandState.Expanded), IslandState.Expanded, SpringParameters.Smooth);
+        }
+
+        _logger.LogDebug("Island mode {Mode}", id);
+    }
+
+    private void UpdatePeekText()
+    {
+        if (_window is not null && _modules?.Current is { } module)
+        {
+            _window.SetPeekText($"{module.Title} · {module.PeekSummary}");
+        }
+    }
+
+    private void SwitchMode(int direction)
+    {
+        if (_machine.State != IslandState.Expanded || _modules is null)
+        {
+            return;
+        }
+
+        if (direction > 0)
+        {
+            _modules.Next();
+        }
+        else
+        {
+            _modules.Previous();
+        }
+    }
+
+    /// <summary>Right click: style, dock, pin, settings (DESIGN.md §6).</summary>
+    private void ShowMenu()
+    {
+        if (_window is null)
+        {
+            return;
+        }
+
+        var island = Settings;
+        var style = new MenuItem { Header = "Style" };
+        foreach (var (value, label) in new[] { (IslandStyle.Notch, "Notch"), (IslandStyle.Capsule, "Capsule"), (IslandStyle.Minimal, "Minimal") })
+        {
+            style.Items.Add(Choice(label, island.Style == value, () => _settings.Update(s => s with { Island = s.Island with { Style = value } })));
+        }
+
+        var dock = new MenuItem { Header = "Dock" };
+        foreach (var (value, label) in new[] { (IslandEdge.Top, "Top"), (IslandEdge.Left, "Left"), (IslandEdge.Right, "Right") })
+        {
+            dock.Items.Add(Choice(label, island.Edge == value, () => _settings.Update(s => s with { Island = s.Island with { Edge = value } })));
+        }
+
+        var pin = new MenuItem { Header = _machine.Pinned ? "Unpin" : "Pin open" };
+        pin.Click += (_, _) => _machine.DoubleClick();
+        var settingsItem = new MenuItem { Header = "Open settings" };
+        settingsItem.Click += (_, _) => _shell.ShowSettings();
+        var hide = new MenuItem { Header = "Hide island" };
+        hide.Click += (_, _) => ToggleVisible();
+
+        var menu = new ContextMenu { PlacementTarget = _window, Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
+        menu.Items.Add(style);
+        menu.Items.Add(dock);
+        menu.Items.Add(pin);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(settingsItem);
+        menu.Items.Add(hide);
+        menu.IsOpen = true;
+    }
+
+    private static MenuItem Choice(string label, bool selected, Action choose)
+    {
+        var item = new MenuItem { Header = label, IsCheckable = true, IsChecked = selected };
+        item.Click += (_, _) => choose();
+        return item;
+    }
+
 
     private void OnStateChanged()
     {
@@ -188,7 +308,13 @@ public sealed class IslandController : IDisposable
             return _window;
         }
 
-        _window?.Close();
+        if (_window is not null)
+        {
+            // The expanded view moves to the new window; detach it first.
+            _window.SetExpandedContent(new object());
+            _window.Close();
+        }
+
         var window = new IslandWindow(_renderLoop);
         window.SetEdge(edge);
         window.PointerEntered += (_, _) => _machine.PointerEntered();
@@ -206,12 +332,34 @@ public sealed class IslandController : IDisposable
         };
         window.KeyPressed += (_, e) =>
         {
-            if (e.Key == Key.Escape)
+            switch (e.Key)
             {
-                _machine.Escape();
+                case Key.Escape:
+                    _machine.Escape();
+                    e.Handled = true;
+                    break;
+                case Key.Left or Key.Up:
+                    SwitchMode(-1);
+                    e.Handled = true;
+                    break;
+                case Key.Right or Key.Down:
+                    SwitchMode(+1);
+                    e.Handled = true;
+                    break;
+                default:
+                    break;
+            }
+        };
+        window.Wheel += (_, e) =>
+        {
+            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+            {
+                SwitchMode(e.Delta < 0 ? +1 : -1);
                 e.Handled = true;
             }
         };
+        window.RightClicked += (_, _) => ShowMenu();
+        window.KeyboardFocusChanged += (_, focused) => _machine.KeyboardFocused = focused;
 
         var displays = Displays.All();
         var display = displays.FirstOrDefault(d => d.IsPrimary) ?? displays[0];
@@ -263,17 +411,6 @@ public sealed class IslandController : IDisposable
             _logger.LogInformation("Island hidden");
         }
     }
-
-    private static StackPanel Placeholder(string title, string body, IslandPalette palette) => new()
-    {
-        VerticalAlignment = VerticalAlignment.Center,
-        HorizontalAlignment = HorizontalAlignment.Center,
-        Children =
-        {
-            new TextBlock { Text = title, FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"), FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = palette.TextPrimary, HorizontalAlignment = HorizontalAlignment.Center },
-            new TextBlock { Text = body, FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"), FontSize = 13, Foreground = palette.TextSecondary, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center },
-        },
-    };
 
     private static Color AccentFor(IslandSettings island) => island.Accent switch
     {

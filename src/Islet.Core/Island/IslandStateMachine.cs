@@ -29,6 +29,30 @@ public sealed class IslandStateMachine : IDisposable
 
     public bool PointerInside { get; private set; }
 
+    /// <summary>
+    /// While the island has keyboard focus (opened with the shortcut) it doesn't auto-collapse;
+    /// Esc or a click elsewhere closes it. Losing focus restarts the countdown.
+    /// </summary>
+    public bool KeyboardFocused
+    {
+        get;
+        set
+        {
+            lock (_gate)
+            {
+                field = value;
+                if (value)
+                {
+                    _collapseTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                }
+                else if (State == IslandState.Expanded && !Pinned && !PointerInside)
+                {
+                    _collapseTimer.Change(AutoCollapse, Timeout.InfiniteTimeSpan);
+                }
+            }
+        }
+    }
+
     public TimeSpan HoverDelay { get; set; } = TimeSpan.FromMilliseconds(150);
 
     public TimeSpan AutoCollapse { get; set; } = TimeSpan.FromSeconds(3);
@@ -56,7 +80,7 @@ public sealed class IslandStateMachine : IDisposable
             {
                 _collapseTimer.Change(PeekGrace, Timeout.InfiniteTimeSpan);
             }
-            else if (State == IslandState.Expanded && !Pinned)
+            else if (State == IslandState.Expanded && !Pinned && !KeyboardFocused)
             {
                 _collapseTimer.Change(AutoCollapse, Timeout.InfiniteTimeSpan);
             }
@@ -106,7 +130,7 @@ public sealed class IslandStateMachine : IDisposable
     {
         lock (_gate)
         {
-            if (PointerInside || Pinned)
+            if (PointerInside || Pinned || KeyboardFocused)
             {
                 return;
             }
@@ -130,7 +154,7 @@ public sealed class IslandStateMachine : IDisposable
             Pinned = pinned && state == IslandState.Expanded;
 
             // Opened while the pointer is already gone (shortcut, click then leave): start the countdown.
-            if (State == IslandState.Expanded && !Pinned && !PointerInside)
+            if (State == IslandState.Expanded && !Pinned && !PointerInside && !KeyboardFocused)
             {
                 _collapseTimer.Change(AutoCollapse, Timeout.InfiniteTimeSpan);
             }

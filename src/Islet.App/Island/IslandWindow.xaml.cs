@@ -56,8 +56,21 @@ public partial class IslandWindow : Window, IAnimated
         Root.MouseEnter += (_, _) => PointerEntered?.Invoke(this, EventArgs.Empty);
         Root.MouseLeave += (_, _) => PointerExited?.Invoke(this, EventArgs.Empty);
         Root.MouseLeftButtonDown += (_, e) => Clicked?.Invoke(this, e.ClickCount);
+        Root.MouseRightButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            RightClicked?.Invoke(this, EventArgs.Empty);
+        };
+        Root.PreviewMouseWheel += (_, e) => Wheel?.Invoke(this, e);
         PreviewKeyDown += (_, e) => KeyPressed?.Invoke(this, e);
+        IsKeyboardFocusWithinChanged += (_, e) => KeyboardFocusChanged?.Invoke(this, (bool)e.NewValue);
     }
+
+    public event EventHandler<bool>? KeyboardFocusChanged;
+
+    public event EventHandler? RightClicked;
+
+    public event EventHandler<MouseWheelEventArgs>? Wheel;
 
     public event EventHandler? PointerEntered;
 

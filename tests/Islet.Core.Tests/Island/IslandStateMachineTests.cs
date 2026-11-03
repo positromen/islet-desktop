@@ -132,6 +132,20 @@ public sealed class IslandStateMachineTests : IDisposable
     }
 
     [Fact]
+    public void Keyboard_focus_holds_the_island_open()
+    {
+        _machine.Toggle();
+        _machine.KeyboardFocused = true;
+        Wait(10);
+        _machine.State.ShouldBe(IslandState.Expanded);
+
+        _machine.KeyboardFocused = false;
+        Wait(3.1);
+
+        _machine.State.ShouldBe(IslandState.Collapsed);
+    }
+
+    [Fact]
     public void Delays_apply_live()
     {
         _machine.HoverDelay = TimeSpan.Zero;
