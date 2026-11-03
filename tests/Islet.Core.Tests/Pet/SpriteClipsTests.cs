@@ -14,6 +14,11 @@ public sealed class SpriteClipsTests
         ["flowers"] = new("flowers", 1, 1, false, 277, 264),
         ["surprised"] = new("surprised", 1, 1, false, 180, 239),
         ["wiggle"] = new("wiggle", 1, 1, false, 231, 272),
+        ["stand"] = new("stand", 1, 1, false, 155, 236),
+        ["alert"] = new("alert", 1, 1, false, 158, 236),
+        ["held"] = new("held", 1, 1, false, 205, 268),
+        ["sit"] = new("sit", 1, 1, false, 209, 264),
+        ["dance"] = new("dance", 2, 2, true, 205, 268),
     });
 
     private static PipPose Pose(double lid = 0, double time = 0) =>
@@ -24,32 +29,34 @@ public sealed class SpriteClipsTests
     {
         foreach (var expression in Enum.GetValues<PipExpression>())
         {
-            Character.Clips.ShouldContainKey(SpriteClips.ClipFor(expression, walking: false));
+            Character.Clips.ShouldContainKey(SpriteClips.ClipFor(expression, PetActivity.Standing));
         }
     }
 
     [Fact]
     public void Idle_holds_its_first_frame_and_blinks_with_the_animator()
     {
-        SpriteClips.FrameFor(Character, Pose(lid: 0), PipExpression.Neutral, false, false).ShouldBe(("idle", 0));
-        SpriteClips.FrameFor(Character, Pose(lid: 1), PipExpression.Neutral, false, false).ShouldBe(("idle", SpriteClips.BlinkFrame));
-        SpriteClips.FrameFor(Character, Pose(lid: 1), PipExpression.Asleep, false, false).ShouldBe(("idle", SpriteClips.BlinkFrame));
+        SpriteClips.FrameFor(Character, Pose(lid: 0), PipExpression.Neutral, PetActivity.Standing).ShouldBe(("idle", 0));
+        SpriteClips.FrameFor(Character, Pose(lid: 1), PipExpression.Neutral, PetActivity.Standing).ShouldBe(("idle", SpriteClips.BlinkFrame));
+        SpriteClips.FrameFor(Character, Pose(lid: 1), PipExpression.Asleep, PetActivity.Standing).ShouldBe(("idle", SpriteClips.BlinkFrame));
     }
 
     [Fact]
     public void Walking_plays_the_walk_cycle_at_its_fps()
     {
-        var frames = Enumerable.Range(0, 12).Select(i => SpriteClips.FrameFor(Character, Pose(time: i / 8.0), PipExpression.Happy, true, false).Frame).ToList();
+        var frames = Enumerable.Range(0, 12).Select(i => SpriteClips.FrameFor(Character, Pose(time: i / 8.0), PipExpression.Happy, PetActivity.Walking).Frame).ToList();
         frames.ShouldBe([0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5]);
     }
 
     [Fact]
-    public void Moods_pick_their_poses_and_talking_wins_while_standing()
+    public void Moods_and_activities_pick_their_art()
     {
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.InLove, false, false).Clip.ShouldBe("flowers");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Dizzy, false, false).Clip.ShouldBe("wiggle");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, false, talking: true).Clip.ShouldBe("talk");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, walking: true, talking: true).Clip.ShouldBe("walk");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.InLove, PetActivity.Standing).Clip.ShouldBe("flowers");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.Dizzy, PetActivity.Standing).Clip.ShouldBe("wiggle");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Talking).Clip.ShouldBe("talk");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Held).Clip.ShouldBe("held");
+        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Landing).Clip.ShouldBe("sit");
+        SpriteClips.FrameFor(Character, Pose(time: 0.6), PipExpression.Happy, PetActivity.Dancing).ShouldBe(("dance", 1));
     }
 
     [Fact]

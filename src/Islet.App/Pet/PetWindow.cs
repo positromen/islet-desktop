@@ -32,6 +32,13 @@ public sealed class PetWindow : Window
 
     public PetVisual Pip { get; }
 
+    /// <summary>PET-07: the pointer pressed on the character, moved while held, released. Screen DIPs.</summary>
+    public event EventHandler<Point>? PointerPressed;
+
+    public event EventHandler<Point>? PointerDragged;
+
+    public event EventHandler<Point>? PointerReleased;
+
     public nint Handle => new WindowInteropHelper(this).Handle;
 
     /// <summary>Applies the scale (0.5–2) and keeps the same ground point.</summary>
@@ -59,9 +66,41 @@ public sealed class PetWindow : Window
         Top = ground.Y - Height + (GroundInset * Pip.Scale);
     }
 
+    protected override void OnMouseLeftButtonDown(System.Windows.Input.MouseButtonEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnMouseLeftButtonDown(e);
+        CaptureMouse();
+        PointerPressed?.Invoke(this, OnScreen(e.GetPosition(this)));
+        e.Handled = true;
+    }
+
+    protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnMouseMove(e);
+        if (IsMouseCaptured)
+        {
+            PointerDragged?.Invoke(this, OnScreen(e.GetPosition(this)));
+        }
+    }
+
+    protected override void OnMouseLeftButtonUp(System.Windows.Input.MouseButtonEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnMouseLeftButtonUp(e);
+        if (IsMouseCaptured)
+        {
+            ReleaseMouseCapture();
+            PointerReleased?.Invoke(this, OnScreen(e.GetPosition(this)));
+        }
+    }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
         WindowStyles.MakeOverlay(Handle, clickThrough: false);
     }
+
+    private Point OnScreen(Point inWindow) => new(Left + inWindow.X, Top + inWindow.Y);
 }

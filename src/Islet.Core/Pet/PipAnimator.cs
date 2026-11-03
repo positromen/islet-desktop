@@ -42,6 +42,8 @@ public sealed class PipAnimator
     private double _blinkIn;
     private double _blinkLeft;
     private double _time;
+    private double _squash;
+    private double _squashAge = SquashSeconds;
 
     public PipAnimator(Random random)
     {
@@ -64,13 +66,22 @@ public sealed class PipAnimator
     /// <summary>The sprout tip pulses in the accent while an agent works (SPEC §4.6).</summary>
     public bool SproutPulsing { get; set; }
 
-    /// <summary>True while something needs full-rate frames (walk, blink, expression change, sprout pulse).</summary>
-    public bool Busy => Walking || _blinkLeft > 0 || _blend < 1 || SproutPulsing;
+    public const double SquashSeconds = 0.45;
+
+    /// <summary>True while something needs full-rate frames (walk, blink, expression change, sprout pulse, squash).</summary>
+    public bool Busy => Walking || _blinkLeft > 0 || _blend < 1 || SproutPulsing || _squashAge < SquashSeconds;
 
     /// <summary>Seconds until the next blink starts (the idle loop wakes for it).</summary>
     public double NextBlinkIn => _blinkLeft > 0 ? 0 : Math.Max(0, _blinkIn);
 
     public PipPose Pose { get; private set; }
+
+    /// <summary>PET-07: squash on landing (0–0.5), springing back with one small overshoot.</summary>
+    public void Squash(double amount)
+    {
+        _squash = Math.Clamp(amount, 0, 0.5);
+        _squashAge = 0;
+    }
 
     public void SetExpression(PipExpression expression)
     {
@@ -90,6 +101,7 @@ public sealed class PipAnimator
     {
         seconds = Math.Clamp(seconds, 0, 0.5);
         _time += seconds;
+        _squashAge = Math.Min(SquashSeconds, _squashAge + seconds);
         _breathPhase = (_breathPhase + (seconds * BreathHz)) % 1;
         _blend = Math.Min(1, _blend + (seconds / BlendSeconds));
         _sproutPhase = SproutPulsing ? (_sproutPhase + (seconds * 0.8)) % 1 : 0;
@@ -115,13 +127,15 @@ public sealed class PipAnimator
         }
 
         var breath = Math.Sin(_breathPhase * 2 * Math.PI);
+        var t = _squashAge / SquashSeconds;
+        var squash = t >= 1 ? 0 : _squash * Math.Cos(t * Math.PI * 1.5) * (1 - t);
         var blink = _blinkLeft > 0 ? Math.Sin((1 - (_blinkLeft / BlinkSeconds)) * Math.PI) : 0;
         var step = Math.Sin(_walkPhase * 2 * Math.PI);
         Pose = new PipPose(
             face,
             Math.Max(face.Lid, blink),
-            1 - (breath * BreathAmount / 2),
-            1 + (breath * BreathAmount),
+            (1 - (breath * BreathAmount / 2)) * (1 + (squash * 0.6)),
+            (1 + (breath * BreathAmount)) * (1 - squash),
             Walking ? -Math.Abs(step) * WalkBob : 0,
             Walking ? Math.Max(0, step) * FootLift : 0,
             Walking ? Math.Max(0, -step) * FootLift : 0,

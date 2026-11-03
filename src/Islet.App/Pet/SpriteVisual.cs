@@ -20,8 +20,7 @@ public sealed class SpriteVisual : PetVisual
     private readonly Dictionary<string, BitmapSource[]> _frames;
     private PipPose _pose;
     private PipExpression _expression;
-    private bool _walking;
-    private bool _talking;
+    private PetActivity _activity;
 
     public SpriteVisual(string id)
     {
@@ -37,19 +36,18 @@ public sealed class SpriteVisual : PetVisual
 
     public override double HalfWidth => 28;
 
-    public override void Show(PipPose pose, PipExpression expression, bool walking, bool talking)
+    public override void Show(PipPose pose, PipExpression expression, PetActivity activity)
     {
         _pose = pose;
         _expression = expression;
-        _walking = walking;
-        _talking = talking;
+        _activity = activity;
         InvalidateVisual();
     }
 
     protected override void OnRender(DrawingContext drawingContext)
     {
         ArgumentNullException.ThrowIfNull(drawingContext);
-        var (clip, index) = SpriteClips.FrameFor(_character, _pose, _expression, _walking, _talking);
+        var (clip, index) = SpriteClips.FrameFor(_character, _pose, _expression, _activity);
         var frame = _frames[clip][index];
         var info = _character.Clips[clip];
         var factor = CharacterHeight / _character.CharacterHeight * Scale;

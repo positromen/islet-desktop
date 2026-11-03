@@ -46,6 +46,17 @@ public sealed class PetController : IAnimated, IDisposable
     private double _scale = 1;
     private bool _fullscreen;
     private double _restLeft = 2;
+    private readonly PetPhysics _physics = new();
+    private readonly DragTracker _drag = new();
+    private PetActivity _activity = PetActivity.Standing;
+    private Vector _grab;
+    private bool _dragMoved;
+    private double _landingLeft;
+    private double _dizzyLeft;
+    private IReadOnlyList<PetFloor> _floors = [];
+
+    /// <summary>A press that moves less than this is a tap, not a drag (DIPs).</summary>
+    private const double DragThreshold = 4;
 
     public PetController(ISettingsService settings, RenderLoop renderLoop, IslandController island, ForegroundWatcher foreground, ILogger<PetController> logger)
     {
@@ -108,7 +119,23 @@ public sealed class PetController : IAnimated, IDisposable
             return false;
         }
 
-        if (_walker.Walking)
+        if (_activity == PetActivity.Falling)
+        {
+            Fly(seconds);
+        }
+        else if (_activity == PetActivity.Landing)
+        {
+            _landingLeft -= seconds;
+            if (_landingLeft <= 0)
+            {
+                _activity = PetActivity.Standing;
+            }
+        }
+        else if (_activity == PetActivity.Held)
+        {
+            // The pointer moves the window; nothing to integrate.
+        }
+        else if (_walker.Walking)
         {
             if (_walker.Tick(seconds, _floor, _window.Pip.HalfWidth * _scale, _scale))
             {
@@ -117,7 +144,7 @@ public sealed class PetController : IAnimated, IDisposable
 
             Place();
         }
-        else if (Wandering && idle)
+        else if (Wandering && idle && _activity == PetActivity.Standing)
         {
             _restLeft -= seconds;
             if (_restLeft <= 0)
@@ -126,10 +153,25 @@ public sealed class PetController : IAnimated, IDisposable
             }
         }
 
-        _pip.Walking = _walker.Walking;
+        if (_dizzyLeft > 0)
+        {
+            _dizzyLeft -= seconds;
+            if (_dizzyLeft <= 0 && _pip.Expression == PipExpression.Dizzy)
+            {
+                _pip.SetExpression(PipExpression.Neutral);
+            }
+        }
+
+        var onGround = _activity is PetActivity.Standing or PetActivity.Walking or PetActivity.Talking;
+        if (onGround)
+        {
+            _activity = _walker.Walking ? PetActivity.Walking : Talking ? PetActivity.Talking : PetActivity.Standing;
+        }
+
+        _pip.Walking = _walker.Walking && onGround;
         _pip.Facing = _walker.Facing;
-        var busy = _pip.Tick(seconds);
-        _window.Pip.Show(_pip.Pose, _pip.Expression, _walker.Walking, Talking);
+        var busy = _pip.Tick(seconds) || !onGround || _dizzyLeft > 0;
+        _window.Pip.Show(_pip.Pose, _pip.Expression, _activity);
         if (!busy && !idle)
         {
             StartIdle();
@@ -141,6 +183,103 @@ public sealed class PetController : IAnimated, IDisposable
 
         return busy;
     }
+
+    private void OnPressed(Point pointer)
+    {
+        if (_window is null)
+        {
+            return;
+        }
+
+        // Catching works mid-flight too.
+        _walker.Stop();
+        _physics.Stop();
+        _activity = PetActivity.Held;
+        _dragMoved = false;
+        _grab = _window.GroundPoint - pointer;
+        _drag.Begin(_clock.Elapsed, pointer.X, pointer.Y);
+        Wake();
+    }
+
+    private void OnDragged(Point pointer)
+    {
+        if (_window is null || _activity != PetActivity.Held)
+        {
+            return;
+        }
+
+        _drag.Move(_clock.Elapsed, pointer.X, pointer.Y);
+        if (!_dragMoved && (_window.GroundPoint - _grab - pointer).Length < DragThreshold)
+        {
+            return;
+        }
+
+        _dragMoved = true;
+        _window.PlaceGround(pointer + _grab);
+        if (_drag.Shaken && _pip.Expression != PipExpression.Dizzy)
+        {
+            _logger.LogDebug("Pet shaken while dragged: dizzy");
+            _pip.SetExpression(PipExpression.Dizzy);
+            _dizzyLeft = 4;
+        }
+
+        Wake();
+    }
+
+    private void OnReleased(Point pointer)
+    {
+        if (_window is null || _activity != PetActivity.Held)
+        {
+            return;
+        }
+
+        if (!_dragMoved)
+        {
+            // A tap: a happy hop on the spot (petting arrives with M4 task 7).
+            _activity = PetActivity.Standing;
+            _pip.SetExpression(PipExpression.Happy);
+            _pip.Squash(0.15);
+            Wake();
+            return;
+        }
+
+        var (vx, vy) = _drag.ReleaseVelocity(_clock.Elapsed);
+        var ground = _window.GroundPoint;
+        _floors = [.. Displays.All().Select(PetWorld.FloorFor)];
+        _physics.Throw(ground.X, ground.Y, vx, vy);
+        _activity = PetActivity.Falling;
+        Wake();
+    }
+
+    // PET-07: flight across displays; land on the floor of whichever display it comes down over.
+    private void Fly(double seconds)
+    {
+        if (_window is null || _floors.Count == 0)
+        {
+            _activity = PetActivity.Standing;
+            return;
+        }
+
+        var half = _window.Pip.HalfWidth * _scale;
+        var floor = FloorUnder(_physics.X);
+        var impact = _physics.Step(seconds, _floors.Min(f => f.Left) + half, _floors.Max(f => f.Right) - half, floor.Y);
+        _window.PlaceGround(new Point(_physics.X, _physics.Y));
+        if (impact is { } speed)
+        {
+            _floor = FloorUnder(_physics.X);
+            _walker.X = _physics.X;
+            _pip.Squash(PetPhysics.SquashFor(speed));
+            _activity = PetActivity.Landing;
+            _landingLeft = 0.5;
+            _restLeft = 2 + (_random.NextDouble() * 3);
+            Place();
+        }
+    }
+
+    private PetFloor FloorUnder(double x) =>
+        _floors.FirstOrDefault(f => x >= f.Left && x < f.Right) is { Display: not null } hit
+            ? hit
+            : _floors.MinBy(f => Math.Min(Math.Abs(x - f.Left), Math.Abs(x - f.Right)));
 
     // Placeholder wander until the behaviour picker (M4 task 4): a stroll to a random spot, a rest, repeat.
     private void Wander()
@@ -216,6 +355,9 @@ public sealed class PetController : IAnimated, IDisposable
         {
             _character = pet.Character;
             _window = new PetWindow(pet.Character == SpriteClips.Pip ? new PipVisual() : new SpriteVisual(pet.Character));
+            _window.PointerPressed += (_, p) => OnPressed(p);
+            _window.PointerDragged += (_, p) => OnDragged(p);
+            _window.PointerReleased += (_, p) => OnReleased(p);
             _window.Pip.SetAccent(_island.Palette.Accent);
             if (UpdateFloor())
             {

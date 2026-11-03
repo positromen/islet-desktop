@@ -32,5 +32,5 @@ public abstract class PetVisual : FrameworkElement
     {
     }
 
-    public abstract void Show(PipPose pose, PipExpression expression, bool walking, bool talking);
+    public abstract void Show(PipPose pose, PipExpression expression, PetActivity activity);
 }

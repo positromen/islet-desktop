@@ -26,6 +26,19 @@ STRIPS = {
     "gen-2443fa1d": ("idle", 6, 6, 4, True),
     "gen-450e9f29": ("talk", 8, 6, 8, True),
 }
+# Single clean poses (real transparency): file prefix -> clip name. They're drawn at two sizes, so
+# each is scaled by the same factor as the standing reference "stand", times its own hint
+# (the 768x768 webp poses come out a little big at the same factor).
+SINGLES = {
+    "gen-ccb59c61": ("stand", 1.0),
+    "gen-b3fef3c4": ("alert", 1.0),
+    "6e21af31de79": ("held", 0.97),
+    "1d86d1aaf116": ("action", 0.97),
+    "e954b0d84bd7": ("sit", 0.97),
+}
+# Clips built from single poses: clip -> (poses, fps, loop).
+COMBOS = {"dance": (["action", "held"], 2, True)}
+# Not used: the two 6x6 sleep/yawn sheets (watermarked) and images.jpeg (official logo on white).
 # Poses in the painted sheet, left to right.
 POSES = ["proud", "lookback", "flowers", "surprised", "wiggle"]
 POSE_SHEET = "Gemini_Generated_Image_3056ly3056ly3056.png"
@@ -205,6 +218,18 @@ def main() -> None:
     factor = HEIGHT / poses[0].height  # the standing "proud" pose sets the scale for the sheet
     for name, pose in zip(POSES, poses):
         save(dst, manifest, name, place([pose], factor), 1, False)
+
+    singles = {name: (trim(Image.open(find(src, prefix)).convert("RGBA")), hint) for prefix, (name, hint) in SINGLES.items()}
+    base = HEIGHT / singles["stand"][0].height
+    placed = {}
+    for name, (pose, hint) in singles.items():
+        placed[name] = pose
+        save(dst, manifest, name, place([pose], base * hint), 1, False)
+    for clip, (names, fps, loop) in COMBOS.items():
+        # Frames of one clip share a canvas so the feet line up between them.
+        hints = [singles[n][1] for n in names]
+        frames = [placed[n].resize((round(placed[n].width * h / hints[0]), round(placed[n].height * h / hints[0])), Image.LANCZOS) for n, h in zip(names, hints)]
+        save(dst, manifest, clip, place(frames, base * hints[0]), fps, loop)
 
     (dst / "pet.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({k: (v["frames"], v["width"], v["height"]) for k, v in manifest["clips"].items()}))

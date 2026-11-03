@@ -57,6 +57,48 @@
       "loop": false,
       "width": 231,
       "height": 272
+    },
+    "stand": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 155,
+      "height": 236
+    },
+    "alert": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 158,
+      "height": 236
+    },
+    "held": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 178,
+      "height": 232
+    },
+    "action": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 174,
+      "height": 223
+    },
+    "sit": {
+      "frames": 1,
+      "fps": 1,
+      "loop": false,
+      "width": 182,
+      "height": 228
+    },
+    "dance": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true,
+      "width": 178,
+      "height": 232
     }
   }
 }
