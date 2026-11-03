@@ -1,7 +1,7 @@
 # Progress
 
-Current milestone: M3 — Agent hub v1 (not started)
-Current task: none (M2 done 2026-11-03; owner checks with real players pending)
+Current milestone: M3 — Agent hub v1 (built and self-verified 2026-11-03; owner's live Claude Code check pending)
+Current task: M3 exit: owner runs a live Claude Code session in sandbox/agent-playground
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -25,8 +25,8 @@ Checked 2026-11-03.
 ## Milestones
 - [x] M0 Foundations (2026-11-03)
 - [x] M1 Island shell (2026-11-03; second-monitor and game checks pending with the owner)
-- [x] M2 Music (2026-11-03; real-player checks pending with the owner)
-- [ ] M3 Agent hub v1 (Claude Code)
+- [x] M2 Music (2026-11-03; owner confirmed with real players)
+- [ ] M3 Agent hub v1 (Claude Code): 8 of 8 tasks done; live sandbox check with the owner pending
 - [ ] M4 Pet v1 (Pip)
 - [ ] M5 Command center
 - [ ] M6 System status
@@ -60,6 +60,29 @@ M1 (docs/plans/M1.md), self-verified:
 - [x] 7. Fullscreen hide and maximized compaction
 - [x] 8. Accent, island settings page, developer activities, exit demo
 
+M3 (docs/plans/M3.md), self-verified with recorded hook events replayed through isletctl:
+- [x] 1. Secure local IPC (current-user pipe, DPAPI token) and Credential Manager secret store
+- [x] 2. isletctl hook bridge (NativeAOT, stable copy in %LOCALAPPDATA%\Isletin)
+- [x] 3. Agent events and sessions (verbs, truncation, out-of-order reconciliation)
+- [x] 4. Island agent activity, Agents mode, focus the session's terminal or VS Code
+- [x] 5. Decision cards: permission, question, plan; FIFO; timeout = no decision
+- [x] 6. Alerts: done (green), errors by type (red), needs-input sound (amber); per-type mutes
+- [x] 7. History (SQLite, retention, search), Agents settings page, Connect/Disconnect, `isletctl agents`
+- [x] 8. Sandbox, replayed exit demo, latency numbers
+
+## M3 exit demo
+Replayed through the installed isletctl into the running app (screenshots in artifacts/screens/m3-*), UI pressed with UI Automation:
+- [x] Live activity: "Running npm test…" in the island; amber "Waiting for permission: Bash"; Agents mode lists sessions; click focuses the terminal
+- [x] Permission card: Approve → allow JSON, Deny → deny with message; question card answers → `updatedInput.answers`; plan card → allow / deny with feedback / ask
+- [x] No answer for 45 s → no decision (45.1 s, empty stdout); the duplicate PermissionRequest for AskUserQuestion → no card (51 ms)
+- [x] Done banner with the reply preview (green); rate limit and tool failure are distinct red banners; sounds per type, each mutable
+- [x] History search by project, command or file; retention prunes old sessions
+- [x] Connect in the sandbox writes `.claude/settings.local.json`; Disconnect restores it exactly (Islet-created file removed); async entries skip decision events (16 ms, no card)
+- [x] Hook latency: Islet closed 21.8 ms median (budget 30); running, async event 38.5 ms median (budget 50); process-spawn baseline 14.2 ms
+- [ ] Owner: in sandbox/agent-playground run `claude` and follow the five steps in its README (permission, question, plan, done banner, tool error), clicking in the island
+- [ ] Owner: click a session in the Agents mode: Windows Terminal or VS Code comes to the front
+- [ ] Owner (after the checks above): settings > Agents > "Connect every session", read the diff, Connect; later Disconnect and confirm ~/.claude/settings.json is back exactly (the backup sits next to it until then)
+
 ## M2 exit demo
 Checked with a real Windows media session (muted test player in spikes/fake-player) and the real LRCLIB service:
 - [x] Artwork (rounded, cached by hash), title with marquee, artist and album, live progress (interpolated), previous/play/next following the app's controls, session picker
@@ -69,10 +92,7 @@ Checked with a real Windows media session (muted test player in spikes/fake-play
 - [x] "Now playing" banner once per track; "#shorts" clips stay quiet (Quiet Feed)
 - [x] Synced lyrics: LRCLIB returns timed lines for "Blue Monday" (opt-in online test); cache and offline paths tested; off until switched on
 - [x] Idle CPU 0.002% with the music mode on and nothing playing; 37.9 MB
-- [ ] Owner: Spotify and YouTube in a browser (and Apple Music if installed): artwork, controls, seek, switching between them
-- [ ] Owner: turn on Lyrics (music view or Network use) and play a popular song: the current line follows the music
-- [ ] Owner: wheel over the island changes the volume and shows the OSD; Ctrl+wheel changes only the player
-- [ ] Owner: scroll YouTube Shorts for a minute: no banners
+- [x] Owner (confirmed 2026-11-03): real players, lyrics, wheel volume and Shorts
 
 ## M1 exit demo
 Seen in the real app (screenshots in artifacts/screens/m1-*):
@@ -97,6 +117,7 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 - [x] `/verify` all green: build with warnings as errors, 57 tests, format
 
 ## Wins
+- ✅ Agent hub: Claude Code activity in the island, decision cards (approve, deny, answer, plan), alerts with glow and sound, history, Connect/Disconnect with exact restore
 - ✅ Music mode: artwork, marquee, seekable progress, controls, session picker, artwork glow, 5-bar visualizer, Now playing banners with Quiet Feed, opt-in synced lyrics, wheel volume
 - ✅ Island settings page; accents from lagoon, custom, Windows or each display's wallpaper (OKLab k-means + contrast guard)
 - ✅ Activities show in the island with a glow; developer menu posts them by priority
@@ -119,6 +140,7 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 ## Performance log
 | Milestone | Idle CPU | Active CPU | RAM | Notes |
 |---|---|---|---|---|
+| M3 | not re-measured (no new idle work: pipe waits on I/O, cards and alerts only on events) | hook 38.5 ms running / 21.8 ms closed (median) | n/a | Decision card timeout 45 s by default (10–55) |
 | M2 | 0.002% (60 s, music mode on, nothing playing) | 0.29% music + visualizer (notch) | 37.9 MB | Capture stops 40 ms after playback ends; lyrics only with the owner's switch on |
 | M1 | 0.000% (60 s, island visible) | ~1 frame per state change; render loop detached at rest | 38.8 MB private working set (island visible) | Warm start ~250–600 ms. Fixed: system-wide WinEvent location hook cost 0.44% idle; now scoped to the foreground process |
 | M0 | 0.002% (60 s, tray only) | n/a (no island yet) | 27.7 MB private working set idle; settings window open 47 MB, 7.5 MB above baseline 35 s after closing | Warm start 233–249 ms to "Started". Wake-ups: no timers while idle (HUD and Diagnostics tick only while visible). Measured with Win32_PerfFormattedData_PerfProc_Process |
@@ -136,10 +158,14 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 - Tray "Show/hide island", "Show/hide Pip" and "Pause 1 h" arrive with M1 and M4. HUD fps and timers, and the Ctrl+Alt+Shift+D hotkey, arrive with the render loop and HookThread in M1.
 - Settings windows use the Windows accent colour (orange on this PC) through WPF-UI. DESIGN.md (M1) should say whether conventional windows keep the Windows accent or use lagoon.
 - Ctrl+Alt+I means open/close (with focus); show/hide moved to the tray menu (DESIGN.md §6).
-- Second-launch forwarding uses named events for now; full argument forwarding over the secured pipe comes with PLT-03 (M3).
+- Second-launch forwarding uses named events (one per command, e.g. `--open-settings agents`); argument forwarding over the agent pipe isn't needed yet.
+- Decision card: the checked answer option uses the Windows accent (orange) rather than the island accent; the card can overlap the expanded island.
+- Agent activity shows a static glyph; the spinner from the plan is a follow-up.
+- PostToolUseFailure banners have no sound on purpose (failing commands are routine); revisit if the owner wants one.
+- Live UI checks can be thrown off by real clicks while they run; restart Islet to clear queued cards.
 
 ## Session handoff
-- M2 done: 8 tasks, 213 tests (1 opt-in online), exit demo checked with a real media session; four owner checks with real players listed above.
-- Next: M3 planning (Agent hub v1, Claude Code): read SPEC §5.7.1 contract; agent hooks only in sandbox/agent-playground until M3 exit tests pass; never edit ~/.claude without backup, diff preview and consent.
-- spikes/fake-player is the media test harness (dotnet build spikes/fake-player); ISLET_ONLINE_TESTS=1 runs the LRCLIB test.
+- M3 built: 8 tasks, 282 tests (1 opt-in online), exit demo replayed; sandbox/agent-playground is connected (project level only).
+- Next: the owner's live Claude Code check in the sandbox (README there has the steps), then user-level Connect with consent; after that, M4 planning (Pip).
+- spikes/fake-player is the media test harness; ISLET_ONLINE_TESTS=1 runs the LRCLIB test; `isletctl agents status` shows where hooks are connected.
 - Local commits only; nothing pushed.
