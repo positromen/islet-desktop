@@ -5,7 +5,6 @@ using H.NotifyIcon;
 using Islet.App.Hosting;
 using Islet.App.Shell;
 using Islet.Core;
-using Islet.Core.Activities;
 using Islet.Platform.Windows;
 using Microsoft.Extensions.Logging;
 
@@ -15,7 +14,7 @@ namespace Islet.App.Tray;
 /// PLT-17: the tray icon and its menu. Show/hide Pip and "Pause 1 h" join the menu in M4,
 /// when those features exist.
 /// </summary>
-internal sealed class TrayIconHost(IShell shell, Islet.App.Pet.PetController pet, Islet.App.Pet.PetReactions reactions, Islet.App.Controls.PowerControls power, ILogger<TrayIconHost> logger) : IDisposable
+internal sealed class TrayIconHost(IShell shell, Islet.App.Pet.PetController pet, Islet.App.Developer.DeveloperActions developerActions, ILogger<TrayIconHost> logger) : IDisposable
 {
     private TaskbarIcon? _icon;
     private System.Drawing.Icon? _image;
@@ -47,37 +46,41 @@ internal sealed class TrayIconHost(IShell shell, Islet.App.Pet.PetController pet
         if (AppInfo.IsDebugBuild)
         {
             var developer = new MenuItem { Header = "Developer" };
-            var hud = new MenuItem { Header = "Show HUD", IsCheckable = true };
-            hud.Click += (_, _) => shell.ToggleHud();
-            developer.Items.Add(hud);
-            var post = new MenuItem { Header = "Post activity" };
-            foreach (var priority in new[] { ActivityPriority.Critical, ActivityPriority.High, ActivityPriority.Normal, ActivityPriority.Low, ActivityPriority.Ambient })
+            var groups = new Dictionary<string, MenuItem>();
+            MenuItem? hud = null;
+            foreach (var action in developerActions.All)
             {
-                post.Items.Add(Item(priority.ToString(), () => shell.PostTestActivity(priority)));
-            }
-
-            developer.Items.Add(post);
-            var mood = new MenuItem { Header = "Pet mood" };
-            foreach (var m in Enum.GetValues<Islet.Core.Pet.PetMood>())
-            {
-                mood.Items.Add(Item(m.ToString(), () => pet.ForceMood(m)));
-            }
-
-            developer.Items.Add(mood);
-            var battery = new MenuItem { Header = "Fake battery" };
-            foreach (var (label, reading) in new (string, Islet.Core.Pet.BatteryReading)[] { ("15%, on battery", new(15, false)), ("4%, on battery", new(4, false)), ("Plugged in", new(40, true)), ("Full", new(100, true)) })
-            {
-                battery.Items.Add(Item(label, () =>
+                var item = Item(action.Label, action.Run);
+                if (action.Id == Islet.App.Developer.DeveloperActions.HudId)
                 {
-                    reactions.FakeBattery(reading);
-                    power.Fake(reading);
-                }));
+                    item.IsCheckable = true;
+                    hud = item;
+                }
+
+                if (action.Group is null)
+                {
+                    developer.Items.Add(item);
+                }
+                else
+                {
+                    if (!groups.TryGetValue(action.Group, out var group))
+                    {
+                        group = new MenuItem { Header = action.Group };
+                        groups[action.Group] = group;
+                        developer.Items.Add(group);
+                    }
+
+                    group.Items.Add(item);
+                }
             }
 
-            developer.Items.Add(battery);
-            developer.Items.Add(Item("Pet: hot CPU", reactions.FakeHot));
-            developer.Items.Add(Item("Crash now", shell.CrashNow));
-            menu.Opened += (_, _) => hud.IsChecked = shell.IsHudVisible;
+            menu.Opened += (_, _) =>
+            {
+                if (hud is not null)
+                {
+                    hud.IsChecked = shell.IsHudVisible;
+                }
+            };
             menu.Items.Add(new Separator());
             menu.Items.Add(developer);
         }

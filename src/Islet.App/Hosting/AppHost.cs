@@ -90,6 +90,7 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.Platform.Displays.BrightnessWatcher>();
         builder.Services.AddSingleton<Islet.App.Controls.BrightnessControls>();
         builder.Services.AddSingleton<Islet.App.Controls.PowerControls>();
+        builder.Services.AddSingleton<Islet.App.Developer.DeveloperActions>();
         builder.Services.AddSingleton<Islet.Core.Music.IMediaSource, Islet.Platform.Media.GsmtcMediaSource>();
         builder.Services.AddSingleton<Islet.App.Music.MusicService>();
         builder.Services.AddSingleton(_ =>

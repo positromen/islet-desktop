@@ -727,7 +727,8 @@ public sealed class PetController : IAnimated, IDisposable
                 return;
             }
 
-            if (_window.IsVisible)
+            // Above the taskbar, but never above the shell's own popups (tray overflow, Start, flyouts).
+            if (_window.IsVisible && !ShellFlyouts.IsFlyout(info?.ClassName))
             {
                 WindowStyles.KeepTopmost(_window.Handle);
             }

@@ -78,4 +78,13 @@ public sealed class PetWorldTests
         big.Tick(0.1, floor, 30, 2);
         (big.X - 500).ShouldBe(4 * (small.X - 500), 0.001);
     }
+
+    [Theory]
+    [InlineData("TopLevelWindowForOverflowXamlIsland", true)]
+    [InlineData("Windows.UI.Core.CoreWindow", true)]
+    [InlineData("Shell_TrayWnd", false)]
+    [InlineData("Chrome_WidgetWin_1", false)]
+    [InlineData(null, false)]
+    public void Shell_popups_are_left_on_top(string? className, bool flyout) =>
+        ShellFlyouts.IsFlyout(className).ShouldBe(flyout);
 }

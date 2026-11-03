@@ -13,6 +13,7 @@ public sealed record StartupOptions
     public const string DevCrashSwitch = "--dev-crash";
     public const string DevPipSheetSwitch = "--dev-pip-sheet";
     public const string FindPetSwitch = "--find-pet";
+    public const string DevSwitch = "--dev";
 
     /// <summary>Started by Windows at sign-in: tray only, honour the start delay.</summary>
     public bool Background { get; init; }
@@ -39,6 +40,9 @@ public sealed record StartupOptions
 
     /// <summary>DEBUG builds only: asks the running instance to crash, so scripts can test the crash handler.</summary>
     public bool DevCrash { get; init; }
+
+    /// <summary>DEBUG builds only: run one developer-menu action in the running instance (DeveloperActions ids).</summary>
+    public string? DevAction { get; init; }
 
     /// <summary>DEBUG builds only: render Pip's expression sheet to this PNG and exit.</summary>
     public string? DevPipSheet { get; init; }
@@ -79,6 +83,10 @@ public sealed record StartupOptions
                     break;
                 case DevCrashSwitch:
                     options = options with { DevCrash = true };
+                    break;
+                case DevSwitch when i + 1 < args.Count:
+                    options = options with { DevAction = args[i + 1] };
+                    i++;
                     break;
                 case DevPipSheetSwitch when i + 1 < args.Count:
                     options = options with { DevPipSheet = args[i + 1] };

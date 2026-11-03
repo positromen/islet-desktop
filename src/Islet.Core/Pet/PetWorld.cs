@@ -35,6 +35,26 @@ public static class PetWorld
     }
 }
 
+/// <summary>
+/// PET-04: shell popups the pet must not cover. It re-asserts topmost when the foreground changes
+/// (the taskbar shares the topmost band), except when the new foreground is one of these: the
+/// hidden-icons overflow, Start, search, quick settings and the notification centre.
+/// </summary>
+public static class ShellFlyouts
+{
+    private static readonly HashSet<string> Classes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "NotifyIconOverflowWindow",
+        "TopLevelWindowForOverflowXamlIsland",
+        "Windows.UI.Core.CoreWindow",
+        "XamlExplorerHostIslandWindow",
+        "Shell_InputSwitchTopLevelWindow",
+        "ControlCenterWindow",
+    };
+
+    public static bool IsFlyout(string? className) => className is not null && Classes.Contains(className);
+}
+
 /// <summary>PET-02: walking along a floor at a steady pace; stops at the target or at an edge.</summary>
 public sealed class PetWalker
 {

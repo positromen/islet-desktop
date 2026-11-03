@@ -60,6 +60,11 @@ public partial class App : Application, IShell
         _instance = SingleInstance.Acquire(options.WaitForPid is null ? TimeSpan.Zero : TimeSpan.FromSeconds(10));
         if (!_instance.IsFirst)
         {
+            if (AppInfo.IsDebugBuild && options.DevAction is { } devAction)
+            {
+                System.IO.File.WriteAllText(System.IO.Path.Combine(IsletPaths.ForCurrentUser().Root, DevActionFile), devAction);
+            }
+
             _instance.Signal(options switch
             {
                 { Quit: true } => InstanceCommand.Quit,
@@ -67,6 +72,7 @@ public partial class App : Application, IShell
                 { OpenAgentSettings: true } => InstanceCommand.ShowAgentSettings,
                 { OpenPetSettings: true } => InstanceCommand.ShowPetSettings,
                 { FindPet: true } => InstanceCommand.FindPet,
+                { DevAction: not null } when AppInfo.IsDebugBuild => InstanceCommand.DevAction,
                 _ => InstanceCommand.ShowSettings,
             });
             Shutdown();
@@ -165,6 +171,22 @@ public partial class App : Application, IShell
         {
             Log.Information("Startup cancelled because Islet is quitting");
         }
+    }
+
+    private const string DevActionFile = "dev-action.txt";
+
+    private void RunDevAction()
+    {
+        var file = System.IO.Path.Combine(IsletPaths.ForCurrentUser().Root, DevActionFile);
+        if (!System.IO.File.Exists(file))
+        {
+            return;
+        }
+
+        var id = System.IO.File.ReadAllText(file).Trim();
+        System.IO.File.Delete(file);
+        var ran = Services.GetRequiredService<Islet.App.Developer.DeveloperActions>().Run(id);
+        Log.Information("Developer action {Id}: {Result}", id, ran ? "ran" : "unknown id");
     }
 
     /// <summary>PET-09: the pet pops up next to the pointer.</summary>
@@ -314,6 +336,9 @@ public partial class App : Application, IShell
                 break;
             case InstanceCommand.FindPet:
                 FindPet();
+                break;
+            case InstanceCommand.DevAction when AppInfo.IsDebugBuild:
+                RunDevAction();
                 break;
             case InstanceCommand.DevCrash when AppInfo.IsDebugBuild:
                 CrashNow();
