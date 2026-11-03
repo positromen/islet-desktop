@@ -65,6 +65,10 @@ public sealed class PetController : IAnimated, IDisposable
     private IReadOnlyList<PetFloor> _floors = [];
     private string? _reaction;
     private double _reactionLeft;
+    private readonly SpeechBubbles _bubbles = new();
+    private BubbleWindow? _bubble;
+    private TimeSpan _lastCurious = TimeSpan.FromMinutes(-10);
+    private bool _greeted;
 
     /// <summary>A press that moves less than this is a tap, not a drag (DIPs).</summary>
     private const double DragThreshold = 4;
@@ -104,8 +108,20 @@ public sealed class PetController : IAnimated, IDisposable
 
     public PipExpression Expression => _pip.Expression;
 
-    /// <summary>Set while a speech bubble is up (the sprite character plays its talking clip).</summary>
-    public bool Talking { get; set; }
+    /// <summary>True while a bubble's text types out (the sprite character plays its talking clip).</summary>
+    public bool Talking { get; private set; }
+
+    /// <summary>PET-10: says one of the lines for a moment ("tap", "agent-done", …) in a bubble.</summary>
+    public void Say(string moment)
+    {
+        if (_window?.IsVisible != true)
+        {
+            return;
+        }
+
+        _bubbles.Say(BubbleLines.For(moment, _random));
+        Wake();
+    }
 
     /// <summary>Picks its own behaviours (PET-03); off while a script or the tray drives it.</summary>
     public bool Wandering { get; set; } = true;
@@ -149,6 +165,8 @@ public sealed class PetController : IAnimated, IDisposable
         _renderLoop.Stop(this);
         _window?.Close();
         _window = null;
+        _bubble?.Close();
+        _bubble = null;
     }
 
     bool IAnimated.Tick(double seconds) => Step(seconds, idle: false);
@@ -208,6 +226,8 @@ public sealed class PetController : IAnimated, IDisposable
             }
         }
 
+        UpdateBubble(seconds);
+
         var onGround = _activity is PetActivity.Standing or PetActivity.Walking or PetActivity.Talking or PetActivity.Sitting or PetActivity.Napping;
         if (onGround)
         {
@@ -221,7 +241,7 @@ public sealed class PetController : IAnimated, IDisposable
 
         _pip.Walking = _walker.Walking && onGround;
         _pip.Facing = _walker.Facing;
-        var busy = _pip.Tick(seconds) || !onGround;
+        var busy = _pip.Tick(seconds) || !onGround || Talking;
         _window.Pip.Show(_pip.Pose, _pip.Expression, _activity, _reaction);
         if (!busy && !idle)
         {
@@ -278,6 +298,7 @@ public sealed class PetController : IAnimated, IDisposable
             _logger.LogDebug("Pet shaken while dragged: dizzy");
             _mood.Push(PetSignal.Shaken);
             Sense();
+            Say("shaken");
         }
 
         Wake();
@@ -298,6 +319,7 @@ public sealed class PetController : IAnimated, IDisposable
             _mood.Push(PetSignal.TaskCompleted);
             _pip.Squash(0.15);
             React("laugh", 1.6);
+            Say("tap");
             return;
         }
 
@@ -327,6 +349,10 @@ public sealed class PetController : IAnimated, IDisposable
             _floor = FloorUnder(_physics.X);
             _walker.X = _physics.X;
             _pip.Squash(PetPhysics.SquashFor(speed));
+            if (speed > 900 && _pip.Expression != PipExpression.Dizzy)
+            {
+                Say("landed");
+            }
             _activity = PetActivity.Landing;
             _landingLeft = 0.5;
             _behaviour = PetBehaviour.Idle;
@@ -339,6 +365,29 @@ public sealed class PetController : IAnimated, IDisposable
         _floors.FirstOrDefault(f => x >= f.Left && x < f.Right) is { Display: not null } hit
             ? hit
             : _floors.MinBy(f => Math.Min(Math.Abs(x - f.Left), Math.Abs(x - f.Right)));
+
+    // PET-10: the bubble follows the pet's head and stays inside the work area.
+    private void UpdateBubble(double seconds)
+    {
+        if (_window is null || !_bubbles.Tick(seconds) || _bubbles.Current is not { } frame)
+        {
+            Talking = false;
+            _bubble?.Hide();
+            return;
+        }
+
+        Talking = frame.Typing;
+        _bubble ??= new BubbleWindow();
+        var ground = _window.GroundPoint;
+        var headTop = ground.Y - (_window.Pip.StandingHeight * _scale);
+        var area = Displays.All().FirstOrDefault(d => d.DeviceName == _floor.Display) is { } display
+            ? (Left: display.WorkArea.Left / display.Scale, Top: display.WorkArea.Top / display.Scale, Right: display.WorkArea.Right / display.Scale)
+            : (Left: _floor.Left, Top: 0.0, Right: _floor.Right);
+        var below = headTop - 60 < area.Top;
+        var size = _bubble.Show(frame, below);
+        var (left, top, tail, _) = BubbleLayout.Place(ground.X, headTop, ground.Y, size.Width, size.Height, area.Left, area.Top, area.Right);
+        _bubble.PlaceAt(left, top, tail);
+    }
 
     // PET-03: when the current behaviour runs out, the picker chooses the next one.
     private void Live(double seconds)
@@ -406,6 +455,11 @@ public sealed class PetController : IAnimated, IDisposable
             {
                 _lastCursorPush = _clock.Elapsed;
                 _mood.Push(PetSignal.CursorNear);
+                if (_clock.Elapsed - _lastCurious > TimeSpan.FromMinutes(3))
+                {
+                    _lastCurious = _clock.Elapsed;
+                    Say("curious");
+                }
             }
 
             _cursorNear = near;
@@ -433,6 +487,7 @@ public sealed class PetController : IAnimated, IDisposable
         _reaction = null;
         _behaviour = PetBehaviour.Idle;
         _logger.LogInformation("Pet fell asleep");
+        Say("sleepy");
         Wake();
     }
 
@@ -442,6 +497,7 @@ public sealed class PetController : IAnimated, IDisposable
         _behaviourLeft = 3;
         _pip.SetExpression(BehaviourPicker.ExpressionFor(_mood.Tick()));
         React("yawn", 2);
+        Say("woke");
         _logger.LogInformation("Pet woke up");
     }
 
@@ -503,6 +559,8 @@ public sealed class PetController : IAnimated, IDisposable
             StopIdle();
             _renderLoop.Stop(this);
             _window?.Hide();
+            _bubbles.Clear();
+            _bubble?.Hide();
             return;
         }
 
@@ -533,12 +591,19 @@ public sealed class PetController : IAnimated, IDisposable
         _window.SetScale(_scale);
         _window.Opacity = pet.OpacityPercent / 100.0;
         Place();
+        var greet = !_window.IsVisible && _character is not null && !_greeted;
         if (!_window.IsVisible)
         {
             _window.Show();
         }
 
         Wake();
+        if (greet)
+        {
+            // A hello when the pet first appears this session.
+            _greeted = true;
+            Say("hello");
+        }
     }
 
     /// <summary>Re-reads the floor for Pip's display (or the primary if it went away). True if it changed.</summary>

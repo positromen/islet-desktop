@@ -37,6 +37,8 @@ public sealed class SpriteVisual : PetVisual
 
     public override double HalfWidth => 28;
 
+    public override double StandingHeight => CharacterHeight;
+
     public override void Show(PipPose pose, PipExpression expression, PetActivity activity, string? reaction)
     {
         _reaction = reaction;

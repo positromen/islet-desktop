@@ -25,6 +25,9 @@ public abstract class PetVisual : FrameworkElement
     /// <summary>Window size at 100%, with room for the widest pose, squash and tilt.</summary>
     public abstract Size Box { get; }
 
+    /// <summary>How tall the character stands at 100% (the bubble sits just above it).</summary>
+    public abstract double StandingHeight { get; }
+
     /// <summary>Half the footprint at 100%, so the body never hangs past a screen edge.</summary>
     public abstract double HalfWidth { get; }
 
