@@ -139,6 +139,7 @@ public sealed class MixerView : StackPanel
             Panel.Children.Add(name);
 
             _slider = new Slider { Minimum = 0, Maximum = 100, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0), IsMoveToPointEnabled = true };
+            IslandStyles.AccentSlider(_slider, owner._palette.Accent);
             System.Windows.Automation.AutomationProperties.SetName(_slider, $"{app.Name} volume");
             _slider.ValueChanged += (_, e) =>
             {

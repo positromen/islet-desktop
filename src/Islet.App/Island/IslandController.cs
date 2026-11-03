@@ -154,6 +154,18 @@ public sealed class IslandController : IslandHost, IDisposable
         target?.ToggleFromShortcut(Settings.TakeFocusWithShortcut);
     }
 
+    /// <summary>Expands the island (on the pointer's display) on one mode, e.g. "controls"; already open → just switches.</summary>
+    public void Open(string moduleId)
+    {
+        _modules?.Select(moduleId);
+        var pointerDisplay = Displays.UnderCursor()?.DeviceName;
+        var target = (pointerDisplay is not null ? _instances.GetValueOrDefault(pointerDisplay) : null) ?? _instances.Values.FirstOrDefault();
+        if (target is { State: not IslandState.Expanded })
+        {
+            target.ToggleFromShortcut(takeFocus: false);
+        }
+    }
+
     /// <summary>Where a decision card goes: the island on the display under the pointer, else the first one.</summary>
     public (DisplayInfo Display, IslandEdge Edge, double Extent)? CardAnchor()
     {

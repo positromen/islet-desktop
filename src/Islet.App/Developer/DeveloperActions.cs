@@ -13,11 +13,11 @@ public sealed record DeveloperAction(string Id, string? Group, string Label, Act
 /// SPEC §3.3 developer tools (DEBUG builds): the single list behind the tray's Developer menu and
 /// the <c>--dev &lt;id&gt;</c> switch, so scripts exercise exactly what the menu items run.
 /// </summary>
-public sealed class DeveloperActions(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities)
+public sealed class DeveloperActions(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island)
 {
     public const string HudId = "hud";
 
-    public IReadOnlyList<DeveloperAction> All { get; } = Build(shell, pet, reactions, power, activities);
+    public IReadOnlyList<DeveloperAction> All { get; } = Build(shell, pet, reactions, power, activities, island);
 
     public bool Run(string id)
     {
@@ -26,7 +26,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         return action is not null;
     }
 
-    private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities)
+    private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island)
     {
         var all = new List<DeveloperAction> { new(HudId, null, "Show HUD", shell.ToggleHud) };
         foreach (var priority in new[] { ActivityPriority.Critical, ActivityPriority.High, ActivityPriority.Normal, ActivityPriority.Low, ActivityPriority.Ambient })
@@ -66,6 +66,11 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         })
         {
             all.Add(new(id, "Fake device event", label, () => activities.Post(activity)));
+        }
+
+        foreach (var mode in new[] { "music", "agents", "controls", "status", "calendar" })
+        {
+            all.Add(new($"open-{mode}", "Open island on", mode, () => island.Open(mode)));
         }
 
         all.Add(new("pet-hot", null, "Pet: hot CPU", reactions.FakeHot));

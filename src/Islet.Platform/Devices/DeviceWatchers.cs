@@ -60,7 +60,7 @@ public sealed class DeviceWatchers(ILogger<DeviceWatchers> logger) : IDisposable
             _usb.Start();
 
             _bluetooth = DeviceInformation.CreateWatcher(BluetoothAqs, [IsConnected, IsPaired, Battery, AepContainer], DeviceInformationKind.AssociationEndpoint);
-            _bluetooth.Added += (_, info) => Add(info.Id, DeviceKind.Bluetooth, info.Name, Flag(info.Properties, IsConnected), Level(info.Properties), announce: false);
+            _bluetooth.Added += (_, info) => Add(info.Id, DeviceKind.Bluetooth, info.Name, Flag(info.Properties, IsConnected), Level(info.Properties), announce: false, info.Properties.TryGetValue(AepContainer, out var c) && c is Guid g ? g : null);
             _bluetooth.Updated += (_, update) => UpdateBluetooth(update);
             _bluetooth.Removed += (_, update) => Remove(update.Id, announce: false);
             _bluetooth.EnumerationCompleted += (_, _) => _bluetoothReady = true;
@@ -109,14 +109,14 @@ public sealed class DeviceWatchers(ILogger<DeviceWatchers> logger) : IDisposable
         }
     }
 
-    private void Add(string id, DeviceKind kind, string name, bool connected, int? battery, bool announce)
+    private void Add(string id, DeviceKind kind, string name, bool connected, int? battery, bool announce, Guid? container = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
             return;
         }
 
-        var entry = new DeviceEntry(id, kind, name.Trim(), connected, battery);
+        var entry = new DeviceEntry(id, kind, name.Trim(), connected, battery, container);
         lock (_gate)
         {
             _devices[id] = entry;

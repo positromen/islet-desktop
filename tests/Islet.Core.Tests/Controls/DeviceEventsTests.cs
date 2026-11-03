@@ -36,3 +36,21 @@ public sealed class DeviceEventsTests
     public void Titles_read_naturally() =>
         (DeviceAlertGate.Title(" SanDisk Ultra ", true), DeviceAlertGate.Title("SanDisk Ultra", false)).ShouldBe(("SanDisk Ultra connected", "SanDisk Ultra removed"));
 }
+
+public sealed class DeviceListTests
+{
+    [Fact]
+    public void A_dual_mode_headset_is_one_row_with_its_battery()
+    {
+        var list = DeviceList.Merge(
+        [
+            new("a", DeviceKind.Bluetooth, "JBL Tune 770NC", Connected: false, Battery: null),
+            new("b", DeviceKind.Bluetooth, "JBL Tune 770NC", Connected: true, Battery: 80),
+            new("c", DeviceKind.Bluetooth, "Stone Ignite", Connected: false, Battery: null),
+            new("d", DeviceKind.UsbStorage, "SanDisk", Connected: true, Battery: null),
+        ]);
+        list.Select(d => d.Name).ShouldBe(["SanDisk", "JBL Tune 770NC", "Stone Ignite"]);
+        var jbl = list.Single(d => d.Name == "JBL Tune 770NC");
+        (jbl.Connected, jbl.Battery).ShouldBe((true, 80));
+    }
+}

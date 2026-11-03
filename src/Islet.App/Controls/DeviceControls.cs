@@ -16,11 +16,26 @@ public sealed class DeviceControls(DeviceWatchers watchers, IActivityEngine acti
     public const string ActivityId = Islet.Core.Pet.PetActivityReactions.UsbId;
 
     private readonly DeviceAlertGate _gate = new(time);
+    private IReadOnlyDictionary<Guid, (string Name, int Level)> _batteries = new Dictionary<Guid, (string, int)>();
 
     /// <summary>Raised on the UI thread when the device list changes.</summary>
     public event EventHandler? Changed;
 
-    public IReadOnlyList<DeviceEntry> Devices => watchers.Devices;
+    /// <summary>
+    /// Devices with headset battery levels (CTL-20) from their hands-free PnP device. Windows keeps
+    /// the last level after a headset disconnects, so, like Windows Settings, a level shows only
+    /// while the device is connected.
+    /// </summary>
+    public IReadOnlyList<DeviceEntry> Devices => [.. DeviceList.Merge(
+        watchers.Devices.Select(d => d.Battery is null && d.Container is { } c && _batteries.TryGetValue(c, out var b) ? d with { Battery = b.Level } : d))
+        .Select(d => d.Connected || d.Kind == DeviceKind.UsbStorage ? d : d with { Battery = null })];
+
+    /// <summary>Re-reads headset battery levels (slow: a device query); the Controls mode calls it when it opens.</summary>
+    public async Task RefreshBatteriesAsync()
+    {
+        _batteries = await DeviceWatchers.BatteryByContainerAsync().ConfigureAwait(true);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
 
     public void Start()
     {

@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M5 — Command center (M4 built; owner's live checks still open)
-Current task: M5 task 7, Controls mode in the island
+Current task: M5 task 8, volume keys OSD, exit demo, measurements
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -67,7 +67,7 @@ M5 (docs/plans/M5.md):
 - [x] 4. Battery and power: PowerManager readings (hidden without a battery); island alerts for plugged in (green), unplugged, fully charged and low at 20/10/5% (configurable; each once per discharge, one alert for a big drop, the lowest red at High priority); battery saver state with an ms-settings fallback (no public toggle, FEASIBILITY.md); glyphs checked against Segoe Fluent Icons; tray Developer → Fake battery drives both the island and the pet
 - [x] 5. Network, radios, Do Not Disturb: offline/limited/online live with SSID, bars and band (here: Wi-Fi · GharConnect · 5 GHz); island activities when going offline and coming back; Wi-Fi and Bluetooth switchable through Windows.Devices.Radios (access Allowed, both on; switching is an owner check), else ms-settings with the reason; DND = Islet's own, Windows' has no public toggle (FEASIBILITY.md)
 - [x] 6. Devices and USB alerts: DeviceWatcher for removable drives and paired Bluetooth (classic + LE, connected state); devices present at start never announced; USB plug/unplug → one island activity each (1 s gate, tested); earbud battery found on the hands-free PnP device by container (OnePlus Nord Buds 3 Pro 100%, Stone Ignite 60%, JBL 80%); L/R/case not exposed, so CTL-21 stays off (FEASIBILITY.md); the pet reacts to headphones, USB and network events with its own pose and line (Developer → Fake device event). Owner check: a flash drive
-- [ ] 7. Controls mode in the island
+- [x] 7. Controls mode in the island: tiles (Wi-Fi, Bluetooth, mic, Islet focus, battery saver → settings), volume with mute, brightness per screen (DDC/CI calls queued one at a time), battery and network line, Apps page (per-app mixer) and Devices page (one row per headset, battery while connected); island-accent sliders; every control a named button or slider (UIA pressed Apps, Back, Devices); Developer → Open island on <mode>; screenshots m5-controls*
 - [ ] 8. Volume keys OSD, exit demo, measurements
 
 M4 (docs/plans/M4.md):
