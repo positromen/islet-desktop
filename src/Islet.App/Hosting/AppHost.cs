@@ -1,0 +1,67 @@
+using System.IO;
+using Islet.App.Diagnostics;
+using Islet.Core;
+using Islet.Core.Capabilities;
+using Islet.Core.Diagnostics;
+using Islet.Core.Settings;
+using Islet.Core.Signals;
+using Islet.Core.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Serilog;
+using Serilog.Events;
+
+namespace Islet.App.Hosting;
+
+/// <summary>Builds the generic host: logging plus every service, registered for dependency injection.</summary>
+internal static class AppHost
+{
+    public static void ConfigureLogging(IsletPaths paths, RecentLog recentLog)
+    {
+        Log.Logger = new LoggerConfiguration()
+            .MinimumLevel.Is(AppInfo.IsDebugBuild ? LogEventLevel.Debug : LogEventLevel.Information)
+            .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+            .Enrich.FromLogContext()
+            .WriteTo.File(
+                Path.Combine(paths.Logs, "islet-.log"),
+                rollingInterval: RollingInterval.Day,
+                retainedFileTimeLimit: TimeSpan.FromDays(7),
+                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext} {Message:lj}{NewLine}{Exception}",
+                formatProvider: System.Globalization.CultureInfo.InvariantCulture)
+            .WriteTo.Sink(new RecentLogSink(recentLog))
+            .CreateLogger();
+    }
+
+    public static IHost Build(string[] args, IsletPaths paths, AppInfo info, RecentLog recentLog, CrashPolicy crashPolicy)
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            Args = args,
+            ApplicationName = Branding.AppName,
+            ContentRootPath = AppContext.BaseDirectory,
+            EnvironmentName = AppInfo.IsDebugBuild ? Environments.Development : Environments.Production,
+        });
+
+        builder.Services.AddSerilog(Log.Logger, dispose: false);
+
+        builder.Services.AddSingleton(paths);
+        builder.Services.AddSingleton(info);
+        builder.Services.AddSingleton(recentLog);
+        builder.Services.AddSingleton<IRecentLog>(recentLog);
+        builder.Services.AddSingleton(crashPolicy);
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton(Redactor.ForCurrentUser());
+
+        builder.Services.AddSingleton<ISignalBus, SignalBus>();
+        builder.Services.AddSingleton<ICapabilityRegistry, CapabilityRegistry>();
+        builder.Services.AddSingleton<ISettingsService>(sp => new SettingsService(
+            paths,
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SettingsService>>(),
+            sp.GetRequiredService<TimeProvider>()));
+        builder.Services.AddSingleton<IIsletDatabase>(sp => new IsletDatabase(
+            paths,
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<IsletDatabase>>()));
+
+        return builder.Build();
+    }
+}

@@ -1,0 +1,67 @@
+using System.Globalization;
+
+namespace Islet.Core;
+
+/// <summary>Command-line switches for Islet.exe.</summary>
+public sealed record StartupOptions
+{
+    public const string BackgroundSwitch = "--background";
+    public const string SafeModeSwitch = "--safe-mode";
+    public const string OpenSettingsSwitch = "--open-settings";
+    public const string QuitSwitch = "--quit";
+    public const string WaitForPidSwitch = "--wait-for-pid";
+    public const string DevCrashSwitch = "--dev-crash";
+
+    /// <summary>Started by Windows at sign-in: tray only, honour the start delay.</summary>
+    public bool Background { get; init; }
+
+    /// <summary>PLT-21: software rendering, no effects or animations.</summary>
+    public bool SafeMode { get; init; }
+
+    public bool OpenSettings { get; init; }
+
+    /// <summary>Asks the running instance to quit (used by scripts/stop.ps1).</summary>
+    public bool Quit { get; init; }
+
+    /// <summary>After a crash restart: wait for the old process to exit before taking the single-instance lock.</summary>
+    public int? WaitForPid { get; init; }
+
+    /// <summary>DEBUG builds only: asks the running instance to crash, so scripts can test the crash handler.</summary>
+    public bool DevCrash { get; init; }
+
+    public static StartupOptions Parse(IReadOnlyList<string> args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        var options = new StartupOptions();
+        for (var i = 0; i < args.Count; i++)
+        {
+            switch (args[i].ToLowerInvariant())
+            {
+                case BackgroundSwitch:
+                    options = options with { Background = true };
+                    break;
+                case SafeModeSwitch:
+                    options = options with { SafeMode = true };
+                    break;
+                case OpenSettingsSwitch:
+                    options = options with { OpenSettings = true };
+                    break;
+                case QuitSwitch:
+                    options = options with { Quit = true };
+                    break;
+                case DevCrashSwitch:
+                    options = options with { DevCrash = true };
+                    break;
+                case WaitForPidSwitch when i + 1 < args.Count
+                    && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out var pid):
+                    options = options with { WaitForPid = pid };
+                    i++;
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        return options;
+    }
+}

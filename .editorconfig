@@ -24,6 +24,15 @@ csharp_style_var_elsewhere = true:suggestion
 dotnet_style_readonly_field = true:warning
 dotnet_diagnostic.IDE0005.severity = warning
 
+# Constants are PascalCase (more specific, so it wins over the field rule)
+dotnet_naming_rule.constants_pascal.symbols = constants
+dotnet_naming_rule.constants_pascal.style = pascal
+dotnet_naming_rule.constants_pascal.severity = warning
+dotnet_naming_symbols.constants.applicable_kinds = field
+dotnet_naming_symbols.constants.applicable_accessibilities = *
+dotnet_naming_symbols.constants.required_modifiers = const
+dotnet_naming_style.pascal.capitalization = pascal_case
+
 # Private fields are _camelCase
 dotnet_naming_rule.private_fields_underscore.symbols = private_fields
 dotnet_naming_rule.private_fields_underscore.style = underscore_camel
