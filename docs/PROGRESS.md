@@ -1,7 +1,7 @@
 # Progress
 
-Current milestone: M1 — Island shell (DESIGN.md approved 2026-11-03)
-Current task: M1 task 5 (modes, module toggles, mouse gestures)
+Current milestone: M2 — Music (not started)
+Current task: none (M1 done 2026-11-03; owner's exit-demo checks pending)
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -24,7 +24,7 @@ Checked 2026-11-03.
 
 ## Milestones
 - [x] M0 Foundations (2026-11-03)
-- [ ] M1 Island shell
+- [x] M1 Island shell (2026-11-03; second-monitor and game checks pending with the owner)
 - [ ] M2 Music
 - [ ] M3 Agent hub v1 (Claude Code)
 - [ ] M4 Pet v1 (Pip)
@@ -55,10 +55,24 @@ M1 (docs/plans/M1.md), self-verified:
 - [x] 2. HookThread, global shortcuts, render loop tracking
 - [x] 3. Island window and surface: three styles, themes, opacity
 - [x] 4. States and motion: peek, expand, collapse, pin
-- [ ] 5. Modes, module toggles, mouse gestures
-- [ ] 6. Docking, multiple monitors, move and resize (+ ISL-19 AppBar, off by default)
-- [ ] 7. Fullscreen hide and maximized compaction
-- [ ] 8. Accent, island settings page, developer activities, exit demo
+- [x] 5. Modes, module toggles, mouse gestures
+- [x] 6. Docking, multiple monitors, move and resize (+ ISL-19 AppBar, off by default)
+- [x] 7. Fullscreen hide and maximized compaction
+- [x] 8. Accent, island settings page, developer activities, exit demo
+
+## M1 exit demo
+Seen in the real app (screenshots in artifacts/screens/m1-*):
+- [x] Notch, capsule and minimal at the top centre; only the shape catches clicks
+- [x] Hover peeks, click expands with a spring; click-away, Esc and auto-collapse close it; double-click pins
+- [x] Four placeholder modes switch (←/→, Shift+wheel, clicking the mode row) with a slide; height follows the mode
+- [x] Docks left and right (Alt+drag along the edge, resize grip, saved per display)
+- [x] A full-screen window hides it; it's back ~100 ms after; a maximized window makes it Minimal
+- [x] Theme, accent (lagoon, custom, Windows, wallpaper) and opacity change live from settings > Island
+- [x] Ctrl+Alt+I opens it with keyboard focus and hands focus back; tray shows/hides it
+- [x] Developer menu posts activities by priority; Critical interrupts, Low waits
+- [x] Idle CPU 0.000% over 60 s with the island visible
+- [ ] Owner: plug in the external monitor (islands re-place; "All displays" shows one per display)
+- [ ] Owner: an F11 browser video and a full-screen game hide it on that display only
 
 ## M0 exit demo (all seen in the real app, screenshots in artifacts/screens/)
 - [x] Tray icon appears; menu: Open settings, Developer (Show HUD, Crash now), Quit Islet
@@ -69,6 +83,11 @@ M1 (docs/plans/M1.md), self-verified:
 - [x] `/verify` all green: build with warnings as errors, 57 tests, format
 
 ## Wins
+- ✅ Island settings page; accents from lagoon, custom, Windows or each display's wallpaper (OKLab k-means + contrast guard)
+- ✅ Activities show in the island with a glow; developer menu posts them by priority
+- ✅ Hides for full-screen apps, goes Minimal for maximized windows, per display
+- ✅ One island per display; side docks; Alt+drag and resize saved; optional AppBar reservation
+- ✅ Four modes with the mode row; disabled modes aren't loaded
 - ✅ Island states: hover peeks, click expands with the spring, click-away/Esc/auto-collapse, double-click pins; Ctrl+Alt+I opens with keyboard focus and hands it back
 - ✅ Notch (concave ears), capsule and minimal render live; only the shape catches clicks
 - ✅ Hook thread + global shortcuts with conflict reporting; HUD shows fps, render callbacks, timers
@@ -85,9 +104,13 @@ M1 (docs/plans/M1.md), self-verified:
 ## Performance log
 | Milestone | Idle CPU | Active CPU | RAM | Notes |
 |---|---|---|---|---|
+| M1 | 0.000% (60 s, island visible) | ~1 frame per state change; render loop detached at rest | 38.8 MB private working set (island visible) | Warm start ~250–600 ms. Fixed: system-wide WinEvent location hook cost 0.44% idle; now scoped to the foreground process |
 | M0 | 0.002% (60 s, tray only) | n/a (no island yet) | 27.7 MB private working set idle; settings window open 47 MB, 7.5 MB above baseline 35 s after closing | Warm start 233–249 ms to "Started". Wake-ups: no timers while idle (HUD and Diagnostics tick only while visible). Measured with Win32_PerfFormattedData_PerfProc_Process |
 
 ## Known issues and follow-ups
+- Not tested here (one display): hot-plug re-placement, All displays, Follow active window, per-display DPI. Code paths exist; needs the owner's external monitor.
+- ISL-14 album-art glow and real mode content arrive in M2, M5, M6, M7. "Chosen display" placement exists in settings data but has no picker yet (shows as Main display).
+- Activity glow is drawn as 6 soft rings (no blur effect); revisit with a cached bitmap if it looks banded on light wallpapers.
 - NativeAOT publish needs the VS Installer folder on PATH (vcvarsall calls vswhere.exe); `scripts/publish-cli.ps1` adds it.
 - UI Automation clients (screen readers, test scripts) hold WPF automation peers, so a closed settings window can stay in memory until the client lets go. Without a client it is collected within ~2 s.
 - Windows 11 puts new tray icons in the overflow; drag it to the taskbar to keep it visible.
@@ -97,7 +120,7 @@ M1 (docs/plans/M1.md), self-verified:
 - Second-launch forwarding uses named events for now; full argument forwarding over the secured pipe comes with PLT-03 (M3).
 
 ## Session handoff
-- M1 tasks 1–4 done (126 tests). Owner decisions: DESIGN approved; ISL-19 AppBar built but off by default; shortcut focus is a setting (on by default); Ctrl+Alt+I opens/closes, tray shows/hides.
-- Next: task 5 (IIslandModule + four placeholder modes, mode row, Shift+wheel and ←/→, right-click menu).
-- Settings records use `set` (not `init`): the STJ source generator wipes defaults of missing init keys.
+- M1 done: 8 tasks, 164 tests, exit demo seen except the two hardware checks above.
+- Next: M2 planning (Music: GSMTC sessions, artwork glow ISL-14, visualizer, lyrics; ACT-13 Quiet Feed needs the owner's confirmation per Appendix A).
+- Owner decisions so far: DESIGN approved; AppBar off by default; shortcut focus is a setting; Ctrl+Alt+I opens/closes, tray shows/hides.
 - Local commits only; nothing pushed.

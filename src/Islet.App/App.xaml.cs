@@ -208,6 +208,25 @@ public partial class App : Application, IShell
 
     public void CrashNow() => throw new InvalidOperationException("Crash now (developer menu)");
 
+    private int _testActivity;
+
+    public void PostTestActivity(Islet.Core.Activities.ActivityPriority priority)
+    {
+        var (title, subtitle, glyph, color) = priority switch
+        {
+            Islet.Core.Activities.ActivityPriority.Critical => ("Battery at 5%", "Plug in now", "\uE850", "#FF4D4F"),
+            Islet.Core.Activities.ActivityPriority.High => ("Build failed", "2 errors", "\uE7BA", "#FFB020"),
+            Islet.Core.Activities.ActivityPriority.Normal => ("Download complete", "report.pdf", "\uE896", "#34C77B"),
+            Islet.Core.Activities.ActivityPriority.Low => ("Backup finished", null, "\uE73E", null),
+            _ => ("Timer", "04:59", "\uE916", null),
+        };
+        var id = $"dev-{++_testActivity}";
+        Services.GetRequiredService<Islet.Core.Activities.IActivityEngine>().Post(new Islet.Core.Activities.ActivityRequest(
+            id, "developer", priority, title, subtitle, glyph, color,
+            Duration: priority == Islet.Core.Activities.ActivityPriority.Ambient ? TimeSpan.FromSeconds(20) : TimeSpan.FromSeconds(6)));
+        Log.Information("Developer activity posted: {Priority}", priority);
+    }
+
     public async Task QuitAsync()
     {
         if (_quitting)

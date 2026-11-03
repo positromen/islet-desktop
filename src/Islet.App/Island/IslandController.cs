@@ -1,11 +1,11 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using Islet.App.Hosting;
 using Islet.App.Island.Modes;
 using Islet.App.Motion;
 using Islet.App.Shell;
 using Islet.App.Themes;
+using Islet.Core.Activities;
 using Islet.Core.Island;
 using Islet.Core.Settings;
 using Islet.Platform.Displays;
@@ -48,6 +48,8 @@ public sealed class IslandController : IslandHost, IDisposable
     private readonly AppInfo _info;
     private readonly MouseClickWatcher _clicks;
     private readonly ForegroundWatcher _foreground;
+    private readonly AccentResolver _accents;
+    private readonly IActivityEngine _activities;
     private readonly IShell _shell;
     private readonly ILogger<IslandController> _logger;
     private readonly Dictionary<string, IslandInstance> _instances = [];
@@ -57,8 +59,17 @@ public sealed class IslandController : IslandHost, IDisposable
     private bool _clickHookOn;
     private ForegroundInfo? _lastForeground;
 
-    public IslandController(ISettingsService settings, RenderLoop renderLoop, AppInfo info, MouseClickWatcher clicks, ForegroundWatcher foreground, IShell shell, ILogger<IslandController> logger)
+    public IslandController(ISettingsService settings, RenderLoop renderLoop, AppInfo info, MouseClickWatcher clicks, ForegroundWatcher foreground, AccentResolver accents, IActivityEngine activities, IShell shell, ILogger<IslandController> logger)
     {
+        _accents = accents;
+        _activities = activities;
+        _activities.Changed += (_, snapshot) => Application.Current.Dispatcher.BeginInvoke(() =>
+        {
+            foreach (var instance in _instances.Values)
+            {
+                instance.SetActivity(snapshot.Owner ?? snapshot.Ambient);
+            }
+        });
         _foreground = foreground;
         _foreground.Changed += (_, info) => Application.Current.Dispatcher.BeginInvoke(() => OnForeground(info));
         _settings = settings;
@@ -125,7 +136,7 @@ public sealed class IslandController : IslandHost, IDisposable
     public void Apply()
     {
         var island = Settings;
-        Palette = IslandPalette.Resolve(island, AccentFor(island));
+        Palette = IslandPalette.Resolve(island, IslandPalette.Lagoon);
         EnsureModules(island);
 
         // Changing the edge rebuilds the windows (their size and shape orientation differ).
@@ -153,7 +164,10 @@ public sealed class IslandController : IslandHost, IDisposable
                 _logger.LogInformation("Island on {Display} ({Edge}, scale {Scale})", display.DeviceName, island.Edge, display.Scale);
             }
 
-            instance.Apply(display, island, Palette);
+            // Accent per display: with the wallpaper source each display takes its own colour (ISL-15).
+            var palette = IslandPalette.Resolve(island, _accents.For(island, display, Palette.Surface));
+            instance.Apply(display, island, palette);
+            instance.SetActivity(_activities.Current.Owner ?? _activities.Current.Ambient);
             instance.SetSuppression(VisibilityRules.For(display.DeviceName, _lastForeground, island));
         }
 
@@ -279,7 +293,8 @@ public sealed class IslandController : IslandHost, IDisposable
 
     private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
     {
-        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle or UserPreferenceCategory.Color)
+        // Desktop = wallpaper changed; General/Color = theme or accent changed.
+        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle or UserPreferenceCategory.Color or UserPreferenceCategory.Desktop)
         {
             Application.Current.Dispatcher.BeginInvoke(Apply);
         }
@@ -331,10 +346,4 @@ public sealed class IslandController : IslandHost, IDisposable
         item.Click += (_, _) => choose();
         return item;
     }
-
-    private static Color AccentFor(IslandSettings island) => island.Accent switch
-    {
-        AccentSource.Custom => IslandPalette.ParseColor(island.CustomAccent, IslandPalette.Lagoon),
-        _ => IslandPalette.Lagoon,
-    };
 }

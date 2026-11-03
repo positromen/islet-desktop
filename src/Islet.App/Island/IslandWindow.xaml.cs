@@ -179,6 +179,8 @@ public partial class IslandWindow : Window, IAnimated
 
     public void SetPeekText(string text) => PeekLine.Text = text;
 
+    public void SetGlow(Color? color) => Surface.SetGlow(color);
+
     public void SetExpandedContent(object content) => ExpandedHost.Content = content;
 
     public void SetTarget(ShapeTarget target, IslandState content, SpringParameters motion)

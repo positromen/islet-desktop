@@ -5,6 +5,7 @@ using H.NotifyIcon;
 using Islet.App.Hosting;
 using Islet.App.Shell;
 using Islet.Core;
+using Islet.Core.Activities;
 using Islet.Platform.Windows;
 using Microsoft.Extensions.Logging;
 
@@ -33,6 +34,13 @@ internal sealed class TrayIconHost(IShell shell, ILogger<TrayIconHost> logger) :
             var hud = new MenuItem { Header = "Show HUD", IsCheckable = true };
             hud.Click += (_, _) => shell.ToggleHud();
             developer.Items.Add(hud);
+            var post = new MenuItem { Header = "Post activity" };
+            foreach (var priority in new[] { ActivityPriority.Critical, ActivityPriority.High, ActivityPriority.Normal, ActivityPriority.Low, ActivityPriority.Ambient })
+            {
+                post.Items.Add(Item(priority.ToString(), () => shell.PostTestActivity(priority)));
+            }
+
+            developer.Items.Add(post);
             developer.Items.Add(Item("Crash now", shell.CrashNow));
             menu.Opened += (_, _) => hud.IsChecked = shell.IsHudVisible;
             menu.Items.Add(new Separator());

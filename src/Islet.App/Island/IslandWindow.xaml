@@ -21,7 +21,7 @@
     <Canvas x:Name="ContentLayer">
       <Ellipse x:Name="AccentDot" Width="8" Height="8" IsHitTestVisible="False" />
       <TextBlock x:Name="PeekLine"
-                 FontFamily="Segoe UI Variable Text, Segoe UI"
+                 FontFamily="Segoe UI Variable Text, Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI"
                  FontSize="12"
                  FontWeight="SemiBold"
                  TextTrimming="CharacterEllipsis"

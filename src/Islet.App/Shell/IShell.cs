@@ -19,4 +19,7 @@ public interface IShell
 
     /// <summary>Developer menu: throws on the UI thread to prove the crash handler.</summary>
     void CrashNow();
+
+    /// <summary>Developer menu: posts a sample activity so priorities can be tried live.</summary>
+    void PostTestActivity(Islet.Core.Activities.ActivityPriority priority);
 }

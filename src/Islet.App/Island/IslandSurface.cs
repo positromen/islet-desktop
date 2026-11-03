@@ -14,14 +14,25 @@ public sealed class IslandSurface : FrameworkElement
     // A near-invisible pad makes the 5 DIP minimal bar easy to hover; alpha 1 still hit-tests.
     private static readonly Brush HitPad = Frozen(Color.FromArgb(1, 0, 0, 0));
     private const double MinimalHitDepth = 14;
+    private const int GlowRings = 6;
 
     private ShapeTarget _shape;
     private IslandEdge _edge;
     private Brush _fill = Brushes.Black;
     private Pen? _stroke;
+    private Brush[] _glow = [];
 
     /// <summary>Where the shape is, in this element's coordinates (content is laid out inside it).</summary>
     public Rect ShapeBounds { get; private set; }
+
+    /// <summary>Soft outer glow in an activity's colour (DESIGN.md §4.5: 24 DIP at 35%), drawn as rings, no blur effect.</summary>
+    public void SetGlow(Color? color)
+    {
+        _glow = color is { } c
+            ? [.. Enumerable.Range(0, GlowRings).Select(i => Frozen(Color.FromArgb((byte)(255 * 0.35 * (GlowRings - i) / 21), c.R, c.G, c.B)))]
+            : [];
+        InvalidateVisual();
+    }
 
     public void Update(ShapeTarget shape, IslandEdge edge, Color surface, double surfaceOpacity, Brush? stroke)
     {
@@ -54,6 +65,15 @@ public sealed class IslandSurface : FrameworkElement
         if (_shape.Across < MinimalHitDepth)
         {
             drawingContext.DrawRectangle(HitPad, null, BoundsFor(_shape with { Across = MinimalHitDepth, Gap = 0 }));
+        }
+
+        for (var i = _glow.Length - 1; i >= 0; i--)
+        {
+            var grow = 4.0 * (i + 1);
+            var ring = ShapeBounds;
+            ring.Inflate(grow, grow);
+            var r = Math.Min(_shape.CornerRadius + grow, Math.Min(ring.Width, ring.Height) / 2);
+            drawingContext.DrawRoundedRectangle(_glow[i], null, ring, r, r);
         }
 
         drawingContext.DrawGeometry(_fill, _stroke, BuildGeometry());

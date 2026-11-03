@@ -82,6 +82,7 @@ internal static class AppHost
         builder.Services.AddSingleton<ForegroundWatcher>();
         builder.Services.AddSingleton<RenderLoop>();
         builder.Services.AddSingleton<IslandController>();
+        builder.Services.AddSingleton<Islet.App.Themes.AccentResolver>();
         builder.Services.AddSingleton<IActivityEngine, ActivityEngine>();
         foreach (var probe in Probes.All)
         {

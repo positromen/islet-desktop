@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using Islet.App.Themes;
+using Islet.Core.Activities;
 using Islet.Core.Island;
 using Islet.Core.Motion;
 using Islet.Platform.Displays;
@@ -28,6 +29,7 @@ internal sealed class IslandInstance : IDisposable
     private int _hideVersion;
     private nint _focusToRestore;
     private IslandSuppression _suppression;
+    private ActivityRequest? _activity;
 
     public IslandInstance(IslandHost host, DisplayInfo display, IslandEdge edge)
     {
@@ -88,7 +90,7 @@ internal sealed class IslandInstance : IDisposable
 
         Place();
         UpdateAppBar(island);
-        Window.SetTarget(Target(_machine.State), _machine.State, SpringParameters.Smooth);
+        Window.SetTarget(Target(_machine.State), ContentFor(_machine.State), SpringParameters.Smooth);
     }
 
     /// <summary>ISL-07/08: a fullscreen app hides the island here; a maximized window makes it Minimal.</summary>
@@ -122,7 +124,7 @@ internal sealed class IslandInstance : IDisposable
             Place();
         }
 
-        Window.SetTarget(Target(_machine.State), _machine.State, SpringParameters.Smooth);
+        Window.SetTarget(Target(_machine.State), ContentFor(_machine.State), SpringParameters.Smooth);
     }
 
     public void ToggleFromShortcut(bool takeFocus)
@@ -137,6 +139,19 @@ internal sealed class IslandInstance : IDisposable
         }
 
         _machine.Toggle();
+    }
+
+    /// <summary>The activity that owns the island (or the ambient one); it widens the collapsed pill.</summary>
+    public void SetActivity(ActivityRequest? activity)
+    {
+        var arrived = activity is not null && activity.Id != _activity?.Id;
+        _activity = activity;
+        UpdatePeekText();
+        Window.SetGlow(activity?.GlowColor is { } hex ? IslandPalette.ParseColor(hex, IslandPalette.Lagoon) : null);
+        if (Window.IsVisible && _machine.State == IslandState.Collapsed)
+        {
+            Window.SetTarget(Target(IslandState.Collapsed), ContentFor(IslandState.Collapsed), arrived ? SpringParameters.Snappy : SpringParameters.Smooth);
+        }
     }
 
     public void OnModeSwitched(int direction)
@@ -168,8 +183,19 @@ internal sealed class IslandInstance : IDisposable
     private IslandStyle EffectiveStyle =>
         _suppression == IslandSuppression.Compact && _machine.State == IslandState.Collapsed ? IslandStyle.Minimal : _host.Settings.Style;
 
-    private ShapeTarget Target(IslandState state) =>
-        IslandLayout.For(state == IslandState.Collapsed || state == IslandState.Hidden ? EffectiveStyle : _host.Settings.Style, state, Window.Edge, _width, _host.Modules.Current?.ExpandedHeight ?? 180);
+    private ShapeTarget Target(IslandState state)
+    {
+        // An activity shows in the collapsed island at peek size (DESIGN.md §4.5).
+        if (state == IslandState.Collapsed && _activity is not null && _suppression != IslandSuppression.Compact)
+        {
+            state = IslandState.Peek;
+        }
+
+        return IslandLayout.For(state == IslandState.Collapsed || state == IslandState.Hidden ? EffectiveStyle : _host.Settings.Style, state, Window.Edge, _width, _host.Modules.Current?.ExpandedHeight ?? 180);
+    }
+
+    private IslandState ContentFor(IslandState state) =>
+        state == IslandState.Collapsed && _activity is not null && _suppression != IslandSuppression.Compact ? IslandState.Peek : state;
 
     private void Wire()
     {
@@ -256,7 +282,7 @@ internal sealed class IslandInstance : IDisposable
         }
 
         var state = _machine.State;
-        Window.SetTarget(Target(state), state, state == IslandState.Peek ? SpringParameters.Snappy : SpringParameters.Smooth);
+        Window.SetTarget(Target(state), ContentFor(state), state == IslandState.Peek ? SpringParameters.Snappy : SpringParameters.Smooth);
         _host.OnStateChanged(this, state, _machine.Pinned);
         if (state == IslandState.Collapsed && _focusToRestore != 0)
         {
@@ -267,7 +293,12 @@ internal sealed class IslandInstance : IDisposable
 
     private void UpdatePeekText()
     {
-        if (_host.Modules.Current is { } module)
+        if (_activity is { } activity)
+        {
+            var glyph = activity.Glyph is null ? string.Empty : activity.Glyph + "  ";
+            Window.SetPeekText(activity.Subtitle is null ? glyph + activity.Title : $"{glyph}{activity.Title} · {activity.Subtitle}");
+        }
+        else if (_host.Modules.Current is { } module)
         {
             Window.SetPeekText($"{module.Title} · {module.PeekSummary}");
         }

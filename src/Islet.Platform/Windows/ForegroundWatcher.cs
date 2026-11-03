@@ -24,6 +24,7 @@ public sealed class ForegroundWatcher : IDisposable
     private readonly uint _ownProcess = (uint)Environment.ProcessId;
     private UnhookWinEventSafeHandle? _foregroundHook;
     private UnhookWinEventSafeHandle? _locationHook;
+    private uint _locationProcess;
 
     public ForegroundWatcher(HookThread thread, ILogger<ForegroundWatcher> logger)
     {
@@ -46,7 +47,7 @@ public sealed class ForegroundWatcher : IDisposable
 
         const uint flags = PInvoke.WINEVENT_OUTOFCONTEXT | PInvoke.WINEVENT_SKIPOWNPROCESS;
         _foregroundHook = PInvoke.SetWinEventHook(PInvoke.EVENT_SYSTEM_FOREGROUND, PInvoke.EVENT_SYSTEM_FOREGROUND, null, _callback, 0, 0, flags);
-        _locationHook = PInvoke.SetWinEventHook(PInvoke.EVENT_OBJECT_LOCATIONCHANGE, PInvoke.EVENT_OBJECT_LOCATIONCHANGE, null, _callback, 0, 0, flags);
+        WatchLocationOf(PInvoke.GetForegroundWindow());
         _logger.LogInformation("Foreground watcher started");
         _timer.Change(TimeSpan.Zero, Timeout.InfiniteTimeSpan);
         return true;
@@ -58,6 +59,7 @@ public sealed class ForegroundWatcher : IDisposable
         _locationHook?.Dispose();
         _foregroundHook = null;
         _locationHook = null;
+        _locationProcess = 0;
         _timer.Change(Timeout.Infinite, Timeout.Infinite);
         return true;
     });
@@ -112,8 +114,42 @@ public sealed class ForegroundWatcher : IDisposable
             shellFullscreen);
     }
 
+    /// <summary>
+    /// Location changes are hooked for the foreground app's process only, not the whole system
+    /// (carets, video players and other windows would wake us constantly). Hook thread only.
+    /// </summary>
+    private unsafe void WatchLocationOf(HWND foreground)
+    {
+        uint pid = 0;
+        _ = PInvoke.GetWindowThreadProcessId(foreground, &pid);
+        if (pid == _locationProcess && _locationHook is not null)
+        {
+            return;
+        }
+
+        _locationHook?.Dispose();
+        _locationHook = null;
+        _locationProcess = pid;
+        if (pid != 0 && pid != _ownProcess)
+        {
+            _locationHook = PInvoke.SetWinEventHook(PInvoke.EVENT_OBJECT_LOCATIONCHANGE, PInvoke.EVENT_OBJECT_LOCATIONCHANGE, null, _callback, pid, 0, PInvoke.WINEVENT_OUTOFCONTEXT);
+            _logger.LogDebug("Watching window moves of process {Pid} (hook {Ok})", pid, !_locationHook.IsInvalid);
+        }
+    }
+
     private void OnWinEvent(HWINEVENTHOOK hook, uint @event, HWND hwnd, int idObject, int idChild, uint eventThread, uint eventTime)
     {
+        if (@event == PInvoke.EVENT_SYSTEM_FOREGROUND)
+        {
+            // Re-hook outside the callback, on the hook thread's queue.
+            var foreground = hwnd;
+            _ = _thread.InvokeAsync(() =>
+            {
+                WatchLocationOf(foreground);
+                return true;
+            });
+        }
+
         // Location changes fire for carets and every moving window; only the foreground window's own frame matters.
         if (@event == PInvoke.EVENT_OBJECT_LOCATIONCHANGE && (idObject != 0 || hwnd != PInvoke.GetForegroundWindow()))
         {
