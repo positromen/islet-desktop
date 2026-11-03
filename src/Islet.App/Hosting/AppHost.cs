@@ -103,6 +103,8 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.App.Agents.AgentBridge>();
         builder.Services.AddSingleton(sp => new Islet.Core.Agents.DecisionScheduler(sp.GetRequiredService<TimeProvider>()));
         builder.Services.AddSingleton<Islet.App.Agents.DecisionBroker>();
+        builder.Services.AddSingleton(sp => new Islet.Core.Agents.AgentAlertPolicy(sp.GetRequiredService<TimeProvider>()));
+        builder.Services.AddSingleton<Islet.App.Agents.AgentAlerts>();
         builder.Services.AddSingleton<Islet.Core.Secrets.ISecretStore, Islet.Platform.Secrets.CredentialStore>();
         builder.Services.AddSingleton<Islet.App.Island.Modes.IslandModuleCatalog>();
         builder.Services.AddSingleton<Islet.App.Themes.AccentResolver>();
