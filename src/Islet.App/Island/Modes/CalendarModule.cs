@@ -20,12 +20,14 @@ namespace Islet.App.Island.Modes;
 public sealed class CalendarModule : IIslandModule, IIslandModuleUpdates, IDisposable
 {
     private readonly CalendarService _calendar;
+    private readonly Timers.TimerService _timers;
     private readonly IShell _shell;
     private string _peek = "No calendar yet";
 
-    public CalendarModule(CalendarService calendar, IShell shell)
+    public CalendarModule(CalendarService calendar, Timers.TimerService timers, IShell shell)
     {
         _calendar = calendar;
+        _timers = timers;
         _shell = shell;
         _calendar.Changed += OnChanged;
         _ = RefreshPeekAsync();
@@ -45,7 +47,7 @@ public sealed class CalendarModule : IIslandModule, IIslandModuleUpdates, IDispo
 
     public string PeekSummary => _peek;
 
-    public object CreateExpandedView() => new CalendarView(_calendar, _shell);
+    public object CreateExpandedView() => new CalendarView(_calendar, _timers, _shell);
 
     public void Activate()
     {
@@ -82,8 +84,9 @@ public sealed class CalendarModule : IIslandModule, IIslandModuleUpdates, IDispo
 }
 
 /// <summary>
-/// The expanded Calendar view. Two pages: Today (the agenda, the event under way highlighted, Join
-/// where a meeting link exists) and Month (six weeks with event dots; a click shows that day).
+/// The expanded Calendar view. Three pages: Today (the agenda, the event under way highlighted,
+/// Join where a meeting link exists), Month (six weeks with event dots; a click shows that day) and
+/// Timers (ACT-02).
 /// While on screen it refreshes every 30 s so "now" stays right; hidden, it does nothing.
 /// </summary>
 public sealed class CalendarView : StackPanel, IPaletteAware
@@ -93,20 +96,22 @@ public sealed class CalendarView : StackPanel, IPaletteAware
 
     private readonly CalendarService _calendar;
     private readonly IShell _shell;
+    private readonly TimersPanel _timers;
     private readonly TextBlock _heading = new() { FontFamily = TextFont, FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel _chips = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
     private readonly ContentControl _body = new() { Focusable = false };
     private readonly DispatcherTimer _tick;
     private IslandPalette? _p;
-    private bool _month;
+    private CalendarPage _page;
     private DateOnly _shownMonth;
     private DateOnly _selected;
     private IReadOnlyList<AgendaItem> _items = [];
 
-    public CalendarView(CalendarService calendar, IShell shell)
+    public CalendarView(CalendarService calendar, Timers.TimerService timers, IShell shell)
     {
         _calendar = calendar;
         _shell = shell;
+        _timers = new TimersPanel(timers);
         Margin = new Thickness(4, 8, 4, 0);
         AutomationProperties.SetName(this, "Calendar");
         var today = Today();
@@ -195,29 +200,36 @@ public sealed class CalendarView : StackPanel, IPaletteAware
         }
 
         _chips.Children.Clear();
-        if (_month)
+        if (_page == CalendarPage.Month)
         {
             // Month arrows sit by the month name, so the weekday row lines up with the grid.
             _chips.Children.Add(IconButton("", "Previous month", () => ShowMonth(-1)));
             _chips.Children.Add(IconButton("", "Next month", () => ShowMonth(1)));
         }
 
-        _chips.Children.Add(Chip("Today", !_month, () => SetMonth(false)));
-        _chips.Children.Add(Chip("Month", _month, () => SetMonth(true)));
-        if (_month)
+        _chips.Children.Add(Chip("Today", _page == CalendarPage.Today, () => SetPage(CalendarPage.Today)));
+        _chips.Children.Add(Chip("Month", _page == CalendarPage.Month, () => SetPage(CalendarPage.Month)));
+        _chips.Children.Add(Chip("Timers", _page == CalendarPage.Timers, () => SetPage(CalendarPage.Timers)));
+        switch (_page)
         {
-            RenderMonth();
-        }
-        else
-        {
-            RenderToday();
+            case CalendarPage.Month:
+                RenderMonth();
+                break;
+            case CalendarPage.Timers:
+                _heading.Text = "Timers";
+                _timers.ApplyPalette(_p);
+                _body.Content = _timers;
+                break;
+            default:
+                RenderToday();
+                break;
         }
     }
 
-    private void SetMonth(bool month)
+    private void SetPage(CalendarPage page)
     {
-        _month = month;
-        if (!month)
+        _page = page;
+        if (page == CalendarPage.Today)
         {
             var today = Today();
             _shownMonth = new DateOnly(today.Year, today.Month, 1);
@@ -468,4 +480,11 @@ public sealed class CalendarView : StackPanel, IPaletteAware
         brush.Freeze();
         return brush;
     }
+}
+
+internal enum CalendarPage
+{
+    Today,
+    Month,
+    Timers,
 }

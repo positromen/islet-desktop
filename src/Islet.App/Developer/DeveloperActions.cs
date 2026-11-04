@@ -14,11 +14,11 @@ public sealed record DeveloperAction(string Id, string? Group, string Label, Act
 /// SPEC §3.3 developer tools (DEBUG builds): the single list behind the tray's Developer menu and
 /// the <c>--dev &lt;id&gt;</c> switch, so scripts exercise exactly what the menu items run.
 /// </summary>
-public sealed class DeveloperActions(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, Islet.App.SystemStatus.DashboardService dashboard, Islet.App.SystemStatus.SensorHelper sensors, Islet.App.Calendar.CalendarService calendar, ILogger<DeveloperActions> logger)
+public sealed class DeveloperActions(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, Islet.App.SystemStatus.DashboardService dashboard, Islet.App.SystemStatus.SensorHelper sensors, Islet.App.Calendar.CalendarService calendar, Islet.App.Timers.TimerService timers, ILogger<DeveloperActions> logger)
 {
     public const string HudId = "hud";
 
-    public IReadOnlyList<DeveloperAction> All { get; } = Build(shell, pet, reactions, power, activities, island, sampler, settings, dashboard, sensors, calendar, logger);
+    public IReadOnlyList<DeveloperAction> All { get; } = Build(shell, pet, reactions, power, activities, island, sampler, settings, dashboard, sensors, calendar, timers, logger);
 
     public bool Run(string id)
     {
@@ -84,7 +84,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
             before / 1048576.0, after / 1048576.0, (after - before) / 1048576.0, (managedAfter - managedBefore) / 1048576.0, windows.Count(w => w.IsAlive));
     }
 
-    private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, Islet.App.SystemStatus.DashboardService dashboard, Islet.App.SystemStatus.SensorHelper sensors, Islet.App.Calendar.CalendarService calendar, ILogger<DeveloperActions> logger)
+    private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, Islet.App.SystemStatus.DashboardService dashboard, Islet.App.SystemStatus.SensorHelper sensors, Islet.App.Calendar.CalendarService calendar, Islet.App.Timers.TimerService timers, ILogger<DeveloperActions> logger)
     {
         var all = new List<DeveloperAction> { new(HudId, null, "Show HUD", shell.ToggleHud) };
         foreach (var priority in new[] { ActivityPriority.Critical, ActivityPriority.High, ActivityPriority.Normal, ActivityPriority.Low, ActivityPriority.Ambient })
@@ -170,6 +170,19 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         all.Add(new("calendar-local-clear", "Calendar", "Remove the test meeting", () => calendar.RemoveLocal("dev-soon")));
         all.Add(new("calendar-refresh", "Calendar", "Refresh now", () => _ = calendar.RefreshAsync()));
         all.Add(new("calendar-log", "Calendar", "Log the agenda counts", () => _ = LogCalendarAsync(calendar, logger)));
+        all.Add(new("timer-10s", "Timers", "Start a 10 second timer", () => timers.StartTimer(TimeSpan.FromSeconds(10), "Test timer")));
+        all.Add(new("timer-1m", "Timers", "Start a 1 minute timer", () => timers.StartTimer(TimeSpan.FromMinutes(1))));
+        all.Add(new("timer-5m", "Timers", "Start a 5 minute timer", () => timers.StartTimer(TimeSpan.FromMinutes(5))));
+        all.Add(new("stopwatch", "Timers", "Start or stop the stopwatch", timers.ToggleStopwatch));
+        all.Add(new("timers-clear", "Timers", "Cancel all timers", () =>
+        {
+            foreach (var timer in timers.State.Timers.ToList())
+            {
+                timers.Cancel(timer.Id);
+            }
+
+            timers.ResetStopwatch();
+        }));
         all.Add(new("pet-hot", null, "Pet: hot CPU", reactions.FakeHot));
         all.Add(new("crash", null, "Crash now", shell.CrashNow));
         return all;

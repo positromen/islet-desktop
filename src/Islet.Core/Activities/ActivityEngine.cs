@@ -116,11 +116,13 @@ public sealed class ActivityEngine : IActivityEngine, IDisposable
     public void Post(ActivityRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
+        bool added;
         lock (_gate)
         {
             var existing = _items.FindIndex(e => e.Request.Id == request.Id
                 || (request.CoalesceKey is not null && e.Request.CoalesceKey == request.CoalesceKey));
-            if (existing >= 0)
+            added = existing < 0;
+            if (!added)
             {
                 // Coalesce: new content, keep its place and its shown time.
                 var old = _items[existing];
@@ -137,7 +139,12 @@ public sealed class ActivityEngine : IActivityEngine, IDisposable
             }
         }
 
-        _logger.LogDebug("Activity posted {Id} from {Source} ({Priority})", request.Id, request.Source, request.Priority);
+        // Only new items: a countdown updating its text every second would flood the log.
+        if (added)
+        {
+            _logger.LogDebug("Activity posted {Id} from {Source} ({Priority})", request.Id, request.Source, request.Priority);
+        }
+
         Evaluate();
     }
 

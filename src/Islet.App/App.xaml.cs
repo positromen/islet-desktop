@@ -150,7 +150,8 @@ public partial class App : Application, IShell
             Services.GetRequiredService<Islet.App.SystemStatus.UsageAlertService>().Start();
             Services.GetRequiredService<Islet.App.SystemStatus.HistoryRecorder>().Start();
             Services.GetRequiredService<Islet.App.Calendar.CalendarService>().Start();
-            Services.GetRequiredService<Islet.App.Calendar.CalendarCountdown>().Start();
+            Services.GetRequiredService<Islet.App.Calendar.CalendarCountdown>().Start();
+            Services.GetRequiredService<Islet.App.Timers.TimerService>().Start();
             Services.GetRequiredService<Islet.App.Music.VisualizerController>().Start();
             Services.GetRequiredService<Islet.App.Music.NowPlayingAnnouncer>().Start();
             Services.GetRequiredService<Islet.App.Agents.DecisionBroker>().Start();

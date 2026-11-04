@@ -38,6 +38,7 @@ public sealed class IsletDatabase(
         Islet.Core.Agents.AgentHistory.Migration,
         Islet.Core.SystemStatus.SystemHistory.Migration,
         Islet.Core.Calendar.CalendarStore.Migration,
+        Islet.Core.Timers.TimerStore.Migration,
     ];
 
     private readonly List<StorageMigration> _migrations = Validate(migrations ?? BuiltIn);
