@@ -18,7 +18,7 @@ public sealed class BannerRow : FrameworkElement
     private static readonly Typeface Text = new(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
     private static readonly Typeface TextBold = new(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
     private static readonly Typeface Heavy = new(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
-    private static readonly Typeface Icons = new(new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+    private static readonly Typeface Icons = new(IslandFonts.Icons, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
     private static readonly SolidColorBrush Ink = Brush(ActivityBanner.Ink);
     private static readonly SolidColorBrush Muted = Brush(ActivityBanner.Muted);

@@ -20,7 +20,7 @@ namespace Islet.App.Controls;
 public sealed class MixerView : StackPanel
 {
     private static readonly FontFamily TextFont = new("Segoe UI Variable Text, Segoe UI");
-    private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    private static readonly FontFamily IconFont = Islet.App.Themes.IslandFonts.Icons;
     private static readonly Dictionary<string, ImageSource?> Icons = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly IslandPalette _palette;

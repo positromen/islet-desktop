@@ -19,6 +19,7 @@
     <Compile Include="..\Islet.Core\Ipc\IpcProtocol.cs" Link="Ipc\IpcProtocol.cs" />
     <Compile Include="..\Islet.Core\Ipc\IpcToken.cs" Link="Ipc\IpcToken.cs" />
     <Compile Include="..\Islet.Core\Notifications\NotifyMessage.cs" Link="Notifications\NotifyMessage.cs" />
+    <Compile Include="..\Islet.Core\Agents\ClaudeUsage.cs" Link="Agents\ClaudeUsage.cs" />
     <Compile Include="..\Islet.Core\Agents\Hooks\*.cs" Link="Hooks\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

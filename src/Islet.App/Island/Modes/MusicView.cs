@@ -28,7 +28,7 @@ public sealed class MusicView : Grid, IPaletteAware
 {
     private static readonly FontFamily DisplayFont = new("Segoe UI Variable Display, Segoe UI");
     private static readonly FontFamily TextFont = new("Segoe UI Variable Text, Segoe UI");
-    private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    private static readonly FontFamily IconFont = IslandFonts.Icons;
 
     private readonly MusicService _music;
     private readonly Border _art = new() { Width = 76, Height = 76, CornerRadius = new CornerRadius(14), Cursor = Cursors.Hand };
@@ -249,7 +249,7 @@ public sealed class MusicView : Grid, IPaletteAware
         var others = _music.Snapshot.Sessions.Count;
         _picker.Visibility = others > 1 ? Visibility.Visible : Visibility.Collapsed;
         _pickerText.Text = $"{session.AppName}  ";
-        _pickerText.FontFamily = new FontFamily("Segoe UI Variable Text, Segoe Fluent Icons, Segoe UI");
+        _pickerText.FontFamily = IslandFonts.TextWithIcons;
 
         _lyricsToggle.Background = _music.LyricsEnabled ? new SolidColorBrush(_palette.Accent) : _palette.Raised;
         _lyricsToggleText.Foreground = _music.LyricsEnabled ? _palette.OnAccent : _palette.TextSecondary;

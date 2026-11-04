@@ -19,7 +19,7 @@ public sealed class TimersPanel : StackPanel
 {
     private static readonly FontFamily TextFont = new("Segoe UI Variable Text, Segoe UI");
     private static readonly FontFamily DisplayFont = new("Segoe UI Variable Display, Segoe UI");
-    private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    private static readonly FontFamily IconFont = IslandFonts.Icons;
 
     private readonly TimerService _service;
     private readonly Dictionary<string, TextBlock> _clocks = [];

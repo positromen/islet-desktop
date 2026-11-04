@@ -1,0 +1,7 @@
+IsletIcons.ttf is derived from Material Symbols Rounded by Google
+(https://github.com/google/material-design-icons), licensed under the Apache License 2.0
+(see IsletIcons-LICENSE.txt).
+
+Changes: a static filled instance (FILL 1, weight 400, grade 0, optical size 24) from Google Fonts,
+cut down to the icons Islet draws, ligatures removed, glyphs mapped onto Segoe Fluent Icons code
+points, and renamed "Islet Icons". Built by scripts/make-icon-font.py.

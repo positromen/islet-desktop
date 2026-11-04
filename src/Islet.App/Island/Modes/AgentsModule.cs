@@ -17,10 +17,12 @@ namespace Islet.App.Island.Modes;
 public sealed class AgentsModule : IIslandModule, IIslandModuleUpdates, IDisposable
 {
     private readonly AgentHub _hub;
+    private readonly ClaudeUsageService _usage;
 
-    public AgentsModule(AgentHub hub)
+    public AgentsModule(AgentHub hub, ClaudeUsageService usage)
     {
         _hub = hub;
+        _usage = usage;
         _hub.Changed += OnChanged;
     }
 
@@ -34,7 +36,8 @@ public sealed class AgentsModule : IIslandModule, IIslandModuleUpdates, IDisposa
 
     public int Order => 2;
 
-    public double ExpandedHeight => 220;
+    // The prototype's limits block adds a row under the sessions.
+    public double ExpandedHeight => _usage.Current?.Ring is null ? 220 : 256;
 
     public string PeekSummary => _hub.Sessions.Count switch
     {
@@ -43,7 +46,7 @@ public sealed class AgentsModule : IIslandModule, IIslandModuleUpdates, IDisposa
         var n => $"{n} sessions",
     };
 
-    public object CreateExpandedView() => new AgentsView(_hub);
+    public object CreateExpandedView() => new AgentsView(_hub, _usage);
 
     public void Activate()
     {
@@ -68,12 +71,14 @@ public sealed class AgentsView : StackPanel, IPaletteAware
     private static readonly FontFamily DisplayFont = new("Segoe UI Variable Display, Segoe UI");
 
     private readonly AgentHub _hub;
+    private readonly ClaudeUsageService _usage;
     private readonly DispatcherTimer _timer;
     private IslandPalette? _palette;
 
-    public AgentsView(AgentHub hub)
+    public AgentsView(AgentHub hub, ClaudeUsageService usage)
     {
         _hub = hub;
+        _usage = usage;
         Margin = new Thickness(4, 10, 4, 0);
         _timer = UiTimers.Create(TimeSpan.FromSeconds(1), (_, _) => Rebuild(), Dispatcher);
         Loaded += (_, _) =>
@@ -111,6 +116,7 @@ public sealed class AgentsView : StackPanel, IPaletteAware
             VerticalAlignment = VerticalAlignment.Center;
             Children.Add(new TextBlock { Text = "No agents running", FontFamily = DisplayFont, FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = p.TextPrimary, HorizontalAlignment = HorizontalAlignment.Center });
             Children.Add(new TextBlock { Text = "Connect Claude Code in settings to see its work here.", FontFamily = TextFont, FontSize = 13, Foreground = p.TextSecondary, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) });
+            AddLimits(p);
             return;
         }
 
@@ -124,6 +130,56 @@ public sealed class AgentsView : StackPanel, IPaletteAware
         {
             Children.Add(new TextBlock { Text = $"{sessions.Count - MaxRows} more", FontFamily = TextFont, FontSize = 12, Foreground = p.TextSecondary, Margin = new Thickness(20, 4, 0, 0) });
         }
+
+        AddLimits(p);
+    }
+
+    // The prototype's limits block: "5-hour limit  38% used · resets in 2h 14m" over a thin bar, and the weekly one.
+    private void AddLimits(IslandPalette p)
+    {
+        if (_usage.Current is not { } usage)
+        {
+            return;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var block = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+        foreach (var (label, window) in new (string, UsageWindow?)[] { ("5-hour limit", usage.FiveHour), ("Weekly limit", usage.SevenDay) })
+        {
+            if (window is null)
+            {
+                continue;
+            }
+
+            var head = new DockPanel { Margin = new Thickness(0, block.Children.Count == 0 ? 0 : 8, 0, 6) };
+            var detail = new TextBlock { Text = ClaudeUsage.Describe(window, now), FontFamily = TextFont, FontSize = 12, Foreground = p.TextSecondary };
+            DockPanel.SetDock(detail, Dock.Right);
+            head.Children.Add(detail);
+            head.Children.Add(new TextBlock { Text = label, FontFamily = TextFont, FontSize = 12, Foreground = p.TextSecondary });
+            block.Children.Add(head);
+            var bar = new Grid { Height = 5 };
+            bar.Children.Add(new Border { CornerRadius = new CornerRadius(2.5), Background = LimitTrack });
+            bar.Children.Add(new Border { CornerRadius = new CornerRadius(2.5), Background = window.UsedPercent >= 90 ? Frozen(0xFF, 0x4D, 0x4F) : window.UsedPercent >= 75 ? Frozen(0xFF, 0xB0, 0x20) : p.TextPrimary, HorizontalAlignment = HorizontalAlignment.Left, Width = double.NaN });
+            bar.SizeChanged += (_, e) => ((Border)bar.Children[1]).Width = e.NewSize.Width * Math.Clamp(window.UsedPercent / 100, 0, 1);
+            block.Children.Add(bar);
+        }
+
+        if (block.Children.Count == 0)
+        {
+            return;
+        }
+
+        Children.Add(new Border { BorderBrush = LimitRule, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 12, 0, 0), Margin = new Thickness(0, 6, 0, 0), Child = block });
+    }
+
+    private static readonly SolidColorBrush LimitTrack = Frozen(0x1E, 0x20, 0x26);
+    private static readonly SolidColorBrush LimitRule = FrozenArgb(0x14, 0xFF, 0xFF, 0xFF);
+
+    private static SolidColorBrush FrozenArgb(byte a, byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(a, r, g, b));
+        brush.Freeze();
+        return brush;
     }
 
     private Border Row(AgentSession s, IslandPalette p)

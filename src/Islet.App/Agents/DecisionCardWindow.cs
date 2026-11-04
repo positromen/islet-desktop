@@ -182,7 +182,7 @@ public sealed class DecisionCardWindow : Window
     private void Header(string glyph, string title, string? project)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 16, Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xB0, 0x20)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
+        row.Children.Add(new TextBlock { Text = glyph, FontFamily = Islet.App.Themes.IslandFonts.Icons, FontSize = 16, Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xB0, 0x20)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
         row.Children.Add(new TextBlock { Text = title, FontFamily = DisplayFont, FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = _palette.TextPrimary, VerticalAlignment = VerticalAlignment.Center });
         _body.Children.Add(row);
         if (project is not null)

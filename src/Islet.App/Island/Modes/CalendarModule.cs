@@ -92,7 +92,7 @@ public sealed class CalendarModule : IIslandModule, IIslandModuleUpdates, IDispo
 public sealed class CalendarView : StackPanel, IPaletteAware
 {
     private static readonly FontFamily TextFont = new("Segoe UI Variable Text, Segoe UI");
-    private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    private static readonly FontFamily IconFont = IslandFonts.Icons;
 
     private readonly CalendarService _calendar;
     private readonly IShell _shell;

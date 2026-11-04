@@ -147,7 +147,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
             all.Add(new(id, "Island banner", label, () => activities.Post(activity)));
         }
 
-        foreach (var mode in new[] { "music", "agents", "controls", "status", "calendar" })
+        foreach (var mode in new[] { "music", "agents", "controls", "status", "pet", "calendar" })
         {
             all.Add(new($"open-{mode}", "Open island on", mode, () => island.Open(mode, pin: true)));
         }

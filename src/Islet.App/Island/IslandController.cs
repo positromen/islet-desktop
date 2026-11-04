@@ -43,6 +43,9 @@ internal interface IslandHost
     /// <summary>The current track's cover for the Now playing banner, or null.</summary>
     Music.Artwork? Artwork { get; }
 
+    /// <summary>The Claude usage ring beside the island: percent used and its tooltip, or (null, null).</summary>
+    (double? Used, string? Tooltip) Usage { get; }
+
     void OnMiddleClick();
 
     void OnVolumeWheel(int delta, bool currentPlayerOnly);
@@ -62,6 +65,7 @@ public sealed class IslandController : IslandHost, IDisposable
     private readonly IActivityEngine _activities;
     private readonly IslandModuleCatalog _catalog;
     private readonly Music.MusicService _music;
+    private readonly Agents.ClaudeUsageService _usage;
     private readonly IShell _shell;
     private readonly ILogger<IslandController> _logger;
     private readonly Dictionary<string, IslandInstance> _instances = [];
@@ -71,9 +75,17 @@ public sealed class IslandController : IslandHost, IDisposable
     private bool _clickHookOn;
     private ForegroundInfo? _lastForeground;
 
-    public IslandController(ISettingsService settings, RenderLoop renderLoop, AppInfo info, MouseClickWatcher clicks, ForegroundWatcher foreground, AccentResolver accents, IActivityEngine activities, IslandModuleCatalog catalog, Music.MusicService music, IShell shell, ILogger<IslandController> logger)
+    public IslandController(ISettingsService settings, RenderLoop renderLoop, AppInfo info, MouseClickWatcher clicks, ForegroundWatcher foreground, AccentResolver accents, IActivityEngine activities, IslandModuleCatalog catalog, Music.MusicService music, IShell shell, Agents.ClaudeUsageService usage, ILogger<IslandController> logger)
     {
         _catalog = catalog;
+        _usage = usage;
+        _usage.Changed += (_, _) =>
+        {
+            foreach (var instance in _instances.Values)
+            {
+                instance.UpdateUsage();
+            }
+        };
         _music = music;
         _accents = accents;
         _activities = activities;
@@ -263,6 +275,8 @@ public sealed class IslandController : IslandHost, IDisposable
         _music.Current is { IsPlaying: true } && _modules?.Modules.Any(m => m.Id == "music") == true ? _music.CurrentArtwork?.Accent : null;
 
     Music.Artwork? IslandHost.Artwork => _music.CurrentArtwork;
+
+    (double? Used, string? Tooltip) IslandHost.Usage => Islet.Core.Agents.ClaudeUsage.Summary(_usage.Current, DateTimeOffset.UtcNow);
 
     void IslandHost.OnMiddleClick() => _ = _music.TogglePlayPauseAsync();
 

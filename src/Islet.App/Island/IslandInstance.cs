@@ -82,6 +82,7 @@ internal sealed class IslandInstance : IDisposable
         _along = position.AlongEdge;
         _width = position.ExpandedWidth;
         UpdateSpinner();
+        UpdateUsage();
 
         if (!island.Visible)
         {
@@ -189,6 +190,13 @@ internal sealed class IslandInstance : IDisposable
         {
             Window.SetTarget(Target(IslandState.Collapsed), ContentFor(IslandState.Collapsed), arrived ? SpringParameters.Snappy : SpringParameters.Smooth);
         }
+    }
+
+    /// <summary>The Claude usage ring beside the pill (new numbers from the status line).</summary>
+    public void UpdateUsage()
+    {
+        var (used, tooltip) = _host.Usage;
+        Window.SetUsage(used, tooltip);
     }
 
     // The activity's banner row; Now playing gets the cover and the track's colour.
@@ -324,6 +332,15 @@ internal sealed class IslandInstance : IDisposable
                 // MUS-20: wheel = master volume, Ctrl+wheel = the current player's own volume.
                 _host.OnVolumeWheel(e.Delta, Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
                 e.Handled = true;
+            }
+        };
+        Window.UsageClicked += (_, _) =>
+        {
+            Serilog.Log.Debug("Island input: usage ring");
+            _host.Modules.Select("agents");
+            if (_machine.State != IslandState.Expanded)
+            {
+                _machine.Click();
             }
         };
         Window.MiddleClicked += (_, _) => _host.OnMiddleClick();

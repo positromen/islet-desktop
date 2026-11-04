@@ -40,7 +40,8 @@ public sealed class ExpandedView : Grid, IAnimated
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         _content.RenderTransform = _slide;
         SetRow(_content, 1);
-        Children.Add(_modeRow);
+        // A narrow island (the owner can shrink it to 360) scales the tab row down instead of cutting it off.
+        Children.Add(new Viewbox { Child = _modeRow, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left });
         Children.Add(_content);
         Rebuild();
     }
@@ -97,18 +98,20 @@ public sealed class ExpandedView : Grid, IAnimated
             {
                 Text = RowLabel(module.Title),
                 FontFamily = TextFont,
-                FontSize = 13,
-                FontWeight = current ? FontWeights.SemiBold : FontWeights.Normal,
+                FontSize = 12.5,
+                FontWeight = FontWeights.SemiBold,
                 Foreground = current ? _palette.OnAccent : _palette.TextSecondary,
+                VerticalAlignment = VerticalAlignment.Center,
             };
 
             // The prototype's tabs: the current one is a pill in the accent (white with black text by default).
             var tab = new Border
             {
                 Child = label,
-                Padding = new Thickness(10, 3, 10, 4),
+                Height = 26,
+                Padding = new Thickness(11, 0, 11, 0),
                 Margin = new Thickness(0, 0, 4, 0),
-                CornerRadius = new CornerRadius(12),
+                CornerRadius = new CornerRadius(13),
                 Background = current ? new SolidColorBrush(_palette.Accent) : Brushes.Transparent,
                 Cursor = Cursors.Hand,
             };

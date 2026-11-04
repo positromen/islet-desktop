@@ -175,6 +175,12 @@ public sealed class PetController : IAnimated, IDisposable
         Wake();
     }
 
+    /// <summary>The pose on screen now (a reaction, or the activity's or mood's own), for the island's Shin tab.</summary>
+    public string ShownClip => _reaction ?? SpriteClips.ClipFor(_pip.Expression, _activity);
+
+    /// <summary>The character's id (shinchan, shinchan-classic, pip).</summary>
+    public string Character => _character ?? SpriteClips.ShinChan;
+
     /// <summary>Shows a one-shot reaction pose (laugh, cry, victory, …) for a while; walking stops for it.</summary>
     public void React(string clip, double seconds = 2.5)
     {

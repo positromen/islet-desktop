@@ -28,6 +28,7 @@
     <Resource Include="Assets\Pets\**\*.png" />
     <Resource Include="Assets\Pets\**\pet.json" />
     <Resource Include="Assets\Fonts\Baloo2.ttf" />
+    <Resource Include="Assets\Fonts\IsletIcons.ttf" />
   </ItemGroup>
   <ItemGroup>
     <!-- ACT-15: original sounds made by scripts/make-sounds.py; files so SoundPlayer can stream them. -->

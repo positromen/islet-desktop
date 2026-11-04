@@ -15,6 +15,7 @@ const string Usage = """
       hook <agent>   Forward an agent hook event to Islet (used by Claude Code hooks; reads JSON on stdin)
       notify --title <text> [--body <text>] [--icon <name>] [--priority low|normal|high] [--sound <name>|none] [--template <name>]
                      Show a banner in the island (run "isletctl notify --help" for details)
+      usage          Send Claude Code's usage (limits, context tokens) to the island; pipe a status line's JSON in
       agents status  List the settings files where Islet's hooks are connected
       agents connect --project <folder> [--yes]
                      Show (and with --yes, write) Islet's hooks in <folder>\.claude\settings.local.json
@@ -36,6 +37,9 @@ switch (command)
         return 0;
     case "hook":
         await Hook.RunAsync(args.Length > 1 && !args[1].StartsWith('-') ? args[1] : "claude", args.Contains("--async"));
+        return 0;
+    case "usage":
+        await UsageCommand.RunAsync();
         return 0;
     case "agents":
         return Agents.Run(args.Skip(1).ToArray());

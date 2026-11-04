@@ -45,6 +45,8 @@ public partial class IslandWindow : Window, IAnimated
     {
         _renderLoop = renderLoop;
         InitializeComponent();
+        PeekLine.FontFamily = IslandFonts.TextWithIcons;
+        GripGlyph.FontFamily = IslandFonts.Icons;
         var start = IslandLayout.For(IslandStyle.Notch, IslandState.Collapsed, IslandEdge.Top);
         _target = start;
         _along = _springs.Add(new Spring(start.Along, SpringParameters.Smooth, 0.05));
@@ -71,6 +73,11 @@ public partial class IslandWindow : Window, IAnimated
                 e.Handled = true;
                 MiddleClicked?.Invoke(this, EventArgs.Empty);
             }
+        };
+        Usage.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true; // Not a click on the island itself.
+            UsageClicked?.Invoke(this, EventArgs.Empty);
         };
         PreviewKeyDown += (_, e) => KeyPressed?.Invoke(this, e);
         IsKeyboardFocusWithinChanged += (_, e) => KeyboardFocusChanged?.Invoke(this, (bool)e.NewValue);
@@ -195,6 +202,20 @@ public partial class IslandWindow : Window, IAnimated
         Banner.Show(banner, glyph, accent, art);
         Redraw();
     }
+
+    /// <summary>The usage ring beside the island: percent of the limit used, or null to hide it.</summary>
+    public void SetUsage(double? used, string? tooltip)
+    {
+        _usage = used;
+        Usage.Used = used ?? 0;
+        Usage.ToolTip = tooltip;
+        Redraw();
+    }
+
+    /// <summary>The usage ring was clicked (the island opens Agents mode).</summary>
+    public event EventHandler? UsageClicked;
+
+    private double? _usage;
 
     private bool BannerShown => Banner.Banner is not null && _edge == IslandEdge.Top && _shownContent == IslandState.Peek;
 
@@ -351,6 +372,19 @@ public partial class IslandWindow : Window, IAnimated
         }
 
         UpdateBars();
+
+        // The usage ring sits just left of the pill (top edge), never beside the expanded card.
+        var ring = _usage is not null && _edge == IslandEdge.Top && _shownContent != IslandState.Expanded && _wantedContent != IslandState.Expanded && shape.Opacity > 0.5 && shape.Across >= 20;
+        Usage.Visibility = ring ? Visibility.Visible : Visibility.Collapsed;
+        if (ring)
+        {
+            var size = Math.Clamp(shape.Across - 2, 26, 34);
+            Usage.Width = size;
+            Usage.Height = size;
+            Usage.Opacity = shape.Opacity;
+            Canvas.SetLeft(Usage, bounds.Left - _ear.Value - 8 - size);
+            Canvas.SetTop(Usage, bounds.Top + Math.Max(1, (Math.Min(bounds.Height, 38) - size) / 2));
+        }
 
         // Peek: a banner row across the whole pill, or one line left of the dot.
         var banner = BannerShown;

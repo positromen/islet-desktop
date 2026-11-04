@@ -76,7 +76,7 @@ public sealed record ControlsServices(AudioControls Audio, BrightnessControls Br
 public sealed class ControlsView : Grid, IPaletteAware
 {
     private static readonly FontFamily TextFont = new("Segoe UI Variable Text, Segoe UI");
-    private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    private static readonly FontFamily IconFont = IslandFonts.Icons;
 
     private readonly ControlsServices _s;
     private IslandPalette? _p;
