@@ -75,6 +75,7 @@ public partial class App : Application, IShell
                 { OpenStatusSettings: true } => InstanceCommand.ShowStatusSettings,
                 { OpenHistorySettings: true } => InstanceCommand.ShowHistorySettings,
                 { OpenCalendarSettings: true } => InstanceCommand.ShowCalendarSettings,
+                { OpenNotificationSettings: true } => InstanceCommand.ShowNotificationSettings,
                 { FindPet: true } => InstanceCommand.FindPet,
                 { DevAction: not null } when AppInfo.IsDebugBuild => InstanceCommand.DevAction,
                 _ => InstanceCommand.ShowSettings,
@@ -194,6 +195,10 @@ public partial class App : Application, IShell
                 else if (options.OpenCalendarSettings)
                 {
                     _settingsWindow?.ShowPage(typeof(Settings.Pages.CalendarPage));
+                }
+                else if (options.OpenNotificationSettings)
+                {
+                    _settingsWindow?.ShowPage(typeof(Settings.Pages.NotificationsPage));
                 }
             }
         }
@@ -403,6 +408,9 @@ public partial class App : Application, IShell
                 break;
             case InstanceCommand.ShowCalendarSettings:
                 ShowSettings(typeof(Settings.Pages.CalendarPage));
+                break;
+            case InstanceCommand.ShowNotificationSettings:
+                ShowSettings(typeof(Settings.Pages.NotificationsPage));
                 break;
             case InstanceCommand.FindPet:
                 FindPet();

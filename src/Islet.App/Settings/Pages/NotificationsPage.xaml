@@ -1,0 +1,125 @@
+<Page x:Class="Islet.App.Settings.Pages.NotificationsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      Title="Notifications"
+      Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+  <!-- ACT-11/12/14/15/16, ISL-16: who may show banners, how loud, and when it's quiet. -->
+  <StackPanel Margin="32,20,32,32">
+    <ui:TextBlock Text="Notifications" FontTypography="Title" Margin="0,0,0,8" />
+    <ui:TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,16"
+                  Text="Choose which banners the island shows, how important each source is, and what it sounds like. Critical alerts (like a battery about to run out) always get through." />
+
+    <ui:TextBlock Text="Quiet hours" FontTypography="BodyStrong" Margin="0,0,0,8" />
+    <ui:CardControl Icon="{ui:SymbolIcon WeatherMoon24}">
+      <ui:CardControl.Header>
+        <StackPanel>
+          <ui:TextBlock Text="Only critical alerts, every day" FontTypography="Body" />
+          <ui:TextBlock Text="{Binding QuietLabel}" TextWrapping="Wrap" FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+      </ui:CardControl.Header>
+      <StackPanel Orientation="Horizontal">
+        <ui:TextBox Width="76" Text="{Binding QuietStart, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Quiet hours start, like 22:00" Margin="0,0,6,0" />
+        <ui:TextBlock Text="to" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <ui:TextBox Width="76" Text="{Binding QuietEnd, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Quiet hours end, like 07:00" Margin="0,0,12,0" />
+        <ui:ToggleSwitch IsChecked="{Binding QuietEnabled}" AutomationProperties.Name="Quiet hours" />
+      </StackPanel>
+    </ui:CardControl>
+
+    <ui:TextBlock Text="Sources" FontTypography="BodyStrong" Margin="0,20,0,8" />
+    <ItemsControl ItemsSource="{Binding Sources}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <ui:Card Margin="0,0,0,4" Padding="14,10">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <ui:TextBlock Text="{Binding Name}" FontTypography="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <ComboBox Grid.Column="1" Width="120" Margin="8,0,0,0" ItemsSource="{Binding PriorityOptions}" DisplayMemberPath="Label" SelectedValuePath="Tag" SelectedValue="{Binding Priority}" AutomationProperties.Name="{Binding PriorityName}" />
+              <ComboBox Grid.Column="2" Width="150" Margin="8,0,0,0" ItemsSource="{Binding SoundOptions}" DisplayMemberPath="Label" SelectedValuePath="Tag" SelectedValue="{Binding Sound}" AutomationProperties.Name="{Binding SoundName}" />
+              <Slider Grid.Column="3" Width="90" Margin="8,0,0,0" Minimum="0" Maximum="100" Value="{Binding Volume}" VerticalAlignment="Center" AutomationProperties.Name="{Binding VolumeName}" />
+              <ui:Button Grid.Column="4" Content="Test" Margin="8,0,0,0" Command="{Binding TestCommand}" AutomationProperties.Name="{Binding TestName}" />
+              <ui:ToggleSwitch Grid.Column="5" Margin="12,0,0,0" IsChecked="{Binding Enabled}" AutomationProperties.Name="{Binding EnabledName}" />
+            </Grid>
+          </ui:Card>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <ui:TextBlock Text="{Binding SoundStatus}" TextWrapping="Wrap" FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,4,0,0" />
+
+    <ui:TextBlock Text="Muted words" FontTypography="BodyStrong" Margin="0,20,0,8" />
+    <ui:CardControl Icon="{ui:SymbolIcon AlertOff24}">
+      <ui:CardControl.Header>
+        <StackPanel>
+          <ui:TextBlock Text="Hide banners that mention" FontTypography="Body" />
+          <ui:TextBlock Text="Separate words with commas, e.g. nightly, backup. Not case-sensitive." FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+      </ui:CardControl.Header>
+      <ui:TextBox Width="260" Text="{Binding MutedWords, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Muted words, separated by commas" />
+    </ui:CardControl>
+
+    <ui:TextBlock Text="When nothing is happening" FontTypography="BodyStrong" Margin="0,20,0,8" />
+    <ui:CardControl Icon="{ui:SymbolIcon Chat24}">
+      <ui:CardControl.Header>
+        <StackPanel>
+          <ui:TextBlock Text="Idle message beside the pill" FontTypography="Body" />
+          <ui:TextBlock Text="Timers, meeting countdowns and live readings always come first." FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+      </ui:CardControl.Header>
+      <StackPanel Orientation="Horizontal">
+        <ui:TextBox Width="150" PlaceholderText="{Binding IdleTextHint}" Text="{Binding IdleText, UpdateSourceTrigger=LostFocus}" Visibility="{Binding IdleTextVisibility}" AutomationProperties.Name="{Binding IdleTextHint}" Margin="0,0,8,0" />
+        <ComboBox Width="130" SelectedValuePath="Tag" SelectedValue="{Binding IdleMode}" AutomationProperties.Name="Idle message">
+          <ComboBoxItem Content="Off" Tag="Off" />
+          <ComboBoxItem Content="Greeting" Tag="Greeting" />
+          <ComboBoxItem Content="Date" Tag="Date" />
+          <ComboBoxItem Content="My own words" Tag="Custom" />
+        </ComboBox>
+      </StackPanel>
+    </ui:CardControl>
+
+    <ui:TextBlock Text="Script templates" FontTypography="BodyStrong" Margin="0,20,0,4" />
+    <ui:TextBlock TextWrapping="Wrap" FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,8"
+                  Text="Defaults for isletctl notify --template &lt;name&gt;. Anything the script passes itself wins. Run: &quot;%LOCALAPPDATA%\Islet\bin\isletctl.exe&quot; notify --template deploy" />
+    <ui:Card Padding="14,10">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="110" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <ui:TextBox PlaceholderText="Name" Text="{Binding TemplateName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Template name" Margin="0,0,8,0" />
+        <ui:TextBox Grid.Column="1" PlaceholderText="Title (e.g. Deployed)" Text="{Binding TemplateTitle, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Template title" Margin="0,0,8,0" />
+        <ComboBox Grid.Column="2" Width="110" ItemsSource="{Binding Icons}" SelectedItem="{Binding TemplateIcon}" AutomationProperties.Name="Template icon" Margin="0,0,8,0" />
+        <ComboBox Grid.Column="3" Width="100" SelectedValuePath="Tag" SelectedValue="{Binding TemplatePriority}" AutomationProperties.Name="Template priority" Margin="0,0,8,0">
+          <ComboBoxItem Content="Low" Tag="low" />
+          <ComboBoxItem Content="Normal" Tag="normal" />
+          <ComboBoxItem Content="High" Tag="high" />
+        </ComboBox>
+        <ui:Button Grid.Column="4" Content="Save template" Appearance="Primary" Command="{Binding AddTemplateCommand}" AutomationProperties.Name="Save template" />
+      </Grid>
+    </ui:Card>
+    <ItemsControl ItemsSource="{Binding Templates}" Margin="0,4,0,0">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <ui:CardControl Margin="0,4,0,0" Icon="{ui:SymbolIcon Code24}">
+            <ui:CardControl.Header>
+              <StackPanel>
+                <ui:TextBlock Text="{Binding Name}" FontTypography="Body" />
+                <ui:TextBlock Text="{Binding Detail}" FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+              </StackPanel>
+            </ui:CardControl.Header>
+            <ui:Button Content="Remove" Command="{Binding DataContext.RemoveTemplateCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding Name}" AutomationProperties.Name="{Binding RemoveName}" />
+          </ui:CardControl>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</Page>

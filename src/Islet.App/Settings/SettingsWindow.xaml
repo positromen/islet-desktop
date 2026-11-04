@@ -62,6 +62,9 @@
         <ui:NavigationViewItem Content="Calendar"
                                TargetPageType="{x:Type pages:CalendarPage}"
                                Icon="{ui:SymbolIcon CalendarLtr24}" />
+        <ui:NavigationViewItem Content="Notifications"
+                               TargetPageType="{x:Type pages:NotificationsPage}"
+                               Icon="{ui:SymbolIcon Alert24}" />
         <ui:NavigationViewItem Content="History"
                                TargetPageType="{x:Type pages:HistoryPage}"
                                Icon="{ui:SymbolIcon History24}" />

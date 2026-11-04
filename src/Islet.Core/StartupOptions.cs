@@ -41,6 +41,9 @@ public sealed record StartupOptions
     /// <summary>"--open-settings calendar": open on the Calendar page.</summary>
     public bool OpenCalendarSettings { get; init; }
 
+    /// <summary>"--open-settings notifications": open on the Notifications page.</summary>
+    public bool OpenNotificationSettings { get; init; }
+
     /// <summary>PET-09: asks the running instance to bring the pet next to the pointer (scripts, a desktop shortcut).</summary>
     public bool FindPet { get; init; }
 
@@ -103,6 +106,11 @@ public sealed record StartupOptions
                     else if (i + 1 < args.Count && string.Equals(args[i + 1], "calendar", StringComparison.OrdinalIgnoreCase))
                     {
                         options = options with { OpenCalendarSettings = true };
+                        i++;
+                    }
+                    else if (i + 1 < args.Count && string.Equals(args[i + 1], "notifications", StringComparison.OrdinalIgnoreCase))
+                    {
+                        options = options with { OpenNotificationSettings = true };
                         i++;
                     }
 

@@ -1,7 +1,7 @@
 # Progress
 
-Current milestone: M7 — Calendar and notifications (M4 and M5 built, owner checks open; M6 done)
-Current task: M7 task 8, settings pages (Calendar, Notifications), exit demo, measurements
+Current milestone: M7 — Calendar and notifications, built; owner checks open (M4 and M5 checks open; M6 done)
+Current task: M7 owner checks, then plan M8
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -78,7 +78,7 @@ M7 (docs/plans/M7.md):
   - Settings UI is task 8. Windows' own DND stays unreadable (FEASIBILITY, M5).
 - [x] 6. Idle message slot: off by default; Greeting ("Good morning, Siddhesh": morning from 5, afternoon 12, evening 17, "Working late" from 22), Date ("Wed 4 Nov") or a custom line (one line, 40 characters); the lowest Ambient rank, so it yields to live readings, timers and the countdown (engine test and screenshot: under "CPU 10% · RAM 95%", then shown once readings were off); wakes only at greeting boundaries or midnight; 10 tests. Also fixed: two `--dev` launches at once lost one action (one shared file and an auto-reset event); each launch now queues its own file, and three at once all ran
 - [x] 7. Unified activity history: banners recorded once each by the notification gate (SQLite migration 7: time, source, priority, title, never the subtitle), merged newest-first with the agent history (agent activity isn't recorded twice; Ambient items and OSDs not at all); one retention setting (Agents → Keep history); a History page in settings, searchable as you type, with source names people know (`--open-settings history`); live: a script banner and a timer alert appeared at the top ("Scripts (isletctl notify): Build done", "Timers: Test timer · time's up"), read through UIA; list rows now give screen readers a real sentence; 4 tests
-- [ ] 8. Settings pages, exit demo, measurements. Done so far: the Calendar page (add a Google/Outlook secret iCal address: checked, stored in Credential Manager, the box cleared after; feeds listed with their status and Remove; add a meeting by hand with date, time, length and a Meet/Teams/Zoom link that gets Join; the countdown lead), `--open-settings calendar`, and the island's Add a calendar button opening it; verified through UIA (meeting added with Join, listed, removed). Still to do: the Notifications page, the secrets grep test, the exit demo and measurements
+- [x] 8. Settings pages, exit demo, measurements: Calendar page (secret iCal address checked, then kept only in Credential Manager, box cleared; feeds with status and Remove; meetings by hand with date, time, length and a Meet/Teams/Zoom link that gets Join; countdown lead) and Notifications page (per source: on/off, priority, sound incl. the owner's own .wav, volume, Test; muted words; quiet hours; idle message; script templates), `--open-settings calendar|notifications`, both pressed through UIA (meeting added and removed; USB toggled off and on and saved; Test played; a `deploy` template saved and used by `isletctl notify --template deploy`); secrets: a test that settings.json with feeds holds no address and a feed has nowhere to keep one, plus a search of every Islet file for the real feed address (none); measurements below
 
 M6 (docs/plans/M6.md):
 - [x] 1. Metrics sampler: CPU (GetSystemTimes), per-core and GPU (PDH wildcards; GPU = busiest engine summed over processes), RAM (GlobalMemoryStatusEx), network (GetIfTable2, physical interfaces), disk (PDH), fixed drives; shared sampler runs at the fastest demand and stops with none (SYS-18); checks: RAM 84.7% vs WMI 84.1%, C: 85% of 475.8 GB matches; CPU vs Task Manager is an owner check; Developer → Log a system sample
@@ -120,6 +120,16 @@ M3 (docs/plans/M3.md), self-verified with recorded hook events replayed through 
 - [x] 6. Alerts: done (green), errors by type (red), needs-input sound (amber); per-type mutes
 - [x] 7. History (SQLite, retention, search), Agents settings page, Connect/Disconnect, `isletctl agents`
 - [x] 8. Sandbox, replayed exit demo, latency numbers
+
+## M7 exit demo
+Self-verified (screenshots in the session scratchpad; UI pressed through UI Automation; no synthetic mouse or keyboard input):
+- [x] An ICS feed (Google's public Indian holidays) shows in Today and Month; a meeting's countdown beside the pill ("Test meeting in 21 min · Google Meet") and a Join button
+- [x] Timers and stopwatch: on time, survive a restart, fire after Islet was closed
+- [x] `isletctl notify` banner ("Build done"), with exit codes and silence when Islet isn't running
+- [x] Filters (muted word), quiet hours (held, then shown), priorities and custom sounds through the notification policy
+- [x] Measurements: idle 0.050% CPU with a feed loaded (quiet run), 0.168% while a timer ticks in the pill; private working set 93.4 MB after a fresh start (budget 150 MB)
+- [ ] Owner: paste a real Google or Outlook secret iCal address in Settings → Calendar; see today's meetings and press Join on one
+- [ ] Owner: `& "$env:LOCALAPPDATA\Islet\bin\isletctl.exe" notify --title Hello` from a terminal; set quiet hours and a sound in Settings → Notifications
 
 ## M6 exit demo
 Self-verified (screenshots in the session scratchpad; no synthetic mouse or keyboard input):
