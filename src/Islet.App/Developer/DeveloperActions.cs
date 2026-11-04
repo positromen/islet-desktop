@@ -218,6 +218,27 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
             all.Add(new($"pet-pose-{pose.ToLowerInvariant()}", "Pet pose", pose, () => pet.React(pose, 4)));
         }
 
+        // Pet v2: each event in the trigger table, without the pointer or a real agent.
+        all.Add(new("pet-click", "Pet event", "Click", () => pet.FakeTap(false)));
+        all.Add(new("pet-double-click", "Pet event", "Double-click", () => pet.FakeTap(true)));
+        all.Add(new("pet-sleep", "Pet event", "Fall asleep", () => pet.FakeSleep(true)));
+        all.Add(new("pet-wake", "Pet event", "Wake up", () => pet.FakeSleep(false)));
+        foreach (var (id, label, reaction) in new (string, string, PetReaction?)[]
+        {
+            ("pet-agent-done", "Agent done", PetPoses.ForAgent("Stop", null, null, false)),
+            ("pet-agent-error", "Agent error", PetPoses.ForAgent("StopFailure", null, null, false)),
+            ("pet-agent-asks", "Agent asks", PetPoses.ForAgent("PermissionRequest", "Bash", null, false)),
+            ("pet-tool-failed", "Tool failed", PetPoses.ForAgent("PostToolUseFailure", "Bash", null, false)),
+            ("pet-approved", "Decision approved", PetPoses.ForDecision("approved")),
+            ("pet-denied", "Decision denied", PetPoses.ForDecision("denied")),
+            ("pet-new-track", "New track", PetPoses.NewTrack),
+            ("pet-loud", "Volume at 100%", PetPoses.LoudVolume),
+            ("pet-peek", "Island peeks", PetPoses.IslandPeek),
+        })
+        {
+            all.Add(new(id, "Pet event", label, () => reactions.Fake(reaction!.Value)));
+        }
+
         all.Add(new("pet-hot", null, "Pet: hot CPU", reactions.FakeHot));
         all.Add(new("crash", null, "Crash now", shell.CrashNow));
         return all;

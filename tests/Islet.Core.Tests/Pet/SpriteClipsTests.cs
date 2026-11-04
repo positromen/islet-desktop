@@ -8,7 +8,7 @@ public sealed class SpriteClipsTests
     private static readonly string PetsFolder = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "Islet.App", "Assets", "Pets");
 
     /// <summary>The real character from the repo's pet.json, as SpriteVisual reads it.</summary>
-    private static SpriteCharacter Load(string id)
+    internal static SpriteCharacter Load(string id)
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(PetsFolder, id, "pet.json")));
         var clips = doc.RootElement.GetProperty("clips").EnumerateObject().ToDictionary(

@@ -14,6 +14,9 @@ public sealed class DecisionBroker(AgentHub hub, AgentSessionTracker sessions, I
 {
     private DecisionCardWindow? _open;
 
+    /// <summary>Raised on the UI thread with the kind of answer ("approved", "denied", "terminal"…), never its content.</summary>
+    public event EventHandler<string>? Decided;
+
     public void Start()
     {
         hub.DecisionHandler = DecideAsync;
@@ -51,6 +54,7 @@ public sealed class DecisionBroker(AgentHub hub, AgentSessionTracker sessions, I
         // Log the kind of answer only, never the command, plan or note.
         var outcome = AgentDecisions.OutcomeOf(result);
         logger.LogInformation("Decision {Kind} for {Session}: {Outcome}", kind, e.SessionId, outcome);
+        _ = app.Dispatcher.BeginInvoke(() => Decided?.Invoke(this, outcome));
         try
         {
             history.RecordDecision(e.SessionId, kind, outcome);

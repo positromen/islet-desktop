@@ -76,6 +76,12 @@ public sealed class PetController : IAnimated, IDisposable
     private double _ringAge = RingSeconds;
     private readonly PettingDetector _petting = new();
     private TimeSpan _lastPetLine = TimeSpan.FromMinutes(-10);
+    private TimeSpan _lastTap = TimeSpan.FromMinutes(-1);
+    private TimeSpan _lastIdleLine = TimeSpan.FromMinutes(-10);
+    private TimeSpan _asleepAt;
+
+    /// <summary>Two taps closer than this are a double-click (the prototype's wiggle).</summary>
+    private static readonly TimeSpan DoubleTap = TimeSpan.FromSeconds(0.4);
     private const double RingSeconds = 0.9;
     private bool _beatFlip;
 
@@ -137,6 +143,18 @@ public sealed class PetController : IAnimated, IDisposable
         }
 
         _bubbles.Say(BubbleLines.For(moment, _random));
+        Wake();
+    }
+
+    // A line that belongs to the pose being shown, so it can't wait behind older ones.
+    private void SayNow(string moment)
+    {
+        if (_window?.IsVisible != true)
+        {
+            return;
+        }
+
+        _bubbles.SayNow(BubbleLines.For(moment, _random));
         Wake();
     }
 
@@ -246,6 +264,12 @@ public sealed class PetController : IAnimated, IDisposable
     // PET-12: stroking back and forth over the pet.
     private void OnHovered(Point pointer)
     {
+        // Pet v2: the pointer over him makes him love-struck, hearts and all, while it stays.
+        if (!_asleep && _character != SpriteClips.Pip && _activity is PetActivity.Standing or PetActivity.Sitting && _reaction is null or "love")
+        {
+            React(PetPoses.Hover.Clip, PetPoses.Hover.Seconds);
+        }
+
         if (_activity is not (PetActivity.Standing or PetActivity.Sitting or PetActivity.Napping) || !_petting.Feed(_clock.Elapsed, pointer.X))
         {
             return;
@@ -499,13 +523,10 @@ public sealed class PetController : IAnimated, IDisposable
 
         if (!_dragMoved)
         {
-            // A tap: a laugh and a little hop on the spot (petting arrives with M4 task 7).
-            _activity = PetActivity.Standing;
-            _needs.Played();
-            _mood.Push(PetSignal.TaskCompleted);
-            _pip.Squash(0.15);
-            React("laugh", 1.6);
-            Say("tap");
+            var now = _clock.Elapsed;
+            var doubled = now - _lastTap < DoubleTap;
+            _lastTap = doubled ? TimeSpan.FromMinutes(-1) : now;
+            Tapped(doubled);
             return;
         }
 
@@ -515,6 +536,45 @@ public sealed class PetController : IAnimated, IDisposable
         _physics.Throw(ground.X, ground.Y, vx, vy);
         _activity = PetActivity.Falling;
         Wake();
+    }
+
+    // A tap: a little hop and one of six poses with its line; a second tap close behind is a
+    // double-click, the wiggle. Pip keeps its laugh.
+    private void Tapped(bool doubled)
+    {
+        _activity = PetActivity.Standing;
+        _needs.Played();
+        _mood.Push(PetSignal.TaskCompleted);
+        _pip.Squash(0.15);
+        var tap = _character == SpriteClips.Pip ? new PetReaction("laugh", "tap", 1.6)
+            : doubled ? PetPoses.DoubleClick
+            : PetPoses.Clicks[_random.Next(PetPoses.Clicks.Count)];
+        React(tap.Clip, tap.Seconds);
+        SayNow(tap.Moment ?? "tap");
+    }
+
+    /// <summary>Developer menu: a click or double-click without the pointer.</summary>
+    public void FakeTap(bool doubled)
+    {
+        if (_asleep)
+        {
+            WakeUp();
+        }
+
+        Tapped(doubled);
+    }
+
+    /// <summary>Developer menu: falls asleep now, or wakes up.</summary>
+    public void FakeSleep(bool asleep)
+    {
+        if (asleep && !_asleep)
+        {
+            FallAsleep();
+        }
+        else if (!asleep && _asleep)
+        {
+            WakeUp();
+        }
     }
 
     // PET-07: flight across displays; land on the floor of whichever display it comes down over.
@@ -607,8 +667,23 @@ public sealed class PetController : IAnimated, IDisposable
 
                 React("lookback", duration.TotalSeconds);
                 break;
+            case PetBehaviour.Idle when _character != SpriteClips.Pip && _random.NextDouble() < 0.4:
+                IdlePose();
+                break;
             default:
                 break;
+        }
+    }
+
+    // Pet v2: a standing moment becomes one of the prototype's idle poses; a line at most every 2 min.
+    private void IdlePose()
+    {
+        var pose = PetPoses.IdlePoses[_random.Next(PetPoses.IdlePoses.Count)];
+        React(pose.Clip, pose.Seconds);
+        if (pose.Moment is { } moment && _clock.Elapsed - _lastIdleLine > TimeSpan.FromMinutes(2))
+        {
+            _lastIdleLine = _clock.Elapsed;
+            Say(moment);
         }
     }
 
@@ -658,6 +733,11 @@ public sealed class PetController : IAnimated, IDisposable
             _drowsyLeft -= 1;
             _needs.Sleep(1);
             _pip.SetExpression(_drowsyLeft > 0 ? PipExpression.Sleepy : PipExpression.Asleep);
+
+            // Pet v2: yawn, nap, nod off, then the sound-asleep pose (its Z's) that the Asleep face shows.
+            var stage = PetPoses.SleepStage((_clock.Elapsed - _asleepAt).TotalSeconds);
+            _reaction = stage == "sleep" ? null : stage;
+            _reactionLeft = _reaction is null ? 0 : 2;
             return;
         }
 
@@ -681,6 +761,7 @@ public sealed class PetController : IAnimated, IDisposable
     private void FallAsleep()
     {
         _asleep = true;
+        _asleepAt = _clock.Elapsed;
         _drowsyLeft = 3;
         _walker.Stop();
         _reaction = null;
@@ -695,8 +776,8 @@ public sealed class PetController : IAnimated, IDisposable
         _asleep = false;
         _behaviourLeft = 3;
         _pip.SetExpression(BehaviourPicker.ExpressionFor(_mood.Tick()));
-        React("yawn", 2);
-        Say("woke");
+        React(PetPoses.Woken.Clip, PetPoses.Woken.Seconds);
+        Say(PetPoses.Woken.Moment!);
         _logger.LogInformation("Pet woke up");
     }
 

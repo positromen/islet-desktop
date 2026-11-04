@@ -43,6 +43,21 @@ public sealed class BubbleTests
     }
 
     [Fact]
+    public void A_pose_line_replaces_the_bubble_at_once_and_the_queue_keeps_its_turn()
+    {
+        var queue = new SpeechBubbles();
+        queue.Say("one");
+        queue.Say("two");
+        Run(queue, 1);
+        queue.SayNow("Peace!");
+        queue.Current!.Value.Text.ShouldBe("Peace!");
+        queue.SayNow("Wheee!");
+        queue.Current!.Value.Text.ShouldBe("Wheee!");
+        Run(queue, 4.5);
+        queue.Current!.Value.Text.ShouldBe("two");
+    }
+
+    [Fact]
     public void At_most_three_wait()
     {
         var queue = new SpeechBubbles();

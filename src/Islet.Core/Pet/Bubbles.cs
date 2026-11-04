@@ -46,6 +46,18 @@ public sealed class SpeechBubbles
         }
     }
 
+    /// <summary>
+    /// A line that belongs to the pose on screen (a click's "Peace!"): it replaces the current
+    /// bubble at once instead of waiting; the queue behind it keeps its turn.
+    /// </summary>
+    public void SayNow(string text)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        _text = Fit(text.Trim());
+        _age = 0;
+        Current = new BubbleFrame(_text, 0, 1);
+    }
+
     public void Clear()
     {
         _waiting.Clear();
@@ -121,8 +133,8 @@ public static class BubbleLines
         ["tap"] = ["Hehe, that tickles!", "Again! Again!", "Boop right back at you!"],
         ["shaken"] = ["Whoa… the room is spinning", "Stop shaking me!", "My tummy is doing flips"],
         ["landed"] = ["Wheee!", "Nailed the landing!", "Ta-da!"],
-        ["sleepy"] = ["Getting sleepy…", "Yawn… just resting my eyes"],
-        ["woke"] = ["Mmm… was I asleep?", "Five more minutes…", "I wasn't sleeping, I was thinking!"],
+        ["sleepy"] = ["*yaaawn*", "Getting sleepy…", "Yawn… just resting my eyes"],
+        ["woke"] = ["Huh?! I wasn't sleeping!", "Mmm… was I asleep?", "Five more minutes…"],
         ["curious"] = ["Ooh, what's that?", "Whatcha doing?"],
         ["agent-done"] = ["Claude's done! Go have a look", "Task finished. High five!"],
         ["agent-error"] = ["Uh oh, Claude hit a snag", "Something broke… want to check?"],
@@ -143,6 +155,24 @@ public static class BubbleLines
         ["offline"] = ["Uh oh, we're offline!", "The internet ran away!"],
         ["online"] = ["We're back online!", "Internet's back, phew"],
         ["no-internet"] = ["Connected, but no internet…", "Hmm, the Wi-Fi isn't talking"],
+
+        // Pet v2: the prototype's own lines for clicks and idle poses.
+        ["tap-laugh"] = ["Hehehe!", "Hehe, that tickles!"],
+        ["tap-tongue"] = ["Beeeh~", "Bleh!"],
+        ["tap-victory"] = ["Peace!", "Peace, peace!"],
+        ["tap-kamen"] = ["Action beam!", "Beam! Pew pew!"],
+        ["tap-joy"] = ["Wheee!", "Yahoo!"],
+        ["tap-excited"] = ["Ooh!", "Ooh, again!"],
+        ["double-tap"] = ["Buri buri~!", "Buri buri buri~!"],
+        ["idle-sassy"] = ["Hmph.", "Hmph, whatever."],
+        ["idle-eating"] = ["Chocobi!", "Munch munch…"],
+        ["idle-flowers"] = ["For you~", "These are for you~"],
+        ["idle-kamen"] = ["Action Kamen!", "Ha-ha-ha-ha!"],
+        ["battery-very-low"] = ["So c-c-cold… plug me in!", "Battery's almost gone!"],
+        ["tool-failed"] = ["A tool broke! Not fair!", "Waaah, that didn't work"],
+        ["approved"] = ["Yes! Go go go!", "Approved!"],
+        ["denied"] = ["Okay, okay… sorry", "Fine, not that one"],
+        ["too-loud"] = ["Too loud! My ears!", "Whoa, that's loud"],
     };
 
     private static readonly Dictionary<string, int> LastPick = [];

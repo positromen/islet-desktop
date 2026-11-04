@@ -5,6 +5,7 @@ using Islet.App.Motion;
 using Islet.App.Music;
 using Islet.Core.Activities;
 using Islet.Core.Agents;
+using Islet.Core.Controls;
 using Islet.Core.Music;
 using Islet.Core.Pet;
 using Islet.Core.Settings;
@@ -21,8 +22,12 @@ namespace Islet.App.Pet;
 /// sprout pulses and the mood turns focused. Everything is event-driven except a 5 s CPU sample
 /// while the pet shows.
 /// </summary>
-public sealed class PetReactions(PetController pet, MusicService music, ISignalBus bus, IActivityEngine activities, AgentHub agents, ISettingsService settings, Islet.Platform.Input.KeyboardActivity keyboard, Islet.App.SystemStatus.SystemSampler sampler, ILogger<PetReactions> logger) : IDisposable
+public sealed class PetReactions(PetController pet, MusicService music, ISignalBus bus, IActivityEngine activities, AgentHub agents, ISettingsService settings, Islet.Platform.Input.KeyboardActivity keyboard, Islet.App.SystemStatus.SystemSampler sampler, DecisionBroker decisions, Islet.App.Controls.AudioControls audio, Islet.App.Island.IslandController island, ILogger<PetReactions> logger) : IDisposable
 {
+    private string? _track;
+    private bool _loud;
+    private bool _peeking;
+    private TimeSpan _lastWave = TimeSpan.FromMinutes(-10);
     private readonly BeatDetector _beats = new();
     private readonly HeatTracker _heat = new();
     private readonly HashSet<string> _working = [];
@@ -46,9 +51,61 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
         UiTimers.Start(_cpu);
         settings.Changed += OnSettingsChanged;
         sampler.Sampled += OnSystemSample;
+        decisions.Decided += OnDecided;
+        audio.Changed += OnAudioChanged;
+        island.StateChanged += OnIslandStateChanged;
+        _loud = IsLoud(audio.State);
         ApplyTyping(settings.Current.Pet.Normalized());
         OnBattery();
         OnMusicChanged(null, EventArgs.Empty);
+    }
+
+    // Pet v2: approved = victory, denied = sorry.
+    private void OnDecided(object? sender, string outcome)
+    {
+        if (PetPoses.ForDecision(outcome) is { } reaction)
+        {
+            Show(reaction);
+        }
+    }
+
+    // Pet v2: the volume reaching 100% makes him dizzy (once per trip up there).
+    private void OnAudioChanged(object? sender, EndpointState state)
+    {
+        var loud = IsLoud(state);
+        if (loud && !_loud)
+        {
+            Show(PetPoses.LoudVolume);
+        }
+
+        _loud = loud;
+    }
+
+    private static bool IsLoud(EndpointState state) => state.Volume >= 0.995f && !state.Muted;
+
+    // Pet v2: he waves when an island peeks open, at most every 30 s.
+    private void OnIslandStateChanged(object? sender, EventArgs e)
+    {
+        var peeking = island.IsPeeking;
+        if (peeking && !_peeking && _clock.Elapsed - _lastWave > TimeSpan.FromSeconds(30))
+        {
+            _lastWave = _clock.Elapsed;
+            Show(PetPoses.IslandPeek);
+        }
+
+        _peeking = peeking;
+    }
+
+    /// <summary>Developer menu: shows what an event would (agent, decision, track, volume, peek).</summary>
+    public void Fake(PetReaction reaction) => Show(reaction);
+
+    private void Show(PetReaction reaction)
+    {
+        pet.React(reaction.Clip, reaction.Seconds);
+        if (reaction.Moment is { } moment)
+        {
+            pet.Say(moment);
+        }
     }
 
     public void Dispose()
@@ -58,6 +115,9 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
         agents.EventApplied -= OnAgentEvent;
         settings.Changed -= OnSettingsChanged;
         sampler.Sampled -= OnSystemSample;
+        decisions.Decided -= OnDecided;
+        audio.Changed -= OnAudioChanged;
+        island.StateChanged -= OnIslandStateChanged;
         sampler.Demand(SamplerOwner, null);
         if (_cpu is not null)
         {
@@ -74,6 +134,19 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
     private void OnMusicChanged(object? sender, EventArgs e) => Ui(() =>
     {
         var playing = music.Current?.IsPlaying == true;
+
+        // Pet v2: a new track while the music plays gets an excited look before the dance goes on.
+        var track = music.Current is { Track: var t } ? $"{t.Title}|{t.Artist}" : null;
+        if (playing && _playing && track is not null && _track is not null && track != _track)
+        {
+            Show(PetPoses.NewTrack);
+        }
+
+        if (track is not null)
+        {
+            _track = track;
+        }
+
         if (playing == _playing)
         {
             return;
@@ -119,8 +192,7 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
     public void FakeHot()
     {
         pet.Hold(PetSignal.HighCpu, true);
-        pet.Say("hot");
-        pet.React("panic", 3);
+        Show(PetPoses.Hot);
     }
 
     // PET-16: the typing counter runs only while the owner's switch is on and the pet shows.
@@ -167,19 +239,7 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
         }
 
         logger.LogInformation("Pet battery moment {Moment} at {Percent}%", moment, now.Percent);
-        pet.Say(moment);
-        switch (moment)
-        {
-            case "charging":
-                pet.React("victory", 2.5);
-                break;
-            case "battery-full":
-                pet.React("joyjump", 2.5);
-                break;
-            default:
-                pet.React("drowsy", 3);
-                break;
-        }
+        Show(PetPoses.ForBattery(moment, now.Percent));
     }
 
     private const string SamplerOwner = "pet";
@@ -212,8 +272,7 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
         if (_heat.Hot)
         {
             logger.LogInformation("Pet is hot: CPU {Percent:0}% for 30 s", percent);
-            pet.Say("hot");
-            pet.React("panic", 3);
+            Show(PetPoses.Hot);
         }
     }
 
@@ -231,11 +290,7 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
         _activityOwner = key;
         if (owner is not null && PetActivityReactions.For(owner.Id, owner.Source, owner.Title) is { } reaction)
         {
-            pet.React(reaction.Clip, reaction.Seconds);
-            if (reaction.Moment is { } moment)
-            {
-                pet.Say(moment);
-            }
+            Show(reaction);
         }
     });
 
@@ -253,24 +308,14 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
 
         pet.Hold(PetSignal.AgentWorking, _working.Count > 0);
         pet.SproutPulsing = _working.Count > 0;
-        switch (e.Name)
+        if (e.Name == "Stop")
         {
-            case "Stop":
-                pet.Signal(PetSignal.AgentSuccess);
-                pet.React("victory", 3);
-                pet.Say("agent-done");
-                break;
-            case "StopFailure":
-                pet.React("cry", 3);
-                pet.Say("agent-error");
-                break;
-            case "PermissionRequest":
-            case "Notification" when e.NotificationType is "permission_prompt" or "idle_prompt":
-                pet.React("peek", 2.5);
-                pet.Say("agent-input");
-                break;
-            default:
-                break;
+            pet.Signal(PetSignal.AgentSuccess);
+        }
+
+        if (PetPoses.ForAgent(e.Name, e.ToolName, e.NotificationType, e.IsInterrupt) is { } reaction)
+        {
+            Show(reaction);
         }
     });
 }

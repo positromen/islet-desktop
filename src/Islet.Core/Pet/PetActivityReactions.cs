@@ -30,12 +30,12 @@ public static class PetActivityReactions
         var on = title.Contains("connected", StringComparison.OrdinalIgnoreCase) && !title.Contains("disconnected", StringComparison.OrdinalIgnoreCase);
         return id switch
         {
-            HeadphonesId => on ? new("kamen", "headphones-on", 2.5) : new("lookback", "headphones-off", 2.5),
+            HeadphonesId => on ? new("music", "headphones-on", 2.5) : new("lookback", "headphones-off", 2.5),
             _ when id.StartsWith(UsbId, StringComparison.Ordinal) => on ? new("surprised", "usb-in", 2) : new("tongue", "usb-out", 2),
-            _ when id.StartsWith("status.alert.", StringComparison.Ordinal) => new("panic", "hot", 3),
+            _ when id.StartsWith("status.alert.", StringComparison.Ordinal) => PetPoses.Hot,
             NetworkId => title switch
             {
-                "You're offline" => new("panic", "offline", 3),
+                "You're offline" => new("scared", "offline", 3),
                 "Back online" => new("victory", "online", 2.5),
                 _ => new("think", "no-internet", 2.5),
             },

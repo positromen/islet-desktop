@@ -109,6 +109,9 @@ public sealed class IslandController : IslandHost, IDisposable
     /// <summary>True while at least one island is on screen (not hidden by the owner or a fullscreen app).</summary>
     public bool IsShowing => _instances.Values.Any(i => i.IsShowing);
 
+    /// <summary>True while the pointer has an island peeking open.</summary>
+    public bool IsPeeking => _instances.Values.Any(i => i.State == IslandState.Peek);
+
     public bool MusicEnabled => _modules?.Modules.Any(m => m.Id == "music") == true;
 
     /// <summary>Raised on the UI thread when <see cref="IsShowing"/> may have changed.</summary>
