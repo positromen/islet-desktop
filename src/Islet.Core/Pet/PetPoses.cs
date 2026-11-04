@@ -44,6 +44,8 @@ public static class PetPoses
 
     public static readonly PetReaction NewTrack = new("excited", null, 1.6);
 
+    public static readonly PetReaction MusicPaused = new("droop", "music-paused", 2.2);
+
     public static readonly PetReaction LoudVolume = new("dizzy2", "too-loud", 2.5);
 
     public static readonly PetReaction IslandPeek = new("wave", null, 1.6);

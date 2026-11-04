@@ -40,6 +40,9 @@ internal interface IslandHost
     /// <summary>ISL-14: the artwork colour while music plays, else null.</summary>
     System.Windows.Media.Color? AmbientGlow { get; }
 
+    /// <summary>The current track's cover for the Now playing banner, or null.</summary>
+    Music.Artwork? Artwork { get; }
+
     void OnMiddleClick();
 
     void OnVolumeWheel(int delta, bool currentPlayerOnly);
@@ -95,7 +98,7 @@ public sealed class IslandController : IslandHost, IDisposable
 
     public RenderLoop RenderLoop { get; }
 
-    public IslandPalette Palette { get; private set; } = IslandPalette.Resolve(new IslandSettings { Theme = Islet.Core.Island.ThemeMode.Dark }, IslandPalette.Lagoon);
+    public IslandPalette Palette { get; private set; } = IslandPalette.Resolve(new IslandSettings { Theme = Islet.Core.Island.ThemeMode.Dark }, IslandPalette.Mono);
 
     public bool ReducedMotion => _info.SafeMode || !SystemParameters.ClientAreaAnimation;
 
@@ -210,7 +213,7 @@ public sealed class IslandController : IslandHost, IDisposable
     public void Apply()
     {
         var island = Settings;
-        Palette = IslandPalette.Resolve(island, IslandPalette.Lagoon);
+        Palette = IslandPalette.Resolve(island, IslandPalette.Mono);
         EnsureModules(island);
 
         // Changing the edge rebuilds the windows (their size and shape orientation differ).
@@ -259,6 +262,8 @@ public sealed class IslandController : IslandHost, IDisposable
     public System.Windows.Media.Color? AmbientGlow =>
         _music.Current is { IsPlaying: true } && _modules?.Modules.Any(m => m.Id == "music") == true ? _music.CurrentArtwork?.Accent : null;
 
+    Music.Artwork? IslandHost.Artwork => _music.CurrentArtwork;
+
     void IslandHost.OnMiddleClick() => _ = _music.TogglePlayPauseAsync();
 
     /// <summary>MUS-20: 2% per wheel notch; the island shows the level as a short OSD activity.</summary>
@@ -285,7 +290,7 @@ public sealed class IslandController : IslandHost, IDisposable
 
         var percent = (int)Math.Round(l * 100);
         var glyph = percent == 0 ? "\uE74F" : percent < 34 ? "\uE993" : percent < 67 ? "\uE994" : "\uE995";
-        _activities.Post(new ActivityRequest("volume", "volume", ActivityPriority.High, $"{label} {percent}%", null, glyph, null, TimeSpan.FromSeconds(1.5), CoalesceKey: "volume"));
+        _activities.Post(new ActivityRequest("volume", "volume", ActivityPriority.High, $"{label} {percent}%", null, glyph, null, TimeSpan.FromSeconds(1.5), CoalesceKey: "volume", Banner: new ActivityBanner(BannerKind.Volume, label, Trailing: $"{percent}", Level: l)));
     }
 
     void IslandHost.OnSuppressionChanged(IslandInstance instance, IslandSuppression suppression)

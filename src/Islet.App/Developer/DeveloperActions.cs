@@ -135,6 +135,18 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
             all.Add(new(id, "Fake device event", label, () => activities.Post(activity)));
         }
 
+        // The prototype's banner rows, as their producers post them (battery: the Fake battery group).
+        foreach (var (id, label, activity) in new (string, string, ActivityRequest)[]
+        {
+            ("banner-agent-done", "Agent done", new(Islet.App.Agents.AgentHub.ActivityPrefix + "dev", "agent", ActivityPriority.Normal, "Done · docs-site", "Claude finished.", "", ActivityBanner.Green, TimeSpan.FromSeconds(4), Banner: new(BannerKind.AgentDone, "docs-site", "Done", "4m 12s"))),
+            ("banner-tool-failed", "Tool failed", new(Islet.App.Agents.AgentHub.ActivityPrefix + "dev", "agent", ActivityPriority.High, "Bash failed · api-server", "exit code 1", "", ActivityBanner.Red, TimeSpan.FromSeconds(4), Banner: new(BannerKind.AgentFailed, "api-server", "Bash failed", "Open"))),
+            ("banner-volume", "Volume 60%", new("volume", "volume", ActivityPriority.High, "Volume 60%", null, "", null, TimeSpan.FromSeconds(3), CoalesceKey: "volume", Banner: new(BannerKind.Volume, "Volume", Trailing: "60", Level: 0.6))),
+            ("banner-track", "New track", new("music.nowplaying", "music", ActivityPriority.Normal, "Midnight Drive", "Test artist", "", "#7FA2FF", TimeSpan.FromSeconds(4), Banner: new(BannerKind.NowPlaying, "Midnight Drive", "Test artist"))),
+        })
+        {
+            all.Add(new(id, "Island banner", label, () => activities.Post(activity)));
+        }
+
         foreach (var mode in new[] { "music", "agents", "controls", "status", "calendar" })
         {
             all.Add(new($"open-{mode}", "Open island on", mode, () => island.Open(mode, pin: true)));

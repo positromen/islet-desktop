@@ -218,8 +218,8 @@ public sealed class ControlsView : Grid, IPaletteAware
         var accent = new SolidColorBrush(p.Accent);
         accent.Freeze();
         var content = new StackPanel();
-        content.Children.Add(new TextBlock { Text = glyph, FontFamily = IconFont, FontSize = 16, HorizontalAlignment = HorizontalAlignment.Center, Foreground = on ? Brushes.Black : p.TextPrimary });
-        content.Children.Add(new TextBlock { Text = label, FontFamily = TextFont, FontSize = 10.5, Margin = new Thickness(0, 3, 0, 0), HorizontalAlignment = HorizontalAlignment.Center, Foreground = on ? Brushes.Black : p.TextSecondary });
+        content.Children.Add(new TextBlock { Text = glyph, FontFamily = IconFont, FontSize = 16, HorizontalAlignment = HorizontalAlignment.Center, Foreground = on ? p.OnAccent : p.TextPrimary });
+        content.Children.Add(new TextBlock { Text = label, FontFamily = TextFont, FontSize = 10.5, Margin = new Thickness(0, 3, 0, 0), HorizontalAlignment = HorizontalAlignment.Center, Foreground = on ? p.OnAccent : p.TextSecondary });
         var button = new Button
         {
             Content = content,

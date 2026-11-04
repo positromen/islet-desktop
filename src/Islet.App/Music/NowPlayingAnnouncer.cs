@@ -37,7 +37,8 @@ public sealed class NowPlayingAnnouncer(MusicService music, IActivityEngine acti
                     "",
                     accent is { } c ? string.Create(CultureInfo.InvariantCulture, $"#{c.R:X2}{c.G:X2}{c.B:X2}") : null,
                     OnScreen,
-                    CoalesceKey: ActivityId));
+                    CoalesceKey: ActivityId,
+                    Banner: new ActivityBanner(BannerKind.NowPlaying, session.Track.Title, string.IsNullOrWhiteSpace(session.Track.Artist) ? session.AppName : session.Track.Artist)));
                 logger.LogInformation("Now playing from {App}", session.AppName);
                 break;
             case NowPlayingDecision.Quiet:

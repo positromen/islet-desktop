@@ -317,7 +317,7 @@ public sealed class StatusView : StackPanel, IPaletteAware
         foreach (var (button, on) in new[] { (_cpuButton, _metric == ProcessMetric.Cpu), (_memoryButton, _metric == ProcessMetric.Memory) })
         {
             button.Template = RoundedTemplate(on ? accent : _p.Raised);
-            button.Foreground = on ? Brushes.Black : _p.TextPrimary;
+            button.Foreground = on ? _p.OnAccent : _p.TextPrimary;
         }
     }
 

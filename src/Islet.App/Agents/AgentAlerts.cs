@@ -43,7 +43,8 @@ public sealed class AgentAlerts(AgentHub hub, AgentAlertPolicy policy, IActivity
                 alert.GlowColor,
                 error ? ErrorDuration : DoneDuration,
                 CoalesceKey: id,
-                Sound: alert.PlaySound ? Sound(alert.Kind) : null));
+                Sound: alert.PlaySound ? Sound(alert.Kind) : null,
+                Banner: alert.Banner));
             logger.LogDebug("Agent alert {Kind} for {Session}", alert.Kind, applied.Event.SessionId);
         }
 

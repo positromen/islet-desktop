@@ -36,6 +36,7 @@
                  MaxHeight="18"
                  IsHitTestVisible="False"
                  Opacity="0" />
+      <island:BannerRow x:Name="Banner" Opacity="0" Visibility="Collapsed" />
       <ContentControl x:Name="ExpandedHost" Focusable="False" Opacity="0" />
       <!-- ISL-04: resize grip, shown only when expanded. -->
       <Border x:Name="ResizeGrip" Width="18" Height="18" Background="#01000000" Visibility="Collapsed"

@@ -44,7 +44,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public IReadOnlyList<Option<ThemeMode>> Themes { get; } = [new(ThemeMode.System, "Follow Windows"), new(ThemeMode.Dark, "Dark"), new(ThemeMode.Light, "Light")];
 
     public IReadOnlyList<Option<AccentSource>> Accents { get; } =
-        [new(AccentSource.Default, "Lagoon"), new(AccentSource.Windows, "Windows accent"), new(AccentSource.Wallpaper, "From the wallpaper"), new(AccentSource.Custom, "Custom colour")];
+        [new(AccentSource.Default, "Monochrome"), new(AccentSource.Lagoon, "Lagoon teal"), new(AccentSource.Windows, "Windows accent"), new(AccentSource.Wallpaper, "From the wallpaper"), new(AccentSource.Custom, "Custom colour")];
 
     [ObservableProperty] public partial IslandStyle Style { get; set; }
 

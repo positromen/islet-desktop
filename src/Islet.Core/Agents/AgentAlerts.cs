@@ -13,7 +13,7 @@ public enum AgentAlertKind
 /// One alert: a banner (null when the live activity already says it, e.g. needs-input) and
 /// whether to play the sound for <see cref="Kind"/>.
 /// </summary>
-public sealed record AgentAlert(AgentAlertKind Kind, string? Title, string? Subtitle, bool PlaySound)
+public sealed record AgentAlert(AgentAlertKind Kind, string? Title, string? Subtitle, bool PlaySound, Activities.ActivityBanner? Banner = null)
 {
     public string GlowColor => Kind switch
     {
@@ -30,9 +30,9 @@ public sealed record AgentAlert(AgentAlertKind Kind, string? Title, string? Subt
 /// </summary>
 public sealed class AgentAlertPolicy(TimeProvider time)
 {
-    public const string Green = "#34C759";
-    public const string Amber = "#FFB020";
-    public const string Red = "#FF453A";
+    public const string Green = Activities.ActivityBanner.Green;
+    public const string Amber = Activities.ActivityBanner.Amber;
+    public const string Red = Activities.ActivityBanner.Red;
 
     public static readonly TimeSpan SoundDebounce = TimeSpan.FromSeconds(5);
 
@@ -46,12 +46,15 @@ public sealed class AgentAlertPolicy(TimeProvider time)
         switch (e.Name)
         {
             case "Stop":
-                return new AgentAlert(AgentAlertKind.Done, $"Done · {project}", Activities.ActivityText.OneLine(e.Message) ?? "Claude finished.", settings.SoundOnDone);
+                return new AgentAlert(AgentAlertKind.Done, $"Done · {project}", Activities.ActivityText.OneLine(e.Message) ?? "Claude finished.", settings.SoundOnDone,
+                    new(Activities.BannerKind.AgentDone, project, "Done", session is null ? null : Activities.ActivityBanner.Duration(e.At - session.StartedAt)));
             case "StopFailure":
-                return new AgentAlert(AgentAlertKind.Error, $"{ErrorTitle(e.Error)} · {project}", ErrorHint(e.Error), settings.SoundOnError);
+                return new AgentAlert(AgentAlertKind.Error, $"{ErrorTitle(e.Error)} · {project}", ErrorHint(e.Error), settings.SoundOnError,
+                    new(Activities.BannerKind.AgentFailed, project, ErrorTitle(e.Error), "Open"));
             case "PostToolUseFailure" when !e.IsInterrupt:
                 // Failing commands are routine while an agent works: a banner, no sound.
-                return new AgentAlert(AgentAlertKind.Error, $"{e.ToolName ?? "A tool"} failed · {project}", Activities.ActivityText.OneLine(e.Error), PlaySound: false);
+                return new AgentAlert(AgentAlertKind.Error, $"{e.ToolName ?? "A tool"} failed · {project}", Activities.ActivityText.OneLine(e.Error), PlaySound: false,
+                    Banner: new(Activities.BannerKind.AgentFailed, project, $"{e.ToolName ?? "A tool"} failed", "Open"));
             case "PermissionRequest":
             case "PreToolUse" when e.ToolName is "AskUserQuestion" or "ExitPlanMode":
             case "Notification" when e.NotificationType is "permission_prompt" or "idle_prompt" or "agent_needs_input" or "elicitation_dialog":

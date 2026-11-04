@@ -95,6 +95,21 @@ public sealed class BatteryAlerts
             critical ? ActivityPriority.High : ActivityPriority.Normal);
     }
 
+    /// <summary>The prototype's battery row for an alert: the state on the left, the percentage on the right.</summary>
+    public static ActivityBanner BannerFor(BatteryAlert alert, BatteryReading now)
+    {
+        ArgumentNullException.ThrowIfNull(alert);
+        var name = alert.Kind switch
+        {
+            BatteryAlertKind.PluggedIn => "Charging",
+            BatteryAlertKind.Full => "Fully charged",
+            BatteryAlertKind.Unplugged => "On battery",
+            _ => alert.Priority == ActivityPriority.High ? "Battery very low" : "Low battery",
+        };
+
+        return new ActivityBanner(BannerKind.Battery, name, alert.Kind == BatteryAlertKind.Low ? "Plug in soon" : null, $"{now.Percent}%", Math.Clamp(now.Percent, 0, 100) / 100.0, now.Charging);
+    }
+
     /// <summary>Segoe Fluent battery glyphs: Battery0–9 are U+E850–E859, Battery10 U+E83F; charging U+E83E.</summary>
     public static string Glyph(int percent, bool charging) =>
         charging ? "" : percent >= 95 ? "" : ((char)(0xE850 + Math.Clamp(percent, 0, 100) / 10)).ToString();

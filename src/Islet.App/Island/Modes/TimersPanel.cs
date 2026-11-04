@@ -123,7 +123,7 @@ public sealed class TimersPanel : StackPanel
         custom.Children.Add(Icon("", "Shorter custom timer", () => SetCustom(_customMinutes <= 5 ? _customMinutes - 1 : _customMinutes - 5)));
         custom.Children.Add(new TextBlock { Text = $"{_customMinutes} min", FontFamily = TextFont, FontSize = 12, Foreground = p.TextPrimary, VerticalAlignment = VerticalAlignment.Center, MinWidth = 46, TextAlignment = TextAlignment.Center });
         custom.Children.Add(Icon("", "Longer custom timer", () => SetCustom(_customMinutes < 5 ? _customMinutes + 1 : _customMinutes + 5)));
-        custom.Children.Add(Pill("Start", Frozen(p.Accent), Brushes.Black, () => _service.StartTimer(TimeSpan.FromMinutes(_customMinutes)), $"Start a {_customMinutes} minute timer"));
+        custom.Children.Add(Pill("Start", Frozen(p.Accent), p.OnAccent, () => _service.StartTimer(TimeSpan.FromMinutes(_customMinutes)), $"Start a {_customMinutes} minute timer"));
         Grid.SetColumn(custom, 1);
         top.Children.Add(custom);
         Children.Add(top);
@@ -157,7 +157,7 @@ public sealed class TimersPanel : StackPanel
         stopwatch.Children.Add(left);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         var running = state.Stopwatch.Running;
-        buttons.Children.Add(Pill(running ? "Stop" : "Start", running ? p.Raised : Frozen(p.Accent), running ? p.TextPrimary : Brushes.Black, _service.ToggleStopwatch, running ? "Stop the stopwatch" : "Start the stopwatch"));
+        buttons.Children.Add(Pill(running ? "Stop" : "Start", running ? p.Raised : Frozen(p.Accent), running ? p.TextPrimary : p.OnAccent, _service.ToggleStopwatch, running ? "Stop the stopwatch" : "Start the stopwatch"));
         if (running)
         {
             buttons.Children.Add(Pill("Lap", p.Raised, p.TextPrimary, _service.Lap, "Lap"));

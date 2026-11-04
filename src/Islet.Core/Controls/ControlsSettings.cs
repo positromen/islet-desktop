@@ -115,5 +115,19 @@ public static class VolumeOsd
             : null;
     }
 
+    /// <summary>The prototype's volume row (glyph, bar, number); the microphone keeps its plain line.</summary>
+    public static Activities.ActivityBanner? BannerFor(VolumeOsdItem item, EndpointState now)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(now);
+        if (item.Id != VolumeId || now.Volume is not { } level)
+        {
+            return null;
+        }
+
+        var percent = (int)Math.Round(level * 100);
+        return new Activities.ActivityBanner(Activities.BannerKind.Volume, now.Muted ? "Muted" : "Volume", Trailing: now.Muted ? "0" : $"{percent}", Level: now.Muted ? 0 : level);
+    }
+
     public static string Glyph(int percent) => percent == 0 ? "" : percent < 34 ? "" : percent < 67 ? "" : "";
 }

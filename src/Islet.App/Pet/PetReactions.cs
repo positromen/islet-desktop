@@ -170,6 +170,19 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
         {
             _bands?.Dispose();
             _bands = null;
+
+            // Pet v2: "Aww, no music", once it has stayed paused a moment (skipping a track
+            // pauses some players for an instant).
+            var paused = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1.5) };
+            paused.Tick += (_, _) =>
+            {
+                paused.Stop();
+                if (!_playing && music.Current is not null)
+                {
+                    Show(PetPoses.MusicPaused);
+                }
+            };
+            paused.Start();
         }
     });
 

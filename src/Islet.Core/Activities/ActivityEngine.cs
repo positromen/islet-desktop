@@ -32,7 +32,8 @@ public sealed record ActivityRequest(
     object? Compact = null,
     object? Expanded = null,
     bool Busy = false,
-    int AmbientRank = AmbientRanks.Readings);
+    int AmbientRank = AmbientRanks.Readings,
+    ActivityBanner? Banner = null);
 
 /// <summary>
 /// Which Ambient item gets the slot beside the pill when several want it: the highest rank, then

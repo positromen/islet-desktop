@@ -177,7 +177,8 @@ public sealed class AgentsView : StackPanel, IPaletteAware
 
     private static Brush StateBrush(AgentState state, IslandPalette p) => state switch
     {
-        AgentState.Working => new SolidColorBrush(p.Accent),
+        // The prototype's running blue (the monochrome accent would read as "idle").
+        AgentState.Working => Frozen(0x7F, 0xA2, 0xFF),
         AgentState.NeedsInput => Frozen(0xFF, 0xB0, 0x20),
         AgentState.Done => Frozen(0x34, 0xC7, 0x7B),
         AgentState.Error => Frozen(0xFF, 0x4D, 0x4F),

@@ -257,7 +257,7 @@ public sealed class DecisionCardWindow : Window
             var on = toggle.IsChecked == true;
             toggle.Background = on ? accent : _palette.Raised;
             toggle.BorderBrush = on ? accent : toggle.IsMouseOver ? _palette.TextSecondary : _palette.Stroke;
-            toggle.Foreground = on ? Brushes.Black : _palette.TextPrimary;
+            toggle.Foreground = on ? _palette.OnAccent : _palette.TextPrimary;
             toggle.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
         }
 
@@ -298,7 +298,7 @@ public sealed class DecisionCardWindow : Window
                     button.Background = fill;
                     button.MouseOverBackground = fill;
                     button.PressedBackground = fill;
-                    button.Foreground = button.IsEnabled ? Brushes.Black : _palette.TextSecondary;
+                    button.Foreground = button.IsEnabled ? _palette.OnAccent : _palette.TextSecondary;
                 }
 
                 Paint();

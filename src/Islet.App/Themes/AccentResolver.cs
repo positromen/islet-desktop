@@ -25,11 +25,12 @@ public sealed class AccentResolver(ILogger<AccentResolver> logger)
         Rgb? accent = island.Accent switch
         {
             AccentSource.Custom => ToRgb(IslandPalette.ParseColor(island.CustomAccent, IslandPalette.Lagoon)),
+            AccentSource.Lagoon => ToRgb(IslandPalette.Lagoon),
             AccentSource.Windows => SystemColors.WindowsAccent() is { } w ? ColorExtractor.Guard(OkLab.From(w), surfaceRgb) : null,
             AccentSource.Wallpaper => FromWallpaper(display, surfaceRgb),
             _ => null,
         };
-        return accent is { } a ? Color.FromRgb(a.R, a.G, a.B) : IslandPalette.Lagoon;
+        return accent is { } a ? Color.FromRgb(a.R, a.G, a.B) : IslandPalette.Mono;
     }
 
     private Rgb? FromWallpaper(DisplayInfo display, Rgb surface)

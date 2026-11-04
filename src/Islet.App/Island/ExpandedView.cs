@@ -99,18 +99,19 @@ public sealed class ExpandedView : Grid, IAnimated
                 FontFamily = TextFont,
                 FontSize = 13,
                 FontWeight = current ? FontWeights.SemiBold : FontWeights.Normal,
-                Foreground = current ? _palette.TextPrimary : _palette.TextSecondary,
+                Foreground = current ? _palette.OnAccent : _palette.TextSecondary,
             };
-            var underline = new Border
+
+            // The prototype's tabs: the current one is a pill in the accent (white with black text by default).
+            var tab = new Border
             {
-                Height = 2,
-                CornerRadius = new CornerRadius(1),
-                Margin = new Thickness(0, 4, 0, 0),
+                Child = label,
+                Padding = new Thickness(10, 3, 10, 4),
+                Margin = new Thickness(0, 0, 4, 0),
+                CornerRadius = new CornerRadius(12),
                 Background = current ? new SolidColorBrush(_palette.Accent) : Brushes.Transparent,
+                Cursor = Cursors.Hand,
             };
-            var tab = new StackPanel { Margin = new Thickness(0, 0, 14, 0), Background = Brushes.Transparent, Cursor = Cursors.Hand };
-            tab.Children.Add(label);
-            tab.Children.Add(underline);
             AutomationPropertiesHelper.Name(tab, module.Title);
             var id = module.Id;
             tab.MouseLeftButtonDown += (_, e) =>

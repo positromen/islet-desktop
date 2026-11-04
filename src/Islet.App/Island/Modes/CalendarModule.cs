@@ -311,7 +311,7 @@ public sealed class CalendarView : StackPanel, IPaletteAware
         if (item.Join is { } join && !past)
         {
             var accent = Frozen(p.Accent);
-            var button = Pill("Join", accent, Brushes.Black, () => Join(join));
+            var button = Pill("Join", accent, p.OnAccent, () => Join(join));
             AutomationProperties.SetName(button, $"Join {item.Title} on {join.Service}");
             button.Margin = new Thickness(8, 0, 0, 0);
             Grid.SetColumn(button, 3);
@@ -381,14 +381,14 @@ public sealed class CalendarView : StackPanel, IPaletteAware
             FontFamily = TextFont,
             FontSize = 12,
             FontWeight = isToday ? FontWeights.Bold : FontWeights.Normal,
-            Foreground = isSelected ? Brushes.Black : inMonth ? p.TextPrimary : p.TextSecondary,
+            Foreground = isSelected ? p.OnAccent : inMonth ? p.TextPrimary : p.TextSecondary,
             HorizontalAlignment = HorizontalAlignment.Center,
         });
         var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Height = 4, Margin = new Thickness(0, 1, 0, 0) };
         var feeds = MonthGrid.Dots(day, _items, CalendarService.Zone);
         foreach (var feed in feeds)
         {
-            dots.Children.Add(new Ellipse { Width = 4, Height = 4, Margin = new Thickness(1, 0, 1, 0), Fill = isSelected ? Brushes.Black : FeedBrush(feed) });
+            dots.Children.Add(new Ellipse { Width = 4, Height = 4, Margin = new Thickness(1, 0, 1, 0), Fill = isSelected ? p.OnAccent : FeedBrush(feed) });
         }
 
         content.Children.Add(dots);
@@ -437,7 +437,7 @@ public sealed class CalendarView : StackPanel, IPaletteAware
     private Button Chip(string label, bool on, Action click)
     {
         var p = _p!;
-        var button = Pill(label, on ? Frozen(p.Accent) : p.Raised, on ? Brushes.Black : p.TextPrimary, click);
+        var button = Pill(label, on ? Frozen(p.Accent) : p.Raised, on ? p.OnAccent : p.TextPrimary, click);
         button.Margin = new Thickness(4, 0, 0, 0);
         AutomationProperties.SetItemStatus(button, on ? "Selected" : string.Empty);
         return button;

@@ -182,12 +182,22 @@ internal sealed class IslandInstance : IDisposable
         var arrived = activity is not null && activity.Id != _activity?.Id;
         _activity = activity;
         UpdatePeekText();
+        UpdateBanner();
         UpdateGlow();
         UpdateSpinner();
         if (Window.IsVisible && _machine.State == IslandState.Collapsed)
         {
             Window.SetTarget(Target(IslandState.Collapsed), ContentFor(IslandState.Collapsed), arrived ? SpringParameters.Snappy : SpringParameters.Smooth);
         }
+    }
+
+    // The activity's banner row; Now playing gets the cover and the track's colour.
+    private void UpdateBanner()
+    {
+        var banner = _activity?.Banner;
+        var accent = _activity?.GlowColor is { } hex ? IslandPalette.ParseColor(hex, _host.Palette.Accent) : _host.Palette.Accent;
+        var art = banner?.Kind == BannerKind.NowPlaying ? _host.Artwork?.Image : null;
+        Window.SetBanner(banner, _activity?.Glyph, accent, art);
     }
 
     /// <summary>An activity's colour wins; otherwise the ambient glow (artwork colour while music plays, ISL-14).</summary>
@@ -202,6 +212,7 @@ internal sealed class IslandInstance : IDisposable
     public void OnModuleUpdated()
     {
         UpdatePeekText();
+        UpdateBanner();
         UpdateGlow();
     }
 
@@ -243,6 +254,14 @@ internal sealed class IslandInstance : IDisposable
         if (state == IslandState.Collapsed && _activity is not null)
         {
             state = IslandState.Peek;
+        }
+
+        // A banner row gets the prototype's pill size for its kind (top edge only).
+        if (state == IslandState.Peek && _activity?.Banner is { } banner && Window.Edge == IslandEdge.Top)
+        {
+            var notch = _host.Settings.Style == IslandStyle.Notch;
+            var (along, across) = ActivityBanner.PeekSize(banner.Kind, notch);
+            return IslandLayout.For(_host.Settings.Style, IslandState.Peek, Window.Edge, _width) with { Along = along, Across = across, CornerRadius = notch ? 14 : across / 2 };
         }
 
         return IslandLayout.For(state == IslandState.Collapsed || state == IslandState.Hidden ? EffectiveStyle : _host.Settings.Style, state, Window.Edge, _width, _host.Modules.Current?.ExpandedHeight ?? 180);

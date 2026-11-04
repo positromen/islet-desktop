@@ -59,6 +59,7 @@ public sealed class PowerControls(IActivityEngine activities, ISettingsService s
             alert.Glyph,
             alert.Glow,
             TimeSpan.FromSeconds(alert.Kind == BatteryAlertKind.Low ? 6 : 3),
-            CoalesceKey: ActivityId));
+            CoalesceKey: ActivityId,
+            Banner: BatteryAlerts.BannerFor(alert, now)));
     }
 }

@@ -252,7 +252,7 @@ public sealed class MusicView : Grid, IPaletteAware
         _pickerText.FontFamily = new FontFamily("Segoe UI Variable Text, Segoe Fluent Icons, Segoe UI");
 
         _lyricsToggle.Background = _music.LyricsEnabled ? new SolidColorBrush(_palette.Accent) : _palette.Raised;
-        _lyricsToggleText.Foreground = _music.LyricsEnabled ? Brushes.Black : _palette.TextSecondary;
+        _lyricsToggleText.Foreground = _music.LyricsEnabled ? _palette.OnAccent : _palette.TextSecondary;
         _lyricsToggleText.Text = _music.LyricsEnabled ? "Lyrics on" : "Lyrics";
 
         UpdateProgress();

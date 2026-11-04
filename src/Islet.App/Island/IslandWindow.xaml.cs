@@ -189,6 +189,15 @@ public partial class IslandWindow : Window, IAnimated
 
     public void SetPeekText(string text) => PeekLine.Text = text;
 
+    /// <summary>A banner row in place of the peek line (top edge only; the side islands are too narrow).</summary>
+    public void SetBanner(Islet.Core.Activities.ActivityBanner? banner, string? glyph, Color accent, ImageSource? art)
+    {
+        Banner.Show(banner, glyph, accent, art);
+        Redraw();
+    }
+
+    private bool BannerShown => Banner.Banner is not null && _edge == IslandEdge.Top && _shownContent == IslandState.Peek;
+
     public void SetGlow(Color? color) => Surface.SetGlow(color);
 
     private float[]? _bars;
@@ -210,7 +219,9 @@ public partial class IslandWindow : Window, IAnimated
 
     private void UpdateBars()
     {
-        var show = _bars is not null && _shownContent != IslandState.Expanded && _across.Value >= 20 && _opacity.Value > 0.5;
+        // A banner keeps the bars only for Now playing; the others use the right end themselves.
+        var show = _bars is not null && _shownContent != IslandState.Expanded && _across.Value >= 20 && _opacity.Value > 0.5
+            && !(BannerShown && Banner.Banner!.Kind != Islet.Core.Activities.BannerKind.NowPlaying);
         Bars.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         AccentDot.Visibility = show ? Visibility.Hidden : AccentDot.Visibility;
         if (!show)
@@ -324,7 +335,7 @@ public partial class IslandWindow : Window, IAnimated
         var fade = _contentOpacity * shape.Opacity;
 
         // Collapsed and peek show the accent dot at the trailing end (DESIGN.md §4.1).
-        var dotVisible = _shownContent != IslandState.Expanded && shape.Across >= 20 && shape.Opacity > 0.5;
+        var dotVisible = _shownContent != IslandState.Expanded && shape.Across >= 20 && shape.Opacity > 0.5 && !BannerShown;
         AccentDot.Visibility = dotVisible ? Visibility.Visible : Visibility.Hidden;
         AccentDot.Opacity = shape.Opacity;
         var inset = Math.Max(Math.Min(bounds.Width, bounds.Height) / 2, 14);
@@ -341,9 +352,20 @@ public partial class IslandWindow : Window, IAnimated
 
         UpdateBars();
 
-        // Peek: one line, left of the dot.
-        PeekLine.Opacity = _shownContent == IslandState.Peek ? fade : 0;
-        if (_shownContent == IslandState.Peek)
+        // Peek: a banner row across the whole pill, or one line left of the dot.
+        var banner = BannerShown;
+        Banner.Visibility = banner ? Visibility.Visible : Visibility.Collapsed;
+        Banner.Opacity = banner ? fade : 0;
+        if (banner)
+        {
+            Banner.Width = bounds.Width;
+            Banner.Height = bounds.Height;
+            Canvas.SetLeft(Banner, bounds.Left);
+            Canvas.SetTop(Banner, bounds.Top);
+        }
+
+        PeekLine.Opacity = _shownContent == IslandState.Peek && !banner ? fade : 0;
+        if (_shownContent == IslandState.Peek && !banner)
         {
             PeekLine.Width = Math.Max(0, bounds.Width - (2 * inset) - 12);
             Canvas.SetLeft(PeekLine, bounds.Left + inset);

@@ -31,11 +31,14 @@ public enum ThemeMode
 
 public enum AccentSource
 {
-    /// <summary>Lagoon (#2FD3C0).</summary>
+    /// <summary>Monochrome (#F3F5F7 with black text), the prototype's colours.</summary>
     Default,
     Custom,
     Wallpaper,
     Windows,
+
+    /// <summary>Lagoon teal (#2FD3C0), the default before the colour refresh.</summary>
+    Lagoon,
 }
 
 /// <summary>Where the owner put the island on one display (ISL-04).</summary>

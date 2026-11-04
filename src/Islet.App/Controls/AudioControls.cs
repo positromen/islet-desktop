@@ -58,7 +58,7 @@ public sealed class AudioControls(AudioEndpoints endpoints, IActivityEngine acti
             // ACT-03: whoever changed it (keys, the Windows flyout, an app), the island shows it.
             if (VolumeOsd.For(_shown, state) is { } osd)
             {
-                activities.Post(new ActivityRequest(osd.Id, "volume", ActivityPriority.High, osd.Title, null, osd.Glyph, null, TimeSpan.FromSeconds(1.5), CoalesceKey: osd.Id));
+                activities.Post(new ActivityRequest(osd.Id, "volume", ActivityPriority.High, osd.Title, null, osd.Glyph, null, TimeSpan.FromSeconds(1.5), CoalesceKey: osd.Id, Banner: VolumeOsd.BannerFor(osd, state)));
             }
 
             _shown = state;
