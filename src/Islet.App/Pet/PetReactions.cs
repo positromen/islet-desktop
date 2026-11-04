@@ -21,11 +21,10 @@ namespace Islet.App.Pet;
 /// sprout pulses and the mood turns focused. Everything is event-driven except a 5 s CPU sample
 /// while the pet shows.
 /// </summary>
-public sealed class PetReactions(PetController pet, MusicService music, ISignalBus bus, IActivityEngine activities, AgentHub agents, ISettingsService settings, Islet.Platform.Input.KeyboardActivity keyboard, ILogger<PetReactions> logger) : IDisposable
+public sealed class PetReactions(PetController pet, MusicService music, ISignalBus bus, IActivityEngine activities, AgentHub agents, ISettingsService settings, Islet.Platform.Input.KeyboardActivity keyboard, Islet.App.SystemStatus.SystemSampler sampler, ILogger<PetReactions> logger) : IDisposable
 {
     private readonly BeatDetector _beats = new();
     private readonly HeatTracker _heat = new();
-    private readonly SystemLoad _load = new();
     private readonly HashSet<string> _working = [];
     private readonly TypingRate _typing = new();
     private bool _typingOn;
@@ -46,6 +45,7 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
         _cpu = UiTimers.Create(TimeSpan.FromSeconds(5), (_, _) => SampleCpu(), Application.Current.Dispatcher);
         UiTimers.Start(_cpu);
         settings.Changed += OnSettingsChanged;
+        sampler.Sampled += OnSystemSample;
         ApplyTyping(settings.Current.Pet.Normalized());
         OnBattery();
         OnMusicChanged(null, EventArgs.Empty);
@@ -57,6 +57,8 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
         activities.Changed -= OnActivitiesChanged;
         agents.EventApplied -= OnAgentEvent;
         settings.Changed -= OnSettingsChanged;
+        sampler.Sampled -= OnSystemSample;
+        sampler.Demand(SamplerOwner, null);
         if (_cpu is not null)
         {
             UiTimers.Stop(_cpu);
@@ -180,20 +182,27 @@ public sealed class PetReactions(PetController pet, MusicService music, ISignalB
         }
     }
 
-    // PET-15: sampled only while the pet is on screen.
+    private const string SamplerOwner = "pet";
+
+    // Every 5 s: the typing rate, and the shared sampler's demand follows whether the pet shows (PET-15).
     private void SampleCpu()
+    {
+        sampler.Demand(SamplerOwner, pet.IsShowing ? TimeSpan.FromSeconds(5) : null);
+        if (pet.IsShowing && _typingOn)
+        {
+            pet.Hold(PetSignal.Typing, TypingRate.IsTyping(_typing.Feed(_clock.Elapsed, keyboard.Events)));
+        }
+    }
+
+    // PET-15: CPU at 85% or more for 30 s makes the pet hot, from the same samples the Status mode uses.
+    private void OnSystemSample(object? sender, Islet.Core.SystemStatus.SystemSample sample)
     {
         if (!pet.IsShowing)
         {
             return;
         }
 
-        if (_typingOn)
-        {
-            pet.Hold(PetSignal.Typing, TypingRate.IsTyping(_typing.Feed(_clock.Elapsed, keyboard.Events)));
-        }
-
-        var percent = _load.CpuPercent();
+        var percent = sample.CpuPercent;
         if (!_heat.Feed(_clock.Elapsed, percent))
         {
             return;

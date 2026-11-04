@@ -12,6 +12,7 @@ public sealed class PetActivityReactionsTests
     [InlineData("controls.network", "network", "You're offline", "panic", "offline")]
     [InlineData("controls.network", "network", "Back online", "victory", "online")]
     [InlineData("controls.network", "network", "Connected, no internet", "think", "no-internet")]
+    [InlineData("status.alert.cpu", "status", "CPU at 95%", "panic", "hot")]
     [InlineData("download", "test", "Download complete", "surprised", null)]
     public void Each_event_has_its_pose_and_line(string id, string source, string title, string clip, string? moment)
     {

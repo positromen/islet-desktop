@@ -92,18 +92,23 @@ public sealed class StatusView : StackPanel, IPaletteAware
         Margin = new Thickness(4, 8, 4, 0);
         _footer.FontFamily = TextFont;
         AutomationProperties.SetName(this, "System status");
+        // The island keeps the current mode's view loaded while collapsed (hidden); sample only while it's visible.
+        IsVisibleChanged += (_, _) => Demand(IsVisible);
         Loaded += (_, _) =>
         {
             _sampler.Sampled += OnSampled;
-            _sampler.Demand(Owner, SampleDemand.Expanded(_settings.Current.Status.Normalized().RefreshSeconds));
+            Demand(IsVisible);
             _ = LoadBatteryAsync();
         };
         Unloaded += (_, _) =>
         {
             _sampler.Sampled -= OnSampled;
-            _sampler.Demand(Owner, null);
+            Demand(false);
         };
     }
+
+    private void Demand(bool on) =>
+        _sampler.Demand(Owner, on ? SampleDemand.Expanded(_settings.Current.Status.Normalized().RefreshSeconds) : null);
 
     public void ApplyPalette(IslandPalette palette)
     {

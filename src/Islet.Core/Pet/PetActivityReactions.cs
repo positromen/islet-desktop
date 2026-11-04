@@ -32,6 +32,7 @@ public static class PetActivityReactions
         {
             HeadphonesId => on ? new("kamen", "headphones-on", 2.5) : new("lookback", "headphones-off", 2.5),
             _ when id.StartsWith(UsbId, StringComparison.Ordinal) => on ? new("surprised", "usb-in", 2) : new("tongue", "usb-out", 2),
+            _ when id.StartsWith("status.alert.", StringComparison.Ordinal) => new("panic", "hot", 3),
             NetworkId => title switch
             {
                 "You're offline" => new("panic", "offline", 3),

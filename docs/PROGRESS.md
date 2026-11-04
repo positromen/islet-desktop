@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M6 — System status (M4 and M5 built; owner's live checks open)
-Current task: M6 task 6, alerts for high use
+Current task: M6 task 7, dashboard window
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -66,7 +66,7 @@ M6 (docs/plans/M6.md):
 - [x] 3. Battery health and power: aggregate battery report (WinRT, no admin; WMI BatteryStaticData refuses standard users): design 83,000 mWh, full 64,560 mWh → 77.8% health on this laptop; charge rate in mW ("Using 12.4 W"); cycle count from WMI when reported (0 here = not reported)
 - [x] 4. Status mode in the island: CPU, GPU (+disk), memory and network tiles, one bar per core, top 5 apps (CPU or memory, grouped), drives and battery health; samples only while shown (demand withdrawn on unload); screenshot m6-status; Developer → Open island on <mode> now pins it open, close-island releases it
 - [x] 5. Compact readings beside the pill: up to two metrics as an Ambient island item (any real activity comes first), sampled at the compact rate only while chosen (verified "CPU 8% · RAM 86%"); Status settings page (readings, refresh 0.5–10 s, alerts; `--open-settings status`); Developer → Readings beside the pill
-- [ ] 6. Alerts for high use
+- [x] 6. Alerts for high use: CPU, GPU or memory ≥90% for 30 s → one amber island alert per episode (episode ends 10 points below the threshold; 10 min cooldown; tested); sampled every 5 s while on; the pet's hot-CPU check now reads the same samples (its own sampling removed) and panics on the alert; the Status view samples only while visible (was 1 s while collapsed); idle 0.160% with alerts on
 - [ ] 7. Dashboard window
 - [ ] 8. Sensor Helper spike, exit demo, measurements
 
