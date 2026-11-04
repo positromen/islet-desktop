@@ -47,7 +47,8 @@ public sealed class SystemReaders : IDisposable
         }
     }
 
-    public SystemSample Read(DateTimeOffset at)
+    /// <summary>One reading; the GPU temperature only when <paramref name="temperatures"/> (a view on screen shows it).</summary>
+    public SystemSample Read(DateTimeOffset at, bool temperatures = false)
     {
         var cpu = _cpu.CpuPercent();
         if (_query is not null)
@@ -61,6 +62,7 @@ public sealed class SystemReaders : IDisposable
         double? diskBytes = Array(_diskBytes) is [var bytes, ..] ? bytes.Value : null;
         var (memoryPercent, used, total) = Memory();
         var (up, down) = Network();
+        GpuTemperatureReading? heat = temperatures ? GpuTemperature.Read() : null;
         return new SystemSample(
             at,
             cpu,
@@ -73,7 +75,12 @@ public sealed class SystemReaders : IDisposable
             down,
             diskIdle is { } i ? Math.Clamp(100 - i, 0, 100) : null,
             diskBytes,
-            Drives());
+            Drives())
+        {
+            GpuCelsius = heat?.Celsius,
+            GpuAsleep = heat?.State == GpuTemperatureState.Asleep,
+            GpuFanRpm = heat?.FanRpm,
+        };
     }
 
     private PDH_HQUERY Raw => new(_query!.DangerousGetHandle());

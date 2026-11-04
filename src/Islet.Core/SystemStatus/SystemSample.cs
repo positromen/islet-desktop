@@ -22,7 +22,20 @@ public sealed record SystemSample(
     double DownloadBytesPerSecond,
     double? DiskBusyPercent,
     double? DiskBytesPerSecond,
-    IReadOnlyList<DriveUsage> Drives);
+    IReadOnlyList<DriveUsage> Drives)
+{
+    /// <summary>SYS-11: GPU temperature in °C; null when there is none (see <see cref="GpuAsleep"/>).</summary>
+    public double? GpuCelsius { get; init; }
+
+    /// <summary>The NVIDIA GPU is asleep (hybrid laptop), so it isn't woken just to read it.</summary>
+    public bool GpuAsleep { get; init; }
+
+    /// <summary>The GPU's own fan in RPM, when its driver reports one (laptop fans usually belong to the embedded controller).</summary>
+    public int? GpuFanRpm { get; init; }
+
+    /// <summary>SYS-10: CPU temperature in °C, only while the optional Sensor Helper reports one.</summary>
+    public double? CpuCelsius { get; init; }
+}
 
 /// <summary>SYS-16/17/18: the Status settings.</summary>
 public sealed record StatusSettings

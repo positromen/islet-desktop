@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Islet.App.SystemStatus;
 using Islet.Core.Settings;
 using Islet.Core.SystemStatus;
 
@@ -11,9 +13,9 @@ public sealed partial class StatusPage : Page, IDisposable
 {
     private readonly StatusViewModel _viewModel;
 
-    public StatusPage(ISettingsService settings)
+    public StatusPage(ISettingsService settings, SensorHelper sensors)
     {
-        _viewModel = new StatusViewModel(settings);
+        _viewModel = new StatusViewModel(settings, sensors);
         DataContext = _viewModel;
         InitializeComponent();
     }
@@ -25,14 +27,27 @@ public sealed partial class StatusPage : Page, IDisposable
 public sealed partial class StatusViewModel : ObservableObject, IDisposable
 {
     private readonly ISettingsService _settings;
+    private readonly SensorHelper _sensors;
     private bool _applying;
 
-    public StatusViewModel(ISettingsService settings)
+    public StatusViewModel(ISettingsService settings, SensorHelper sensors)
     {
         _settings = settings;
+        _sensors = sensors;
         Apply(settings.Current);
+        ShowSensors();
         settings.Changed += OnChanged;
+        sensors.Changed += OnSensorsChanged;
     }
+
+    [ObservableProperty]
+    public partial string SensorTitle { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string SensorDetail { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool CanStartSensors { get; set; }
 
     [ObservableProperty]
     public partial string? First { get; set; }
@@ -48,7 +63,26 @@ public sealed partial class StatusViewModel : ObservableObject, IDisposable
 
     public string RefreshLabel => string.Create(CultureInfo.CurrentCulture, $"{Refresh:0.#} s while the Status mode is open; readings beside the pill every {SampleDemand.Compact(Refresh).TotalSeconds:0} s");
 
-    public void Dispose() => _settings.Changed -= OnChanged;
+    public void Dispose()
+    {
+        _settings.Changed -= OnChanged;
+        _sensors.Changed -= OnSensorsChanged;
+    }
+
+    [RelayCommand]
+    private void StartSensors() => _sensors.Start();
+
+    [RelayCommand]
+    private static void CopyPawnIo() => Clipboard.SetText(SensorHelperText.PawnIoCommand);
+
+    private void OnSensorsChanged(object? sender, EventArgs e) =>
+        Application.Current.Dispatcher.BeginInvoke(ShowSensors);
+
+    private void ShowSensors()
+    {
+        (SensorTitle, SensorDetail) = SensorHelperText.Describe(_sensors.Phase, _sensors.Report);
+        CanStartSensors = _sensors.CanStart;
+    }
 
     partial void OnFirstChanged(string? value) => Save(s => s with { CompactFirst = string.IsNullOrEmpty(value) ? null : value });
 

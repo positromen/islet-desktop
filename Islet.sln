@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Islet.Core.Tests", "tests\I
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Islet.Platform.Tests", "tests\Islet.Platform.Tests\Islet.Platform.Tests.csproj", "{6BC64EC3-F8AF-4FA4-BF67-3861FF061804}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Islet.SensorHelper", "src\Islet.SensorHelper\Islet.SensorHelper.csproj", "{13540736-507F-42A5-935F-DAFBAE1F9281}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -101,6 +103,18 @@ Global
 		{6BC64EC3-F8AF-4FA4-BF67-3861FF061804}.Release|x64.Build.0 = Release|Any CPU
 		{6BC64EC3-F8AF-4FA4-BF67-3861FF061804}.Release|x86.ActiveCfg = Release|Any CPU
 		{6BC64EC3-F8AF-4FA4-BF67-3861FF061804}.Release|x86.Build.0 = Release|Any CPU
+		{13540736-507F-42A5-935F-DAFBAE1F9281}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{13540736-507F-42A5-935F-DAFBAE1F9281}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{13540736-507F-42A5-935F-DAFBAE1F9281}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{13540736-507F-42A5-935F-DAFBAE1F9281}.Debug|x64.Build.0 = Debug|Any CPU
+		{13540736-507F-42A5-935F-DAFBAE1F9281}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{13540736-507F-42A5-935F-DAFBAE1F9281}.Debug|x86.Build.0 = Debug|Any CPU
+		{13540736-507F-42A5-935F-DAFBAE1F9281}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{13540736-507F-42A5-935F-DAFBAE1F9281}.Release|Any CPU.Build.0 = Release|Any CPU
+		{13540736-507F-42A5-935F-DAFBAE1F9281}.Release|x64.ActiveCfg = Release|Any CPU
+		{13540736-507F-42A5-935F-DAFBAE1F9281}.Release|x64.Build.0 = Release|Any CPU
+		{13540736-507F-42A5-935F-DAFBAE1F9281}.Release|x86.ActiveCfg = Release|Any CPU
+		{13540736-507F-42A5-935F-DAFBAE1F9281}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -112,5 +126,6 @@ Global
 		{2D8BB083-230B-4C68-B670-ABA4762281BB} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{44EA15A0-D45B-4CDE-AECD-17BC59FB3F48} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{6BC64EC3-F8AF-4FA4-BF67-3861FF061804} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{13540736-507F-42A5-935F-DAFBAE1F9281} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

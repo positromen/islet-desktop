@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M6 — System status (M4 and M5 built; owner's live checks open)
-Current task: M6 task 8, Sensor Helper spike, exit demo, measurements
+Current task: M6 built; owner's live checks (M4, M5, M6 exit demos), then M7
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -68,7 +68,7 @@ M6 (docs/plans/M6.md):
 - [x] 5. Compact readings beside the pill: up to two metrics as an Ambient island item (any real activity comes first), sampled at the compact rate only while chosen (verified "CPU 8% · RAM 86%"); Status settings page (readings, refresh 0.5–10 s, alerts; `--open-settings status`); Developer → Readings beside the pill
 - [x] 6. Alerts for high use: CPU, GPU or memory ≥90% for 30 s → one amber island alert per episode (episode ends 10 points below the threshold; 10 min cooldown; tested); sampled every 5 s while on; the pet's hot-CPU check now reads the same samples (its own sampling removed) and panics on the alert; the Status view samples only while visible (was 1 s while collapsed); idle 0.160% with alerts on
 - [x] 7. Dashboard window: CPU, GPU, memory and network over 1 h / 6 h / 24 h from per-minute history (SQLite migration 4, one averaged row a minute, 24 h kept, pruned hourly; HistoryRecorder samples every 10 s); own OnRender line chart instead of LiveCharts2 (DECISIONS); dataviz palette slots 1–2 validated for dark (CVD ΔE 26.8); hover crosshair with the minute's reading; opens from the tray, the Status view's Dashboard button and `--dev open-dashboard`; screenshot with live data checked. Memory (`--dev dashboard-cycle`, aggressive GC): every window collected (0/10 alive), managed heap flat (+0.01 MB); private bytes +2.8 to +4.4 MB per 10 cycles once warm, but the very first open costs a one-time ~31 MB native (~18 MB if Settings was opened first) that stays after close. Owner call: is the warm baseline acceptable for "within 10 MB"?
-- [ ] 8. Sensor Helper spike, exit demo, measurements
+- [x] 8. Sensor Helper spike, exit demo, measurements: GPU temperature from WDDM (any vendor, no admin, 47 °C = nvidia-smi; NVML tried and dropped: +14 MB that never unloads); a sleeping dGPU is never queried (PnP power state first); read only while the Status view is on screen. Islet.SensorHelper (LHM 0.9.6 + owner-installed PawnIO, never WinRing0): elevated through UAC on request, only pushes reports out over Islet's CurrentUserOnly pipe with a 256-bit token, exits with Islet; non-elevated pipe check verified ("not elevated"); CPU temperature in the Status view's CPU tile, with package power and fans on the Status settings page; "Enable Sensor Helper" steps without it. Fans (owner request): the OMEN's fans belong to the EC; WDDM GPU fan 0, Win32_Fan has no speed; the helper reports LHM fan sensors where they exist (FEASIBILITY.md). Also fixed: the `secrets/` ignore rule had kept the secret-store source out of git since M3 (ec101b3; a clean checkout now builds)
 
 M5 (docs/plans/M5.md):
 - [x] 1. Audio endpoints: default speakers and mic (volume, mute, mic mute) in sync both ways via Core Audio callbacks (real-endpoint round trip test); default-device and arrival notifications marshalled to the UI thread (NAudio 3 client); headphones/headset (form factor or name) → activity + accent glow (ACT-08); wheel step setting (2% default)
@@ -100,6 +100,17 @@ M3 (docs/plans/M3.md), self-verified with recorded hook events replayed through 
 - [x] 6. Alerts: done (green), errors by type (red), needs-input sound (amber); per-type mutes
 - [x] 7. History (SQLite, retention, search), Agents settings page, Connect/Disconnect, `isletctl agents`
 - [x] 8. Sandbox, replayed exit demo, latency numbers
+
+## M6 exit demo
+Self-verified (screenshots in the session scratchpad; no synthetic mouse or keyboard input):
+- [x] The pill shows 2 chosen metrics ("CPU 8% · RAM 86%"); the Status view and the dashboard with live history
+- [x] Alerts: one per episode with a 10 min cooldown (tests); the pet panics on them
+- [x] Numbers: RAM 84.7% vs WMI 84.1%; C: 85% of 475.8 GB; battery health 77.8%; GPU temperature 47 °C = nvidia-smi
+- [x] Measurements (60 s, island collapsed): Islet 0.111% CPU with alerts, history and the pet (asleep for part of it); private 99–111 MB across runs; Sensor Helper 0.010% CPU, 9–12 MB
+- [ ] Owner: CPU vs Task Manager while busy
+- [ ] Owner: `winget install PawnIO.PawnIO`, then Settings → Status → Start Sensor Helper, choose Yes; the CPU temperature shows in the Status view's CPU tile, and power and any fans on that settings card
+- [ ] Owner: hover the dashboard charts (the crosshair and the minute's readings); decide on the dashboard's one-time first-open memory (task 7)
+- [ ] Owner: with nothing using the NVIDIA GPU (on battery), open the Status view: the GPU tile says "asleep" and the GPU stays asleep
 
 ## M5 exit demo
 Self-verified (screenshots in artifacts/screens/m5-*, dev/*; no synthetic mouse or keyboard input):

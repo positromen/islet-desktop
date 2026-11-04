@@ -60,5 +60,27 @@
       </ui:CardControl.Header>
       <ui:ToggleSwitch IsChecked="{Binding Alerts}" AutomationProperties.Name="Alerts for high use" />
     </ui:CardControl>
+
+    <ui:TextBlock Text="Temperatures" FontTypography="BodyStrong" Margin="0,20,0,8" />
+    <ui:CardControl Icon="{ui:SymbolIcon Temperature24}">
+      <ui:CardControl.Header>
+        <StackPanel>
+          <ui:TextBlock Text="GPU temperature" FontTypography="Body" />
+          <ui:TextBlock Text="NVIDIA GPUs are read directly, with no extra install. A sleeping laptop GPU isn't woken just to read it." TextWrapping="Wrap" FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+      </ui:CardControl.Header>
+    </ui:CardControl>
+    <ui:CardControl Icon="{ui:SymbolIcon Temperature24}" Margin="0,4,0,0">
+      <ui:CardControl.Header>
+        <StackPanel>
+          <ui:TextBlock Text="{Binding SensorTitle}" FontTypography="Body" AutomationProperties.LiveSetting="Polite" />
+          <ui:TextBlock Text="{Binding SensorDetail}" TextWrapping="Wrap" FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+      </ui:CardControl.Header>
+      <StackPanel Orientation="Horizontal">
+        <ui:Button Content="Copy PawnIO command" Command="{Binding CopyPawnIoCommand}" Margin="0,0,8,0" AutomationProperties.Name="Copy the PawnIO install command" />
+        <ui:Button Content="Start Sensor Helper" Appearance="Primary" Command="{Binding StartSensorsCommand}" IsEnabled="{Binding CanStartSensors}" AutomationProperties.Name="Start Sensor Helper" />
+      </StackPanel>
+    </ui:CardControl>
   </StackPanel>
 </Page>

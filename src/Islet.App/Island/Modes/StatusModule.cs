@@ -111,8 +111,11 @@ public sealed class StatusView : StackPanel, IPaletteAware
         };
     }
 
-    private void Demand(bool on) =>
+    private void Demand(bool on)
+    {
+        _sampler.WantTemperatures(Owner, on);
         _sampler.Demand(Owner, on ? SampleDemand.Expanded(_settings.Current.Status.Normalized().RefreshSeconds) : null);
+    }
 
     public void ApplyPalette(IslandPalette palette)
     {
@@ -196,9 +199,11 @@ public sealed class StatusView : StackPanel, IPaletteAware
         }
 
         _values[0].Text = $"{s.CpuPercent:0}%";
-        _details[0].Text = $"{s.CorePercents.Count} cores";
+        _details[0].Text = s.CpuCelsius is { } cpuHeat ? $"{s.CorePercents.Count} cores · {cpuHeat:0}°C" : $"{s.CorePercents.Count} cores";
         _values[1].Text = s.GpuPercent is { } g ? $"{g:0}%" : "n/a";
-        _details[1].Text = s.DiskBusyPercent is { } d ? $"Disk {d:0}%" : string.Empty;
+        var heat = s.GpuCelsius is { } c ? $"{c:0}°C" : s.GpuAsleep ? "asleep" : null;
+        var disk = s.DiskBusyPercent is { } d ? $"Disk {d:0}%" : null;
+        _details[1].Text = string.Join(" · ", new[] { heat, disk }.OfType<string>());
         _values[2].Text = $"{s.MemoryPercent:0}%";
         _details[2].Text = $"{Metrics.Size(s.MemoryUsedBytes).Replace(" GB", string.Empty, StringComparison.Ordinal)}/{Metrics.Size(s.MemoryTotalBytes)}";
         _values[3].Text = Metrics.Rate(s.DownloadBytesPerSecond).Replace(" ", " ", StringComparison.Ordinal);

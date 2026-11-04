@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Islet.SensorHelper.exe (SYS-10, SYS-12): optional, opt-in, started elevated by Islet through UAC.
+    Reads CPU temperature and package power with LibreHardwareMonitorLib (MPL-2.0) and the
+    owner-installed PawnIO driver; never WinRing0. Only this project references LHM.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>Islet.SensorHelper</AssemblyName>
+    <RootNamespace>Islet.SensorHelper</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="LibreHardwareMonitorLib" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The wire protocol is shared with Islet by source, so the helper stays free of Core's dependencies. -->
+    <Compile Include="..\Islet.Core\SystemStatus\SensorProtocol.cs" Link="SensorProtocol.cs" />
+  </ItemGroup>
+</Project>

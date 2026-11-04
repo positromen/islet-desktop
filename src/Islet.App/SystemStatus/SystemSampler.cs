@@ -10,9 +10,10 @@ namespace Islet.App.SystemStatus;
 /// want samples (<see cref="Demand"/>); it reads at the fastest demand on a pool thread and stops
 /// when nobody shows a reading. <see cref="Sampled"/> is raised on the UI thread.
 /// </summary>
-public sealed class SystemSampler(ILogger<SystemSampler> logger) : IDisposable
+public sealed class SystemSampler(SensorHelper sensors, ILogger<SystemSampler> logger) : IDisposable
 {
     private readonly SampleDemand _demand = new();
+    private readonly HashSet<string> _temperatureOwners = [];
     private readonly Lock _gate = new();
     private SystemReaders? _readers;
     private Timer? _timer;
@@ -50,6 +51,18 @@ public sealed class SystemSampler(ILogger<SystemSampler> logger) : IDisposable
         }
     }
 
+    /// <summary>
+    /// Asks for temperatures in the samples while <paramref name="on"/>. Only views that show them
+    /// ask, and only while on screen, so the GPU is queried no more than needed.
+    /// </summary>
+    public void WantTemperatures(string owner, bool on)
+    {
+        lock (_gate)
+        {
+            _ = on ? _temperatureOwners.Add(owner) : _temperatureOwners.Remove(owner);
+        }
+    }
+
     public void Dispose()
     {
         lock (_gate)
@@ -79,7 +92,12 @@ public sealed class SystemSampler(ILogger<SystemSampler> logger) : IDisposable
                     return;
                 }
 
-                sample = _readers.Read(DateTimeOffset.UtcNow);
+                sample = _readers.Read(DateTimeOffset.UtcNow, temperatures: _temperatureOwners.Count > 0);
+            }
+
+            if (sensors.Report?.CpuCelsius is { } celsius)
+            {
+                sample = sample with { CpuCelsius = celsius };
             }
 
             if (!_logged && sample.CorePercents.Count > 0)

@@ -100,6 +100,7 @@ internal static class AppHost
             sp.GetRequiredService<Islet.App.Controls.PowerControls>(),
             sp.GetRequiredService<Islet.App.Controls.ConnectivityControls>(),
             sp.GetRequiredService<Islet.App.Controls.DeviceControls>()));
+        builder.Services.AddSingleton<Islet.App.SystemStatus.SensorHelper>();
         builder.Services.AddSingleton<Islet.App.SystemStatus.SystemSampler>();
         builder.Services.AddSingleton<Islet.App.SystemStatus.CompactReadings>();
         builder.Services.AddSingleton<Islet.App.SystemStatus.UsageAlertService>();

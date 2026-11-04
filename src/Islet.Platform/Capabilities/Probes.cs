@@ -126,7 +126,15 @@ internal sealed class BrightnessProbe() : Probe("brightness", "Screen brightness
 internal sealed class SensorsProbe() : Probe("sensors", "Temperatures and power")
 {
     public override Task<Capability> ProbeAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(Unavailable("Needs the optional Sensor Helper, which arrives in M6."));
+        Task.Run(
+            () =>
+            {
+                var gpu = SystemInfo.GpuTemperature.Read();
+                return gpu.State != SystemInfo.GpuTemperatureState.NoSensor
+                    ? Partial("GPU temperature from Windows (WDDM). CPU temperature and power need the optional Sensor Helper (Settings > Status).")
+                    : Unavailable("CPU temperature and power need the optional Sensor Helper (Settings > Status).");
+            },
+            cancellationToken);
 }
 
 internal sealed class OllamaProbe() : Probe("ollama", "Ollama (local AI for Pip)")
