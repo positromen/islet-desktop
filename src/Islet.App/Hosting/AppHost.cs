@@ -151,6 +151,7 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.App.Agents.ClaudeAccountUsage>();
         builder.Services.AddSingleton<Islet.Platform.Clipboard.ClipboardWatcher>();
         builder.Services.AddSingleton<Islet.App.ClipHistory.ClipboardService>();
+        builder.Services.AddSingleton<Islet.App.Capture.CaptureService>();
         builder.Services.AddSingleton(sp => new Islet.Core.Agents.AgentAlertPolicy(sp.GetRequiredService<TimeProvider>()));
         builder.Services.AddSingleton<Islet.App.Agents.AgentAlerts>();
         builder.Services.AddSingleton<Islet.Core.Agents.AgentHistory>();

@@ -256,6 +256,18 @@ public partial class App : Application, IShell
     /// <summary>PET-09: the pet pops up next to the pointer.</summary>
     public void FindPet() => Services.GetRequiredService<Islet.App.Pet.PetController>().FindMe();
 
+    /// <summary>TLS-07: the monitor under the pointer, the active window, or a region (physical pixels).</summary>
+    public string? Capture(Islet.Core.Capture.CaptureKind kind, Islet.Core.Island.PixelRect? region = null)
+    {
+        var capture = Services.GetRequiredService<Islet.App.Capture.CaptureService>();
+        return kind switch
+        {
+            Islet.Core.Capture.CaptureKind.Window => capture.Window(Islet.Platform.Windows.Focus.Foreground()),
+            Islet.Core.Capture.CaptureKind.Region when region is { } area => capture.Region(area),
+            _ => capture.Screen(),
+        };
+    }
+
     private Islet.App.ClipHistory.ClipboardWindow? _clipboard;
 
     /// <summary>Developer menu: what Enter on the history's row <paramref name="index"/> does.</summary>

@@ -251,6 +251,9 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
             all.Add(new(id, "Pet event", label, () => reactions.Fake(reaction!.Value)));
         }
 
+        all.Add(new("capture-screen", "Capture", "Screenshot of the screen under the pointer", () => ((App)System.Windows.Application.Current).Capture(Islet.Core.Capture.CaptureKind.Screen)));
+        all.Add(new("capture-window", "Capture", "Screenshot of the active window", () => ((App)System.Windows.Application.Current).Capture(Islet.Core.Capture.CaptureKind.Window)));
+        all.Add(new("capture-region", "Capture", "Screenshot of 400×300 px at the primary screen's top left", () => ((App)System.Windows.Application.Current).Capture(Islet.Core.Capture.CaptureKind.Region, new Islet.Core.Island.PixelRect(0, 0, 400, 300))));
         all.Add(new("clipboard-settings", "Clipboard", "Open Settings → Clipboard", () => ((App)System.Windows.Application.Current).ShowSettings(typeof(Islet.App.Settings.Pages.ClipboardPage))));
         for (var n = 0; n < 5; n++)
         {
