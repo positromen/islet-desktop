@@ -27,6 +27,18 @@ public sealed record IslandPalette(
     /// <summary>Text and glyphs drawn on the accent (a selected tab, an "on" tile, a Start button).</summary>
     public Brush OnAccent { get; } = Luminance(Accent) > 0.5 ? Brushes.Black : Brushes.White;
 
+    /// <summary>
+    /// Whether two palettes draw the same (records compare brushes by reference, and each resolve
+    /// makes new ones). Re-applying the same look must not rebuild views: that drops keyboard focus.
+    /// </summary>
+    public bool SameLook(IslandPalette? other) =>
+        other is not null && IsLight == other.IsLight && Surface == other.Surface && Accent == other.Accent
+        && SameColour(Raised, other.Raised) && SameColour(Stroke, other.Stroke)
+        && SameColour(TextPrimary, other.TextPrimary) && SameColour(TextSecondary, other.TextSecondary);
+
+    private static bool SameColour(Brush a, Brush b) =>
+        ReferenceEquals(a, b) || (a is SolidColorBrush x && b is SolidColorBrush y && x.Color == y.Color && x.Opacity == y.Opacity);
+
     private static double Luminance(Color c) => ((0.2126 * c.R) + (0.7152 * c.G) + (0.0722 * c.B)) / 255;
 
     public static IslandPalette Resolve(IslandSettings settings, Color accent)

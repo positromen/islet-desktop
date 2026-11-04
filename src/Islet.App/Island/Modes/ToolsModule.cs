@@ -86,14 +86,14 @@ public sealed class ToolsView : StackPanel, IPaletteAware
         {
             if (e.Key == Key.Escape)
             {
-                GiveBackKeyboard(returnFocus: true);
+                GiveBackKeyboard(returnFocus: true, "Esc");
             }
         };
         IsVisibleChanged += (_, e) =>
         {
             if (!(bool)e.NewValue)
             {
-                GiveBackKeyboard(returnFocus: true);
+                GiveBackKeyboard(returnFocus: true, "hidden");
             }
         };
         System.Windows.Automation.AutomationProperties.SetName(_input, "Calculate or convert");
@@ -105,7 +105,7 @@ public sealed class ToolsView : StackPanel, IPaletteAware
         Unloaded += (_, _) =>
         {
             _colours.Changed -= OnColours;
-            GiveBackKeyboard(returnFocus: true);
+            GiveBackKeyboard(returnFocus: true, "unloaded");
             if (Shown == this)
             {
                 Shown = null;
@@ -117,7 +117,7 @@ public sealed class ToolsView : StackPanel, IPaletteAware
     public static ToolsView? Shown { get; private set; }
 
     /// <summary>For the dev self-test: whether the box has the keyboard.</summary>
-    public bool HasKeyboard => _input.IsKeyboardFocused && _focusWindow is { IsActive: true };
+    public bool HasKeyboard => _input.IsKeyboardFocused && _focusWindow is { } w && Islet.Platform.Windows.Focus.Foreground() == new WindowInteropHelper(w).Handle;
 
     /// <summary>Gives the box the keyboard (a click on it, or the dev self-test).</summary>
     public bool TakeKeyboard()
@@ -127,10 +127,12 @@ public sealed class ToolsView : StackPanel, IPaletteAware
             return false;
         }
 
+        // Ask Windows, not Window.IsActive: on this no-activate window WPF can think it's active
+        // while another app has the keyboard, and the keys then go there.
         var hwnd = new WindowInteropHelper(window).Handle;
-        if (!window.IsActive)
+        var before = Islet.Platform.Windows.Focus.Foreground();
+        if (before != hwnd)
         {
-            var before = Islet.Platform.Windows.Focus.Foreground();
             Islet.Platform.Windows.WindowStyles.AllowActivation(hwnd);
             if (!Islet.Platform.Windows.Focus.Take(hwnd))
             {
@@ -141,7 +143,7 @@ public sealed class ToolsView : StackPanel, IPaletteAware
 
             if (_focusWindow is null)
             {
-                _returnTo = before == hwnd ? 0 : before;
+                _returnTo = before;
                 _focusWindow = window;
                 window.Deactivated += OnDeactivated;
             }
@@ -149,13 +151,15 @@ public sealed class ToolsView : StackPanel, IPaletteAware
 
         _input.Focus();
         Keyboard.Focus(_input);
-        return _input.IsKeyboardFocused;
+        var ours = Islet.Platform.Windows.Focus.Foreground() == hwnd;
+        Serilog.Log.Debug("Tools box: keyboard {Result}", ours && _input.IsKeyboardFocused ? "taken" : ours ? "foreground, box not focused" : "not taken");
+        return ours && _input.IsKeyboardFocused;
     }
 
-    private void OnDeactivated(object? sender, EventArgs e) => GiveBackKeyboard(returnFocus: false);
+    private void OnDeactivated(object? sender, EventArgs e) => GiveBackKeyboard(returnFocus: false, "another window took focus");
 
     // Back to a window that never takes focus from a click; optionally the previous app gets the keyboard again.
-    private void GiveBackKeyboard(bool returnFocus)
+    private void GiveBackKeyboard(bool returnFocus, string why)
     {
         if (_focusWindow is not { } window)
         {
@@ -163,10 +167,11 @@ public sealed class ToolsView : StackPanel, IPaletteAware
         }
 
         _focusWindow = null;
+        Serilog.Log.Debug("Tools box: keyboard given back ({Why})", why);
         window.Deactivated -= OnDeactivated;
         var hwnd = new WindowInteropHelper(window).Handle;
         Islet.Platform.Windows.WindowStyles.MakeOverlay(hwnd, clickThrough: false);
-        if (returnFocus && window.IsActive && _returnTo != 0)
+        if (returnFocus && Islet.Platform.Windows.Focus.Foreground() == hwnd && _returnTo != 0)
         {
             _ = Islet.Platform.Windows.Focus.Give(_returnTo);
         }
@@ -176,6 +181,11 @@ public sealed class ToolsView : StackPanel, IPaletteAware
 
     public void ApplyPalette(IslandPalette palette)
     {
+        if (palette.SameLook(_palette))
+        {
+            return;
+        }
+
         _palette = palette;
         Build();
     }

@@ -333,8 +333,10 @@ public partial class App : Application, IShell
         await Task.Delay(900);
         var view = Islet.App.Island.Modes.ToolsView.Shown;
         var took = view?.TakeKeyboard() ?? false;
+        await Task.Delay(1500); // The foreground change re-applies the island's settings meanwhile.
+        island.Apply();
         await Task.Delay(300);
-        var kept = view?.HasKeyboard ?? false;
+        var kept = view?.HasKeyboard == true && ReferenceEquals(view, Islet.App.Island.Modes.ToolsView.Shown);
         island.CloseAll();
         await Task.Delay(900);
         var back = Islet.Platform.Windows.Focus.Foreground() == before;

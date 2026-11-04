@@ -51,6 +51,11 @@ public sealed class ExpandedView : Grid, IAnimated
 
     public void SetPalette(IslandPalette palette)
     {
+        if (palette.SameLook(_palette))
+        {
+            return; // Settings re-applied with the same look: keep the views (and keyboard focus).
+        }
+
         _palette = palette;
         Rebuild();
     }
