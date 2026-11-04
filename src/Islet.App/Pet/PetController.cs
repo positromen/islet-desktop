@@ -831,8 +831,9 @@ public sealed class PetController : IAnimated, IDisposable
                 return;
             }
 
-            // Above the taskbar, but never above the shell's own popups (tray overflow, Start, flyouts).
-            if (_window.IsVisible && !ShellFlyouts.IsFlyout(info?.ClassName))
+            // Above the taskbar, but never above the shell's own popups (tray overflow, Start, flyouts)
+            // or Islet's own windows (the snip overlay must cover him, the clipboard history too).
+            if (_window.IsVisible && !ShellFlyouts.IsFlyout(info?.ClassName) && info is not { IsOwnWindow: true })
             {
                 WindowStyles.KeepTopmost(_window.Handle);
             }

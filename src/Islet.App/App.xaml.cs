@@ -268,6 +268,27 @@ public partial class App : Application, IShell
         };
     }
 
+    private Islet.App.Capture.SnipSession? _snip;
+
+    /// <summary>TLS-08: Ctrl+Alt+S. Freezes the screens and lets the owner pick; the pick is saved and copied.</summary>
+    public Islet.App.Capture.SnipSession? StartSnip(Islet.App.Capture.SnipMode mode = Islet.App.Capture.SnipMode.Region)
+    {
+        if (_snip is not null)
+        {
+            return _snip;
+        }
+
+        _snip = Islet.App.Capture.SnipSession.Start(mode, image =>
+        {
+            _snip = null;
+            if (image is not null)
+            {
+                Services.GetRequiredService<Islet.App.Capture.CaptureService>().Save(image, Islet.Core.Capture.CaptureKind.Region);
+            }
+        });
+        return _snip;
+    }
+
     private Islet.App.ClipHistory.ClipboardWindow? _clipboard;
 
     /// <summary>Developer menu: what Enter on the history's row <paramref name="index"/> does.</summary>
@@ -508,6 +529,7 @@ public partial class App : Application, IShell
             ("shortcut.toggle-island", "Shortcut: show or hide the island", KeyChord.ToggleIsland, ToggleIsland),
             ("shortcut.find-pet", "Shortcut: Find My Pet", KeyChord.FindPet, FindPet),
             ("shortcut.clipboard", "Shortcut: clipboard history", KeyChord.ClipboardHistory, ToggleClipboard),
+            ("shortcut.snip", "Shortcut: snip or screenshot", KeyChord.Snip, () => StartSnip()),
         };
         if (AppInfo.IsDebugBuild)
         {

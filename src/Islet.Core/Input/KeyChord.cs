@@ -25,6 +25,9 @@ public sealed record KeyChord(KeyModifiers Modifiers, int Key)
     /// <summary>TLS-02: clipboard history.</summary>
     public static KeyChord ClipboardHistory { get; } = Parse("Ctrl+Alt+V");
 
+    /// <summary>TLS-08: snip or screenshot.</summary>
+    public static KeyChord Snip { get; } = Parse("Ctrl+Alt+S");
+
     /// <summary>Ctrl+Alt is AltGr on many non-US layouts, so these chords may clash with typing.</summary>
     public bool UsesAltGr => Modifiers.HasFlag(KeyModifiers.Control) && Modifiers.HasFlag(KeyModifiers.Alt);
 

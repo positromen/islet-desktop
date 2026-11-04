@@ -48,6 +48,10 @@ public static class WindowStyles
         _ = PInvoke.SetWindowPos(new HWND(hwnd), new HWND(-1), 0, 0, 0, 0, flags);
     }
 
+    /// <summary>Topmost at exact physical bounds (an overlay that must line up with the real screen).</summary>
+    public static void Place(nint hwnd, int x, int y, int width, int height) =>
+        _ = PInvoke.SetWindowPos(new HWND(hwnd), new HWND(-1), x, y, width, height, SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
+
     /// <summary>Lets an overlay take focus (clears WS_EX_NOACTIVATE), e.g. so the owner can type a note.</summary>
     public static void AllowActivation(nint hwnd)
     {
