@@ -121,6 +121,15 @@ M3 (docs/plans/M3.md), self-verified with recorded hook events replayed through 
 - [x] 7. History (SQLite, retention, search), Agents settings page, Connect/Disconnect, `isletctl agents`
 - [x] 8. Sandbox, replayed exit demo, latency numbers
 
+## Pet v2 and colour refresh (the owner's prototype, docs/plans/pet-v2.md)
+Self-verified (off-screen pose sheet `Islet.exe --dev-pet-sheet <png>`, captures of the pet and island windows, Pet event and Island banner developer actions; no synthetic mouse or keyboard input):
+- [x] 1. 38 poses imported with face-measured scales (heads match); the old art stays as "Shin-chan (classic)" (db9c650)
+- [x] 2. Pose motions (bob, shake, jump, sway, wiggle, breath), Z's and hearts; the owner's favourite kept: lifted he reaches up, thrown he flies, he lands sitting (db9c650)
+- [x] 3. Events → poses: charger, droop, shiver, dance, excited on a new track, dizzy at 100%, laptop, scared, joy, victory or sorry on a decision, tantrum, sweat, wave on peek, love on hover, six click poses with lines, double-click wiggle, yawn → nap → nod off → sleep, surprised on waking, idle poses (d83c7c8)
+- [x] 4. Island banners (agent done, tool failed, battery with charge sweep, volume bar, Now playing) and the monochrome default accent; Lagoon teal selectable; pet droops when the music stays paused (3d7398d)
+- [x] 5. Measured: asleep 0.228% CPU (60 s, budget 0.5%); private working set 92.2 MB; 634 tests (633 pass, 1 online-only skip)
+- [ ] Owner: try the pet (hover, click, double-click, drag up and drop), a real agent run, plugging in, the volume keys, a song change and pause; pick Monochrome or Lagoon teal in Settings → Island
+
 ## M7 exit demo
 Self-verified (screenshots in the session scratchpad; UI pressed through UI Automation; no synthetic mouse or keyboard input):
 - [x] An ICS feed (Google's public Indian holidays) shows in Today and Month; a meeting's countdown beside the pill ("Test meeting in 21 min · Google Meet") and a Join button
@@ -243,6 +252,7 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 ## Performance log
 | Milestone | Idle CPU | Active CPU | RAM | Notes |
 |---|---|---|---|---|
+| Pet v2 | 0.228% (60 s, pet asleep with Z's, island idle) | dancing not re-measured (no music to play on this machine without the owner) | 92.2 MB private working set | 38 poses decoded once (~7 MB); the pet window is taller (jump and effect room) and the Z's redraw at the asleep 10 fps |
 | M5 | 0.153% (60 s, pet asleep, an agent working, after the sprout-pulse fix; was 0.75%) | walking 0.52% (M4) | 74.6 MB | The render loop had run at 165 fps for as long as an agent worked (the pet's sprout pulse counted as motion); it now idles |
 | M4 | 0.72% awake (60 s: breathing at 12 fps plus walks); asleep: see M5 | walking 0.52% | 71.6 MB | Sprite frames decoded once and frozen; render loop only while moving |
 | M3 | not re-measured (no new idle work: pipe waits on I/O, cards and alerts only on events) | hook 38.5 ms running / 21.8 ms closed (median) | n/a | Decision card timeout 45 s by default (10–55) |
