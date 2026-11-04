@@ -155,14 +155,32 @@ public sealed class IslandController : IslandHost, IDisposable
     }
 
     /// <summary>Expands the island (on the pointer's display) on one mode, e.g. "controls"; already open → just switches.</summary>
-    public void Open(string moduleId)
+    public void Open(string moduleId, bool pin = false)
     {
         _modules?.Select(moduleId);
         var pointerDisplay = Displays.UnderCursor()?.DeviceName;
         var target = (pointerDisplay is not null ? _instances.GetValueOrDefault(pointerDisplay) : null) ?? _instances.Values.FirstOrDefault();
-        if (target is { State: not IslandState.Expanded })
+        if (target is null)
+        {
+            return;
+        }
+
+        if (pin)
+        {
+            target.SetPinnedOpen(true);
+        }
+        else if (target.State != IslandState.Expanded)
         {
             target.ToggleFromShortcut(takeFocus: false);
+        }
+    }
+
+    /// <summary>Developer tools: closes (and unpins) every island.</summary>
+    public void CloseAll()
+    {
+        foreach (var instance in _instances.Values)
+        {
+            instance.SetPinnedOpen(false);
         }
     }
 

@@ -148,6 +148,19 @@ internal sealed class IslandInstance : IDisposable
         Window.SetTarget(Target(_machine.State), ContentFor(_machine.State), SpringParameters.Smooth);
     }
 
+    /// <summary>Developer tools: open and pinned (no auto-collapse), or closed and unpinned.</summary>
+    public void SetPinnedOpen(bool open)
+    {
+        if (open && !_machine.Pinned)
+        {
+            _machine.DoubleClick();
+        }
+        else if (!open)
+        {
+            _machine.Escape();
+        }
+    }
+
     public void ToggleFromShortcut(bool takeFocus)
     {
         if (_machine.State != IslandState.Expanded && takeFocus)

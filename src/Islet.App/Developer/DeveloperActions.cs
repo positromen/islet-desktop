@@ -71,8 +71,10 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
 
         foreach (var mode in new[] { "music", "agents", "controls", "status", "calendar" })
         {
-            all.Add(new($"open-{mode}", "Open island on", mode, () => island.Open(mode)));
+            all.Add(new($"open-{mode}", "Open island on", mode, () => island.Open(mode, pin: true)));
         }
+
+        all.Add(new("close-island", "Open island on", "Close (unpin)", island.CloseAll));
 
         // SYS-01..09: sample for 3 s and log the readings, to compare with Task Manager.
         all.Add(new("status-sample", null, "Log a system sample", () =>

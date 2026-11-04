@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M6 — System status (M4 and M5 built; owner's live checks open)
-Current task: M6 task 4, Status mode in the island
+Current task: M6 task 5, compact readings beside the pill
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -64,7 +64,7 @@ M6 (docs/plans/M6.md):
 - [x] 1. Metrics sampler: CPU (GetSystemTimes), per-core and GPU (PDH wildcards; GPU = busiest engine summed over processes), RAM (GlobalMemoryStatusEx), network (GetIfTable2, physical interfaces), disk (PDH), fixed drives; shared sampler runs at the fastest demand and stops with none (SYS-18); checks: RAM 84.7% vs WMI 84.1%, C: 85% of 475.8 GB matches; CPU vs Task Manager is an owner check; Developer → Log a system sample
 - [x] 2. Processes and apps: top 5 by CPU or memory from two snapshots (CPU time over elapsed × cores, grouped by name so a browser is one row; Idle/System left out); a CPU-burning child process reaches the top 3 within 2 samples (real-machine test); running apps = Alt+Tab windows (visible, unowned, not tool, not cloaked) grouped by process; exe paths looked up only for shown rows
 - [x] 3. Battery health and power: aggregate battery report (WinRT, no admin; WMI BatteryStaticData refuses standard users): design 83,000 mWh, full 64,560 mWh → 77.8% health on this laptop; charge rate in mW ("Using 12.4 W"); cycle count from WMI when reported (0 here = not reported)
-- [ ] 4. Status mode in the island
+- [x] 4. Status mode in the island: CPU, GPU (+disk), memory and network tiles, one bar per core, top 5 apps (CPU or memory, grouped), drives and battery health; samples only while shown (demand withdrawn on unload); screenshot m6-status; Developer → Open island on <mode> now pins it open, close-island releases it
 - [ ] 5. Compact readings beside the pill
 - [ ] 6. Alerts for high use
 - [ ] 7. Dashboard window
