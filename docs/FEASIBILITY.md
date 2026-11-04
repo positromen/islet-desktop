@@ -78,7 +78,10 @@ Template:
   - Trust model: Islet owns the pipe (CurrentUserOnly), and the elevated helper only connects out and writes one JSON line every 2 s, with a 256-bit token from its launch arguments. It reads nothing from any pipe or process, so a medium-integrity process has nothing to drive on the elevated side. It exits when Islet exits (checked: gone within 3 s).
   - Started from Settings > Status > Start Sensor Helper through UAC (`runas`). If the prompt is declined, nothing changes.
   - Verified without elevation (`--dev sensor-helper-plain`): the pipe, token and report all work, and it reports "not elevated". Without driver access LHM returns 0 °C rather than nothing, so values at or below 0 are treated as no reading. The helper uses 8 MB.
-  - Not yet verified: the elevated run with PawnIO installed (owner: install PawnIO, then press Start and answer UAC).
+  - Verified elevated with PawnIO 2.2.0 (`winget install namazso.PawnIO`; the SPEC's `PawnIO.PawnIO` id doesn't exist): "CPU 64°C · 29.2 W" on the Ryzen 7 7840HS (Tctl/Tdie and package power).
+    - First attempt failed: the client-side `PipeOptions.CurrentUserOnly` check rejects Islet's pipe when the helper is elevated, because the elevated token's owner is Administrators.
+    - The helper now checks that `GetNamedPipeServerProcessId` is the Islet process that launched it.
+  - Fans: none. LHM's motherboard and controller readers see no fan sensors on the OMEN 16.
 - Before release: the helper must be installed to an admin-only folder (Program Files) by the install step. Launching an elevated exe from a user-writable folder lets any same-user process swap the binary before the UAC prompt.
   - Today it is launched from the build output, which is fine for development only.
   - Starting it with Windows without a UAC prompt each time needs a scheduled task with highest privileges, created by that same install step.

@@ -108,7 +108,7 @@ Self-verified (screenshots in the session scratchpad; no synthetic mouse or keyb
 - [x] Numbers: RAM 84.7% vs WMI 84.1%; C: 85% of 475.8 GB; battery health 77.8%; GPU temperature 47 °C = nvidia-smi
 - [x] Measurements (60 s, island collapsed): Islet 0.111% CPU with alerts, history and the pet (asleep for part of it); private 99–111 MB across runs; Sensor Helper 0.010% CPU, 9–12 MB
 - [ ] Owner: CPU vs Task Manager while busy
-- [ ] Owner: `winget install namazso.PawnIO`, then Settings → Status → Start Sensor Helper, choose Yes; the CPU temperature shows in the Status view's CPU tile, and power and any fans on that settings card
+- [x] Owner: PawnIO installed, Settings → Status → Start Sensor Helper, Yes: "CPU 64°C · 29.2 W" (elevated helper, 12 MB); fans: none visible to LHM on the OMEN 16 (EC-owned), as expected (owner confirmed 2026-11-04)
 - [ ] Owner: hover the dashboard charts (the crosshair and the minute's readings); decide on the dashboard's one-time first-open memory (task 7)
 - [ ] Owner: with nothing using the NVIDIA GPU (on battery), open the Status view: the GPU tile says "asleep" and the GPU stays asleep
 
