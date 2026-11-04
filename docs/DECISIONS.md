@@ -31,3 +31,9 @@ Format: context → decision → consequences. New decisions get the next number
 - Source art: the owner's AI-generated images in `Dynamic_Iand/New folder`. `scripts/make-pet-sprites.py` cuts them into frames under `src/Islet.App/Assets/Pets/shinchan` (the watermarked sheet and the overlapping hand-to-mouth strip aren't used).
 - Pip, the original vector rig, stays selectable (`Pet.Character = "pip"`); behaviour code drives both through the same pose.
 - Before any public push: decide whether the Shin-chan assets stay (the MIT licence doesn't cover them) or move to a local-only folder.
+
+## 2026-11-04: dashboard charts are drawn by Islet, not LiveCharts2
+- SPEC SYS-15 and the M6 plan name LiveCharts2 (SkiaSharpView.WPF). The dashboard instead uses its own `LineChart`: one FrameworkElement that draws frozen StreamGeometry in OnRender.
+- Why: the exit check is memory after 10 open/close cycles. SkiaSharp brings a native renderer and its own surfaces on top of WPF's, while four line charts of at most 1,440 points need none of that. No new dependency, nothing to license, and the chart maths (`HistoryChart`) is pure and unit-tested.
+- Trade-off: no zoom or pan and no animated transitions. Revisit if the dashboard grows beyond line charts.
+- History: one averaged row a minute (SQLite `system_minutes`, kept 24 h), recorded from a 10 s sampler demand, so the disk is written once a minute rather than every sample.

@@ -103,6 +103,9 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.App.SystemStatus.SystemSampler>();
         builder.Services.AddSingleton<Islet.App.SystemStatus.CompactReadings>();
         builder.Services.AddSingleton<Islet.App.SystemStatus.UsageAlertService>();
+        builder.Services.AddSingleton<Islet.Core.SystemStatus.SystemHistory>();
+        builder.Services.AddSingleton<Islet.App.SystemStatus.HistoryRecorder>();
+        builder.Services.AddSingleton<Islet.App.SystemStatus.DashboardService>();
         builder.Services.AddSingleton<Islet.App.Developer.DeveloperActions>();
         builder.Services.AddSingleton<Islet.Core.Music.IMediaSource, Islet.Platform.Media.GsmtcMediaSource>();
         builder.Services.AddSingleton<Islet.App.Music.MusicService>();

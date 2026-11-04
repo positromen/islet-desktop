@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M6 — System status (M4 and M5 built; owner's live checks open)
-Current task: M6 task 7, dashboard window
+Current task: M6 task 8, Sensor Helper spike, exit demo, measurements
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -67,7 +67,7 @@ M6 (docs/plans/M6.md):
 - [x] 4. Status mode in the island: CPU, GPU (+disk), memory and network tiles, one bar per core, top 5 apps (CPU or memory, grouped), drives and battery health; samples only while shown (demand withdrawn on unload); screenshot m6-status; Developer → Open island on <mode> now pins it open, close-island releases it
 - [x] 5. Compact readings beside the pill: up to two metrics as an Ambient island item (any real activity comes first), sampled at the compact rate only while chosen (verified "CPU 8% · RAM 86%"); Status settings page (readings, refresh 0.5–10 s, alerts; `--open-settings status`); Developer → Readings beside the pill
 - [x] 6. Alerts for high use: CPU, GPU or memory ≥90% for 30 s → one amber island alert per episode (episode ends 10 points below the threshold; 10 min cooldown; tested); sampled every 5 s while on; the pet's hot-CPU check now reads the same samples (its own sampling removed) and panics on the alert; the Status view samples only while visible (was 1 s while collapsed); idle 0.160% with alerts on
-- [ ] 7. Dashboard window
+- [x] 7. Dashboard window: CPU, GPU, memory and network over 1 h / 6 h / 24 h from per-minute history (SQLite migration 4, one averaged row a minute, 24 h kept, pruned hourly; HistoryRecorder samples every 10 s); own OnRender line chart instead of LiveCharts2 (DECISIONS); dataviz palette slots 1–2 validated for dark (CVD ΔE 26.8); hover crosshair with the minute's reading; opens from the tray, the Status view's Dashboard button and `--dev open-dashboard`; screenshot with live data checked. Memory (`--dev dashboard-cycle`, aggressive GC): every window collected (0/10 alive), managed heap flat (+0.01 MB); private bytes +2.8 to +4.4 MB per 10 cycles once warm, but the very first open costs a one-time ~31 MB native (~18 MB if Settings was opened first) that stays after close. Owner call: is the warm baseline acceptable for "within 10 MB"?
 - [ ] 8. Sensor Helper spike, exit demo, measurements
 
 M5 (docs/plans/M5.md):

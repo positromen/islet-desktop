@@ -14,11 +14,11 @@ public sealed record DeveloperAction(string Id, string? Group, string Label, Act
 /// SPEC §3.3 developer tools (DEBUG builds): the single list behind the tray's Developer menu and
 /// the <c>--dev &lt;id&gt;</c> switch, so scripts exercise exactly what the menu items run.
 /// </summary>
-public sealed class DeveloperActions(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, ILogger<DeveloperActions> logger)
+public sealed class DeveloperActions(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, Islet.App.SystemStatus.DashboardService dashboard, ILogger<DeveloperActions> logger)
 {
     public const string HudId = "hud";
 
-    public IReadOnlyList<DeveloperAction> All { get; } = Build(shell, pet, reactions, power, activities, island, sampler, settings, logger);
+    public IReadOnlyList<DeveloperAction> All { get; } = Build(shell, pet, reactions, power, activities, island, sampler, settings, dashboard, logger);
 
     public bool Run(string id)
     {
@@ -27,7 +27,42 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         return action is not null;
     }
 
-    private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, ILogger<DeveloperActions> logger)
+    // SYS-15 exit check: ten open/close cycles must leave private memory within 10 MB of where it started.
+    private static async Task CycleDashboardAsync(Islet.App.SystemStatus.DashboardService dashboard, ILogger logger)
+    {
+        static long Settle()
+        {
+            // Aggressive also hands freed GC segments back to Windows, so private bytes show what is really kept.
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            using var self = System.Diagnostics.Process.GetCurrentProcess();
+            return self.PrivateMemorySize64;
+        }
+
+        dashboard.Close();
+        await Task.Delay(500).ConfigureAwait(true);
+        var before = Settle();
+        var managedBefore = GC.GetTotalMemory(forceFullCollection: true);
+        var windows = new List<WeakReference>();
+        for (var i = 0; i < 10; i++)
+        {
+            dashboard.Open();
+            windows.Add(new WeakReference(dashboard.Window));
+            await Task.Delay(700).ConfigureAwait(true);
+            dashboard.Close();
+            await Task.Delay(300).ConfigureAwait(true);
+        }
+
+        await Task.Delay(1000).ConfigureAwait(true);
+        var after = Settle();
+        var managedAfter = GC.GetTotalMemory(forceFullCollection: true);
+        logger.LogInformation(
+            "Dashboard cycle: private {Before:0.0} MB before, {After:0.0} MB after 10 opens ({Delta:+0.0;-0.0} MB); managed {ManagedDelta:+0.00;-0.00} MB; windows still alive {Alive}/10",
+            before / 1048576.0, after / 1048576.0, (after - before) / 1048576.0, (managedAfter - managedBefore) / 1048576.0, windows.Count(w => w.IsAlive));
+    }
+
+    private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, Islet.App.SystemStatus.DashboardService dashboard, ILogger<DeveloperActions> logger)
     {
         var all = new List<DeveloperAction> { new(HudId, null, "Show HUD", shell.ToggleHud) };
         foreach (var priority in new[] { ActivityPriority.Critical, ActivityPriority.High, ActivityPriority.Normal, ActivityPriority.Low, ActivityPriority.Ambient })
@@ -97,6 +132,9 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
 
         all.Add(new("compact-on", "Readings beside the pill", "CPU and memory", () => settings.Update(s => s with { Status = s.Status with { CompactFirst = "cpu", CompactSecond = "ram" } })));
         all.Add(new("compact-off", "Readings beside the pill", "None", () => settings.Update(s => s with { Status = s.Status with { CompactFirst = null, CompactSecond = null } })));
+        all.Add(new("open-dashboard", "System dashboard", "Open", dashboard.Open));
+        all.Add(new("close-dashboard", "System dashboard", "Close", dashboard.Close));
+        all.Add(new("dashboard-cycle", "System dashboard", "Open and close 10 times", () => _ = CycleDashboardAsync(dashboard, logger)));
         all.Add(new("pet-hot", null, "Pet: hot CPU", reactions.FakeHot));
         all.Add(new("crash", null, "Crash now", shell.CrashNow));
         return all;

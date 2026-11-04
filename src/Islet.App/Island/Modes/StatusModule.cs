@@ -18,11 +18,13 @@ public sealed class StatusModule : IIslandModule, IIslandModuleUpdates, IDisposa
 {
     private readonly SystemSampler _sampler;
     private readonly ISettingsService _settings;
+    private readonly DashboardService _dashboard;
 
-    public StatusModule(SystemSampler sampler, ISettingsService settings)
+    public StatusModule(SystemSampler sampler, ISettingsService settings, DashboardService dashboard)
     {
         _sampler = sampler;
         _settings = settings;
+        _dashboard = dashboard;
         _sampler.Sampled += OnSampled;
     }
 
@@ -36,11 +38,11 @@ public sealed class StatusModule : IIslandModule, IIslandModuleUpdates, IDisposa
 
     public int Order => 4;
 
-    public double ExpandedHeight => 300;
+    public double ExpandedHeight => 312;
 
     public string PeekSummary => _sampler.Latest is { } s ? $"CPU {s.CpuPercent:0}% · RAM {s.MemoryPercent:0}%" : "System status";
 
-    public object CreateExpandedView() => new StatusView(_sampler, _settings);
+    public object CreateExpandedView() => new StatusView(_sampler, _settings, _dashboard);
 
     public void Activate()
     {
@@ -69,6 +71,7 @@ public sealed class StatusView : StackPanel, IPaletteAware
 
     private readonly SystemSampler _sampler;
     private readonly ISettingsService _settings;
+    private readonly DashboardService _dashboard;
     private readonly Grid _tiles = new() { Margin = new Thickness(0, 0, 0, 8) };
     private readonly Canvas _cores = new() { Height = 26, Margin = new Thickness(2, 0, 2, 8) };
     private readonly StackPanel _top = new();
@@ -85,10 +88,11 @@ public sealed class StatusView : StackPanel, IPaletteAware
     private Button? _memoryButton;
     private BatteryHealth? _battery;
 
-    public StatusView(SystemSampler sampler, ISettingsService settings)
+    public StatusView(SystemSampler sampler, ISettingsService settings, DashboardService dashboard)
     {
         _sampler = sampler;
         _settings = settings;
+        _dashboard = dashboard;
         Margin = new Thickness(4, 8, 4, 0);
         _footer.FontFamily = TextFont;
         AutomationProperties.SetName(this, "System status");
@@ -159,7 +163,19 @@ public sealed class StatusView : StackPanel, IPaletteAware
         header.Children.Add(switcher);
         Children.Add(header);
         Children.Add(_top);
-        Children.Add(_footer);
+        var footer = new Grid();
+        footer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        footer.Children.Add(_footer);
+        var dashboard = Chip("Dashboard", _dashboard.Open);
+        AutomationProperties.SetName(dashboard, "Open the system dashboard");
+        dashboard.Template = RoundedTemplate(p.Raised);
+        dashboard.Foreground = p.TextPrimary;
+        dashboard.Margin = new Thickness(8, 4, 0, 0);
+        _footer.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(dashboard, 1);
+        footer.Children.Add(dashboard);
+        Children.Add(footer);
         PaintChips();
     }
 

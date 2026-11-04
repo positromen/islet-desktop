@@ -14,7 +14,7 @@ namespace Islet.App.Tray;
 /// PLT-17: the tray icon and its menu. Show/hide Pip and "Pause 1 h" join the menu in M4,
 /// when those features exist.
 /// </summary>
-internal sealed class TrayIconHost(IShell shell, Islet.App.Pet.PetController pet, Islet.App.Developer.DeveloperActions developerActions, ILogger<TrayIconHost> logger) : IDisposable
+internal sealed class TrayIconHost(IShell shell, Islet.App.Pet.PetController pet, Islet.App.Developer.DeveloperActions developerActions, Islet.App.SystemStatus.DashboardService dashboard, ILogger<TrayIconHost> logger) : IDisposable
 {
     private TaskbarIcon? _icon;
     private System.Drawing.Icon? _image;
@@ -41,6 +41,7 @@ internal sealed class TrayIconHost(IShell shell, Islet.App.Pet.PetController pet
         });
         menu.Items.Add(petItem);
         menu.Items.Add(Item("Find My Pet", pet.FindMe));
+        menu.Items.Add(Item("System dashboard", dashboard.Open));
         menu.Opened += (_, _) => petItem.Header = pet.IsShowing ? "Hide pet" : "Show pet";
 
         if (AppInfo.IsDebugBuild)
