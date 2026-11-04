@@ -201,6 +201,17 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         all.Add(new("quiet-off", "Notifications", "Quiet hours off", () => settings.Update(s => s with { Notifications = s.Notifications with { QuietHours = new Islet.Core.Notifications.QuietHours() } })));
         all.Add(new("mute-test", "Notifications", "Mute banners containing \"nightly\"", () => settings.Update(s => s with { Notifications = s.Notifications with { MutedKeywords = [.. s.Notifications.MutedKeywords, "nightly"] } })));
         all.Add(new("mute-clear", "Notifications", "Clear muted keywords", () => settings.Update(s => s with { Notifications = s.Notifications with { MutedKeywords = [] } })));
+        foreach (var mode in Enum.GetValues<Islet.Core.Notifications.IdleMessageMode>())
+        {
+            all.Add(new($"idle-{mode.ToString().ToLowerInvariant()}", "Idle message", mode.ToString(), () => settings.Update(s => s with
+            {
+                Notifications = s.Notifications with
+                {
+                    IdleMessage = s.Notifications.IdleMessage with { Mode = mode, GreetingName = "Siddhesh", CustomText = s.Notifications.IdleMessage.CustomText.Length > 0 ? s.Notifications.IdleMessage.CustomText : "Ship it" },
+                },
+            })));
+        }
+
         all.Add(new("pet-hot", null, "Pet: hot CPU", reactions.FakeHot));
         all.Add(new("crash", null, "Crash now", shell.CrashNow));
         return all;

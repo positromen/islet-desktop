@@ -122,7 +122,8 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.Core.Timers.TimerStore>();
 
         builder.Services.AddSingleton<Islet.App.Timers.TimerService>();
-        builder.Services.AddSingleton<Islet.App.Notifications.NotifyBridge>();
+        builder.Services.AddSingleton<Islet.App.Notifications.NotifyBridge>();
+        builder.Services.AddSingleton<Islet.App.Notifications.IdleMessageService>();
         builder.Services.AddSingleton<Islet.App.Developer.DeveloperActions>();
         builder.Services.AddSingleton<Islet.Core.Music.IMediaSource, Islet.Platform.Media.GsmtcMediaSource>();
         builder.Services.AddSingleton<Islet.App.Music.MusicService>();
@@ -153,10 +154,14 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.Core.Secrets.ISecretStore, Islet.Platform.Secrets.CredentialStore>();
         builder.Services.AddSingleton<Islet.App.Island.Modes.IslandModuleCatalog>();
         builder.Services.AddSingleton<Islet.App.Themes.AccentResolver>();
-        // Every producer posts through the notification gate (the owner's rules), never to the engine directly.
-        builder.Services.AddSingleton<ActivityEngine>();
-        builder.Services.AddSingleton<Islet.App.Notifications.NotificationSounds>();
-        builder.Services.AddSingleton<Islet.App.Notifications.NotificationGate>();
+        // Every producer posts through the notification gate (the owner's rules), never to the engine directly.
+
+        builder.Services.AddSingleton<ActivityEngine>();
+
+        builder.Services.AddSingleton<Islet.App.Notifications.NotificationSounds>();
+
+        builder.Services.AddSingleton<Islet.App.Notifications.NotificationGate>();
+
         builder.Services.AddSingleton<IActivityEngine>(sp => sp.GetRequiredService<Islet.App.Notifications.NotificationGate>());
         foreach (var probe in Probes.All)
         {

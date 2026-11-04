@@ -62,7 +62,7 @@ public partial class App : Application, IShell
         {
             if (AppInfo.IsDebugBuild && options.DevAction is { } devAction)
             {
-                System.IO.File.WriteAllText(System.IO.Path.Combine(IsletPaths.ForCurrentUser().Root, DevActionFile), devAction);
+                QueueDevAction(devAction);
             }
 
             _instance.Signal(options switch
@@ -150,8 +150,10 @@ public partial class App : Application, IShell
             Services.GetRequiredService<Islet.App.SystemStatus.UsageAlertService>().Start();
             Services.GetRequiredService<Islet.App.SystemStatus.HistoryRecorder>().Start();
             Services.GetRequiredService<Islet.App.Calendar.CalendarService>().Start();
-            Services.GetRequiredService<Islet.App.Calendar.CalendarCountdown>().Start();
+            Services.GetRequiredService<Islet.App.Calendar.CalendarCountdown>().Start();
+
             Services.GetRequiredService<Islet.App.Timers.TimerService>().Start();
+            Services.GetRequiredService<Islet.App.Notifications.IdleMessageService>().Start();
             Services.GetRequiredService<Islet.App.Music.VisualizerController>().Start();
             Services.GetRequiredService<Islet.App.Music.NowPlayingAnnouncer>().Start();
             Services.GetRequiredService<Islet.App.Agents.DecisionBroker>().Start();
@@ -191,20 +193,40 @@ public partial class App : Application, IShell
         }
     }
 
-    private const string DevActionFile = "dev-action.txt";
+    private const string DevActionFolder = "dev-actions";
+
+    // One file per launch, so two launches at once (one signal, since the event is auto-reset) both run.
+    private static void QueueDevAction(string id)
+    {
+        var folder = System.IO.Path.Combine(IsletPaths.ForCurrentUser().Root, DevActionFolder);
+        System.IO.Directory.CreateDirectory(folder);
+        System.IO.File.WriteAllText(System.IO.Path.Combine(folder, $"{DateTime.UtcNow.Ticks:D20}-{Guid.NewGuid():N}.txt"), id);
+    }
 
     private void RunDevAction()
     {
-        var file = System.IO.Path.Combine(IsletPaths.ForCurrentUser().Root, DevActionFile);
-        if (!System.IO.File.Exists(file))
+        var folder = System.IO.Path.Combine(IsletPaths.ForCurrentUser().Root, DevActionFolder);
+        if (!System.IO.Directory.Exists(folder))
         {
             return;
         }
 
-        var id = System.IO.File.ReadAllText(file).Trim();
-        System.IO.File.Delete(file);
-        var ran = Services.GetRequiredService<Islet.App.Developer.DeveloperActions>().Run(id);
-        Log.Information("Developer action {Id}: {Result}", id, ran ? "ran" : "unknown id");
+        foreach (var file in System.IO.Directory.GetFiles(folder, "*.txt").Order(StringComparer.Ordinal))
+        {
+            string id;
+            try
+            {
+                id = System.IO.File.ReadAllText(file).Trim();
+                System.IO.File.Delete(file);
+            }
+            catch (System.IO.IOException)
+            {
+                continue; // Still being written; the next signal picks it up.
+            }
+
+            var ran = Services.GetRequiredService<Islet.App.Developer.DeveloperActions>().Run(id);
+            Log.Information("Developer action {Id}: {Result}", id, ran ? "ran" : "unknown id");
+        }
     }
 
     /// <summary>PET-09: the pet pops up next to the pointer.</summary>

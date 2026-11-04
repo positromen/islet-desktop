@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M7 — Calendar and notifications (M4 and M5 built, owner checks open; M6 done)
-Current task: M7 task 6, idle message slot
+Current task: M7 task 7, unified activity history
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -76,7 +76,7 @@ M7 (docs/plans/M7.md):
   - 33 new tests.
   - Live: a "Nightly…" banner was dropped by the muted keyword; quiet hours held a Normal banner and released it when they ended (screenshots); all six sounds played with no warnings.
   - Settings UI is task 8. Windows' own DND stays unreadable (FEASIBILITY, M5).
-- [ ] 6. Idle message slot
+- [x] 6. Idle message slot: off by default; Greeting ("Good morning, Siddhesh": morning from 5, afternoon 12, evening 17, "Working late" from 22), Date ("Wed 4 Nov") or a custom line (one line, 40 characters); the lowest Ambient rank, so it yields to live readings, timers and the countdown (engine test and screenshot: under "CPU 10% · RAM 95%", then shown once readings were off); wakes only at greeting boundaries or midnight; 10 tests. Also fixed: two `--dev` launches at once lost one action (one shared file and an auto-reset event); each launch now queues its own file, and three at once all ran
 - [ ] 7. Unified activity history
 - [ ] 8. Settings pages, exit demo, measurements
 

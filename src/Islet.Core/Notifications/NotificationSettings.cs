@@ -18,6 +18,9 @@ public sealed record NotificationSettings
     /// <summary>ACT-12: the daily quiet window.</summary>
     public QuietHours QuietHours { get; set; } = new();
 
+    /// <summary>ISL-16 / CUS-10: what the collapsed island says when nothing else is on.</summary>
+    public IdleMessageSettings IdleMessage { get; set; } = new();
+
     public NotifyTemplate? Template(string? name) =>
         name is null ? null : (Templates ?? []).FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
 
@@ -31,6 +34,7 @@ public sealed record NotificationSettings
         Sources = [.. (Sources ?? []).Where(r => r is not null && !string.IsNullOrWhiteSpace(r.Source)).DistinctBy(r => r.Source).Select(r => r with { Volume = Math.Clamp(r.Volume, 0, 100) })],
         MutedKeywords = [.. (MutedKeywords ?? []).Select(k => k?.Trim() ?? string.Empty).Where(k => k.Length >= 2).Distinct(StringComparer.CurrentCultureIgnoreCase).Take(MaxKeywords)],
         QuietHours = QuietHours ?? new QuietHours(),
+        IdleMessage = IdleMessage ?? new IdleMessageSettings(),
     };
 
     // Records compare lists by reference; settings change detection needs the values.
@@ -39,7 +43,8 @@ public sealed record NotificationSettings
         && (Templates ?? []).SequenceEqual(other.Templates ?? [])
         && (Sources ?? []).SequenceEqual(other.Sources ?? [])
         && (MutedKeywords ?? []).SequenceEqual(other.MutedKeywords ?? [])
-        && Equals(QuietHours, other.QuietHours);
+        && Equals(QuietHours, other.QuietHours)
+        && Equals(IdleMessage, other.IdleMessage);
 
     public override int GetHashCode() => HashCode.Combine((Templates ?? []).Count, (Sources ?? []).Count, (MutedKeywords ?? []).Count, QuietHours);
 }
