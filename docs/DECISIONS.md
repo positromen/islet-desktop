@@ -53,3 +53,7 @@ Format: context → decision → consequences. New decisions get the next number
 - Context: on the owner's HP laptop, HP's system-information tool owns Ctrl+Alt+S; RegisterHotKey fails with error 1409, so the snip shortcut never fired.
 - Decision: Ctrl+Alt+X ("cut out"), checked free on the owner's PC. Ctrl+Alt+A was also free but is a common screenshot key in other apps.
 - Revisit: when shortcuts become editable in settings.
+
+## 2026-11-04: M9 scope and the launcher key
+- The owner chose, of M9's P2 rows, only TLS-26 link previews. TLS-17 font detector and TLS-27 cursor packs are not built; the exit demo drops "cursor pack applied and restored".
+- The launcher is Ctrl+Alt+L (owner's choice). Ctrl+Alt+Space, the spec's default, is taken on the owner's PC (RegisterHotKey error 1409), as is Ctrl+Alt+M.
