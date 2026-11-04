@@ -68,6 +68,8 @@ public sealed class ToolsView : StackPanel, IPaletteAware
     private IslandPalette? _palette;
     private string? _result;
     private int _version;
+    private Window? _focusWindow;
+    private nint _returnTo;
 
     public ToolsView(ToolsActions actions, CurrencyService currency, ColorPickerService colours)
     {
@@ -77,20 +79,99 @@ public sealed class ToolsView : StackPanel, IPaletteAware
         Margin = new Thickness(0, 10, 0, 0);
         _input.TextChanged += (_, _) => _ = UpdateAsync();
 
-        // The island never takes focus from a click; the box asks for it so it can be typed in.
-        _input.PreviewMouseLeftButtonDown += (_, _) =>
+        // The island never takes focus from a click; the box asks for it so it can be typed in, and
+        // hands it back to the app the owner was in on Esc or when the island closes.
+        _input.PreviewMouseLeftButtonDown += (_, _) => TakeKeyboard();
+        _input.PreviewKeyDown += (_, e) =>
         {
-            if (Window.GetWindow(this) is { } window && !window.IsActive)
+            if (e.Key == Key.Escape)
             {
-                Islet.Platform.Windows.WindowStyles.AllowActivation(new WindowInteropHelper(window).Handle);
-                window.Activate();
+                GiveBackKeyboard(returnFocus: true);
             }
-
-            _input.Focus();
+        };
+        IsVisibleChanged += (_, e) =>
+        {
+            if (!(bool)e.NewValue)
+            {
+                GiveBackKeyboard(returnFocus: true);
+            }
         };
         System.Windows.Automation.AutomationProperties.SetName(_input, "Calculate or convert");
-        Loaded += (_, _) => _colours.Changed += OnColours;
-        Unloaded += (_, _) => _colours.Changed -= OnColours;
+        Loaded += (_, _) =>
+        {
+            _colours.Changed += OnColours;
+            Shown = this;
+        };
+        Unloaded += (_, _) =>
+        {
+            _colours.Changed -= OnColours;
+            GiveBackKeyboard(returnFocus: true);
+            if (Shown == this)
+            {
+                Shown = null;
+            }
+        };
+    }
+
+    /// <summary>The Tools view on screen, if any (the dev self-test).</summary>
+    public static ToolsView? Shown { get; private set; }
+
+    /// <summary>For the dev self-test: whether the box has the keyboard.</summary>
+    public bool HasKeyboard => _input.IsKeyboardFocused && _focusWindow is { IsActive: true };
+
+    /// <summary>Gives the box the keyboard (a click on it, or the dev self-test).</summary>
+    public bool TakeKeyboard()
+    {
+        if (Window.GetWindow(this) is not { } window)
+        {
+            return false;
+        }
+
+        var hwnd = new WindowInteropHelper(window).Handle;
+        if (!window.IsActive)
+        {
+            var before = Islet.Platform.Windows.Focus.Foreground();
+            Islet.Platform.Windows.WindowStyles.AllowActivation(hwnd);
+            if (!Islet.Platform.Windows.Focus.Take(hwnd))
+            {
+                Serilog.Log.Warning("Tools box: Windows refused the keyboard");
+                Islet.Platform.Windows.WindowStyles.MakeOverlay(hwnd, clickThrough: false);
+                return false;
+            }
+
+            if (_focusWindow is null)
+            {
+                _returnTo = before == hwnd ? 0 : before;
+                _focusWindow = window;
+                window.Deactivated += OnDeactivated;
+            }
+        }
+
+        _input.Focus();
+        Keyboard.Focus(_input);
+        return _input.IsKeyboardFocused;
+    }
+
+    private void OnDeactivated(object? sender, EventArgs e) => GiveBackKeyboard(returnFocus: false);
+
+    // Back to a window that never takes focus from a click; optionally the previous app gets the keyboard again.
+    private void GiveBackKeyboard(bool returnFocus)
+    {
+        if (_focusWindow is not { } window)
+        {
+            return;
+        }
+
+        _focusWindow = null;
+        window.Deactivated -= OnDeactivated;
+        var hwnd = new WindowInteropHelper(window).Handle;
+        Islet.Platform.Windows.WindowStyles.MakeOverlay(hwnd, clickThrough: false);
+        if (returnFocus && window.IsActive && _returnTo != 0)
+        {
+            _ = Islet.Platform.Windows.Focus.Give(_returnTo);
+        }
+
+        _returnTo = 0;
     }
 
     public void ApplyPalette(IslandPalette palette)

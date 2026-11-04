@@ -26,7 +26,7 @@ public sealed record KeyChord(KeyModifiers Modifiers, int Key)
     public static KeyChord ClipboardHistory { get; } = Parse("Ctrl+Alt+V");
 
     /// <summary>TLS-08: snip or screenshot.</summary>
-    public static KeyChord Snip { get; } = Parse("Ctrl+Alt+S");
+    public static KeyChord Snip { get; } = Parse("Ctrl+Alt+X");
 
     /// <summary>TLS-05: read the text in a region.</summary>
     public static KeyChord Ocr { get; } = Parse("Ctrl+Alt+O");

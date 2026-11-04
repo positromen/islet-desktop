@@ -308,6 +308,8 @@ internal sealed class IslandInstance : IDisposable
                     _machine.Escape();
                     e.Handled = true;
                     break;
+                case Key.Left or Key.Right or Key.Up or Key.Down when e.OriginalSource is System.Windows.Controls.TextBox:
+                    break; // The caret moves; the tab stays.
                 case Key.Left or Key.Up:
                     SwitchMode(-1);
                     e.Handled = true;

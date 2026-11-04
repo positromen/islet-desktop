@@ -48,3 +48,8 @@ Format: context → decision → consequences. New decisions get the next number
 - Decision: a compact unit table in Islet.Core.Tools.Units (length, mass, volume, area, speed, time, data, energy, temperature).
 - Why: UnitsNet is several MB of assemblies for hundreds of quantities nobody converts from an island; the table covers everyday units with tests, and Islet's memory budget is 150 MB.
 - Revisit: if the owner asks for units the table doesn't have.
+
+## 2026-11-04: Snip on Ctrl+Alt+X, not Ctrl+Alt+S (TLS-08)
+- Context: on the owner's HP laptop, HP's system-information tool owns Ctrl+Alt+S; RegisterHotKey fails with error 1409, so the snip shortcut never fired.
+- Decision: Ctrl+Alt+X ("cut out"), checked free on the owner's PC. Ctrl+Alt+A was also free but is a common screenshot key in other apps.
+- Revisit: when shortcuts become editable in settings.

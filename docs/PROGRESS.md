@@ -126,12 +126,12 @@ Self-verified (developer actions, UI Automation, window captures; no synthetic m
 - [x] Clipboard: text, a link, an image and a file go into the encrypted history; they come back exactly when put back (image 64×48 and the right colour, file path, text, link); copies marked by the three password-manager markers are skipped and never logged (2c62f79, 2911612, ad8642c)
 - [x] Search across 2,000 items answers in under 50 ms (test); Ctrl+Alt+V window with filters, pin, delete, incognito; Settings → Clipboard
 - [x] Screenshots in physical pixels: region matches an independent grab on every sampled pixel; 1920×1080 on a 125% display; window capture is the visible frame (e76ab4d)
-- [x] Snip (Ctrl+Alt+S): frozen screens, region, window, freeform (transparent outside), full screen; editor with crop, arrow, box, highlight, text, pixelate (blocks uniform, nothing of the original), undo/redo, copy, save, pin, Lens (7493b4e, db6cb01)
+- [x] Snip (Ctrl+Alt+X): frozen screens, region, window, freeform (transparent outside), full screen; editor with crop, arrow, box, highlight, text, pixelate (blocks uniform, nothing of the original), undo/redo, copy, save, pin, Lens (7493b4e, db6cb01)
 - [x] OCR (Ctrl+Alt+O): a rendered sentence reads back exactly; a screen region reads its lines; banner shows counts only (5830793)
 - [x] Colour picker (Ctrl+Alt+C): a pick matches the screen pixel; HEX, RGB, HSL, OKLCH round-trip within 0.5% over 4,913 colours (2d74d7a)
 - [x] Draw on screen (Ctrl+Alt+D) (a79ad02); Tools mode: calculator, units, currency (ECB via Frankfurter), QR (decodes with ZXing), keep-awake (Ctrl+Alt+K, "Awake · 30m" in the pill) (de04cd5)
 - [x] Measured: copy → history 138–156 ms; idle 0.683% CPU with the pet awake (M4 awake: 0.72%); private working set 89.4 MB with 21 clipboard items; 724 tests (723 pass, 1 online-only skip)
-- [ ] Owner: drag an image row into Paint and a file row into Explorer; copy from your password manager; Ctrl+Alt+S/O/C/D/K; scan a Tools QR with your phone
+- [ ] Owner: drag an image row into Paint and a file row into Explorer; copy from your password manager; Ctrl+Alt+X/O/C/D/K; scan a Tools QR with your phone
 - [ ] Owner: idle CPU with the pet asleep (needs the PC idle for the "sleep after" minutes)
 ## Pet v2 and colour refresh (the owner's prototype, docs/plans/pet-v2.md)
 Self-verified (off-screen pose sheet `Islet.exe --dev-pet-sheet <png>`, captures of the pet and island windows, Pet event and Island banner developer actions; no synthetic mouse or keyboard input):

@@ -126,3 +126,6 @@ GetSystemMetrics
 IsIconic
 WindowFromPoint
 SetThreadExecutionState
+AttachThreadInput
+GetCurrentThreadId
+BringWindowToTop

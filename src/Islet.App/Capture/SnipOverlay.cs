@@ -20,7 +20,7 @@ public enum SnipMode
 }
 
 /// <summary>
-/// TLS-08: Ctrl+Alt+S. The screens are captured first (frozen), then one overlay per monitor shows
+/// TLS-08: Ctrl+Alt+X. The screens are captured first (frozen), then one overlay per monitor shows
 /// them dimmed. Region: drag a rectangle. Window: the window under the pointer lights up; click
 /// it. Freeform: draw a shape (outside it is transparent). Full screen: the toolbar button. Esc or
 /// a right click cancels. The result is exactly the frozen pixels, in physical pixels.

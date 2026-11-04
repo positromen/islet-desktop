@@ -257,6 +257,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         all.Add(new("awake-30", "Tools", "Keep awake for 30 minutes", () => ((App)System.Windows.Application.Current).KeepAwakeFor(TimeSpan.FromMinutes(30))));
         all.Add(new("awake-off", "Tools", "Keep awake: off", () => ((App)System.Windows.Application.Current).KeepAwakeFor(null)));
         all.Add(new("draw-selftest", "Tools", "Draw: open, one stroke, close", () => _ = ((App)System.Windows.Application.Current).DrawSelfTestAsync()));
+        all.Add(new("tools-keyboard-selftest", "Tools", "Tools box: take the keyboard and give it back (after 20 s idle)", () => _ = ((App)System.Windows.Application.Current).ToolsKeyboardSelfTestAsync()));
         all.Add(new("pick-50-50", "Tools", "Colour picker: the pixel at 50,50", () => ((App)System.Windows.Application.Current).PickColorAt(50, 50)));
         all.Add(new("ocr-selftest", "Capture", "OCR: read a rendered line (logs match or not)", () => _ = App.OcrSelfTestAsync()));
         all.Add(new("ocr-rect", "Capture", "OCR: read 600×200 px at the top left, copy it", () => ((App)System.Windows.Application.Current).StartSnip(Islet.App.Capture.SnipMode.Region, image => _ = ((App)System.Windows.Application.Current).ReadText(image))?.FinishRegion(new Islet.Core.Island.PixelRect(0, 0, 600, 200))));

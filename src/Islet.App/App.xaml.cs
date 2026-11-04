@@ -314,7 +314,34 @@ public partial class App : Application, IShell
         Log.Information("Draw self-test: {Open} stroke while open, layer open after closing: {Still}", open, draw.Open);
     }
 
-/// <summary>The Tools mode's tiles: the island closes first so it isn't in the frozen screen.</summary>
+    /// <summary>
+    /// The Tools box takes the keyboard without a click (harder than a real click, which Windows
+    /// favours), then hands it back on close. Runs only after 20 s without input, so no keystroke of
+    /// the owner's can land in the island.
+    /// </summary>
+    public async Task ToolsKeyboardSelfTestAsync()
+    {
+        if (Islet.Platform.Input.UserInput.IdleFor() < TimeSpan.FromSeconds(20))
+        {
+            Log.Information("Tools keyboard self-test skipped: the owner is active");
+            return;
+        }
+
+        var island = Services.GetRequiredService<Islet.App.Island.IslandController>();
+        var before = Islet.Platform.Windows.Focus.Foreground();
+        island.Open("tools", pin: true);
+        await Task.Delay(900);
+        var view = Islet.App.Island.Modes.ToolsView.Shown;
+        var took = view?.TakeKeyboard() ?? false;
+        await Task.Delay(300);
+        var kept = view?.HasKeyboard ?? false;
+        island.CloseAll();
+        await Task.Delay(900);
+        var back = Islet.Platform.Windows.Focus.Foreground() == before;
+        Log.Information("Tools keyboard self-test: view {View}, took {Took}, kept {Kept}, focus back {Back}", view is not null, took, kept, back);
+    }
+
+    /// <summary>The Tools mode's tiles: the island closes first so it isn't in the frozen screen.</summary>
     public Islet.App.Island.Modes.ToolsActions ToolsActions() => new(
         () => FromIsland(() => StartSnip()),
         () => FromIsland(StartOcr),
@@ -373,7 +400,7 @@ public partial class App : Application, IShell
 
     private Islet.App.Capture.SnipSession? _snip;
 
-    /// <summary>TLS-08: Ctrl+Alt+S. Freezes the screens and lets the owner pick; the pick is saved and copied.</summary>
+    /// <summary>TLS-08: Ctrl+Alt+X. Freezes the screens and lets the owner pick; the pick is saved and copied.</summary>
     public Islet.App.Capture.SnipSession? StartSnip(Islet.App.Capture.SnipMode mode = Islet.App.Capture.SnipMode.Region, Action<Islet.Core.Capture.CapturedImage>? use = null)
     {
         if (_snip is not null)
