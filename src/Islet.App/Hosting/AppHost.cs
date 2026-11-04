@@ -148,6 +148,7 @@ internal static class AppHost
         builder.Services.AddSingleton(sp => new Islet.Core.Agents.DecisionScheduler(sp.GetRequiredService<TimeProvider>()));
         builder.Services.AddSingleton<Islet.App.Agents.DecisionBroker>();
         builder.Services.AddSingleton<Islet.App.Agents.ClaudeUsageService>();
+        builder.Services.AddSingleton<Islet.App.Agents.ClaudeAccountUsage>();
         builder.Services.AddSingleton(sp => new Islet.Core.Agents.AgentAlertPolicy(sp.GetRequiredService<TimeProvider>()));
         builder.Services.AddSingleton<Islet.App.Agents.AgentAlerts>();
         builder.Services.AddSingleton<Islet.Core.Agents.AgentHistory>();

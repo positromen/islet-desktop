@@ -67,6 +67,24 @@ public sealed class ClaudeUsageTests
         usage.Ring!.UsedPercent.ShouldBe(41.2);
     }
 
+    [Fact]
+    public void Reads_the_account_usage_the_Account_and_Usage_panel_shows()
+    {
+        const string json = """
+            {"five_hour":{"utilization":33.0,"resets_at":"2026-11-04T12:30:00.177519+00:00","limit_dollars":null},
+             "seven_day":{"utilization":58.0,"resets_at":"2026-11-04T16:00:00.177541+00:00"},
+             "seven_day_opus":null,"extra_usage":{"is_enabled":false}}
+            """;
+        var at = DateTimeOffset.Parse("2026-11-04T08:40:00Z", System.Globalization.CultureInfo.InvariantCulture);
+        var usage = ClaudeUsage.FromAccountUsage(json, at)!;
+        usage.FiveHour!.UsedPercent.ShouldBe(33);
+        usage.FiveHour.ResetsAt!.Value.UtcDateTime.ShouldBe(new DateTime(2026, 11, 4, 12, 30, 0, 177, DateTimeKind.Utc).AddTicks(5190));
+        usage.SevenDay!.UsedPercent.ShouldBe(58);
+        ClaudeUsage.Summary(usage, at).Tooltip.ShouldBe(string.Join(Environment.NewLine, "5-hour limit: 33% used · resets in 3h 50m", "Weekly limit: 58% used · resets in 7h 20m"));
+        ClaudeUsage.FromAccountUsage("""{"five_hour":null,"seven_day":null}""", at).ShouldBeNull();
+        ClaudeUsage.FromAccountUsage("<html>", at).ShouldBeNull();
+    }
+
     [Theory]
     [InlineData(8040, "2h 14m")]
     [InlineData(280000, "3d 5h")]

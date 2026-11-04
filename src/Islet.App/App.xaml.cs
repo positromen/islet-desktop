@@ -167,6 +167,7 @@ public partial class App : Application, IShell
             Services.GetRequiredService<Islet.App.Music.VisualizerController>().Start();
             Services.GetRequiredService<Islet.App.Music.NowPlayingAnnouncer>().Start();
             Services.GetRequiredService<Islet.App.Agents.DecisionBroker>().Start();
+        Services.GetRequiredService<Islet.App.Agents.ClaudeAccountUsage>().Start();
             Services.GetRequiredService<Islet.App.Agents.AgentAlerts>().Start();
             Services.GetRequiredService<Islet.App.Agents.AgentBridge>().Start();
             PruneAgentHistory(settings.Current.Agents.Normalized().HistoryDays);

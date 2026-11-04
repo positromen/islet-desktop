@@ -58,6 +58,44 @@ public sealed record ClaudeUsage(
         }
     }
 
+    /// <summary>
+    /// Reads the account usage Claude's own Account &amp; Usage panel shows (the owner's sign-in;
+    /// <c>five_hour</c> and <c>seven_day</c> with <c>utilization</c> and an ISO <c>resets_at</c>).
+    /// Null when neither limit is there.
+    /// </summary>
+    public static ClaudeUsage? FromAccountUsage(string json, DateTimeOffset at)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            var five = AccountWindow(root, "five_hour");
+            var week = AccountWindow(root, "seven_day");
+            return five is null && week is null ? null : new ClaudeUsage(five, week, null, null, null, null, at);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static UsageWindow? AccountWindow(JsonElement root, string name)
+    {
+        if (Child(root, name) is not { } w || Number(w, "utilization") is not { } used)
+        {
+            return null;
+        }
+
+        DateTimeOffset? resets = w.TryGetProperty("resets_at", out var r) && r.ValueKind == JsonValueKind.String
+            && DateTimeOffset.TryParse(r.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed) ? parsed : null;
+        return new UsageWindow(Math.Clamp(used, 0, 100), resets);
+    }
+
     /// <summary>The same usage with windows whose reset time has passed dropped (as Claude Code does).</summary>
     public ClaudeUsage Current(DateTimeOffset now) => this with
     {
