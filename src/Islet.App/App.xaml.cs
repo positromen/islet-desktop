@@ -296,10 +296,34 @@ public partial class App : Application, IShell
 
     public void CloseEditorDemo() => _demoEditor?.Close();
 
+    /// <summary>TLS-05: Ctrl+Alt+O. Pick a region; its text goes to the clipboard.</summary>
+    public Task<string?> ReadText(Islet.Core.Capture.CapturedImage image) => Services.GetRequiredService<Islet.App.Capture.OcrService>().ReadAndCopyAsync(image);
+
+    public void StartOcr() => StartSnip(Islet.App.Capture.SnipMode.Region, image => _ = Services.GetRequiredService<Islet.App.Capture.OcrService>().ReadAndCopyAsync(image));
+
+    /// <summary>Developer menu: OCR of a rendered test line; logs only whether it read back right.</summary>
+    public static async Task OcrSelfTestAsync()
+    {
+        const string line = "Islet reads this sentence 2026";
+        var visual = new System.Windows.Media.DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(System.Windows.Media.Brushes.White, null, new Rect(0, 0, 560, 60));
+            dc.DrawText(new System.Windows.Media.FormattedText(line, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new System.Windows.Media.Typeface("Segoe UI"), 26, System.Windows.Media.Brushes.Black, 1.0), new Point(12, 12));
+        }
+
+        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(560, 60, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        var pixels = new byte[560 * 60 * 4];
+        bitmap.CopyPixels(pixels, 560 * 4, 0);
+        var read = await Islet.Platform.Capture.TextRecognizer.ReadAsync(new Islet.Core.Capture.CapturedImage(560, 60, pixels));
+        Log.Information("OCR self-test: {Result}", read is null ? "OCR unavailable" : read.Trim() == line ? "read back exactly" : $"read back differently ({read.Trim().Length} chars)");
+    }
+
     private Islet.App.Capture.SnipSession? _snip;
 
     /// <summary>TLS-08: Ctrl+Alt+S. Freezes the screens and lets the owner pick; the pick is saved and copied.</summary>
-    public Islet.App.Capture.SnipSession? StartSnip(Islet.App.Capture.SnipMode mode = Islet.App.Capture.SnipMode.Region)
+    public Islet.App.Capture.SnipSession? StartSnip(Islet.App.Capture.SnipMode mode = Islet.App.Capture.SnipMode.Region, Action<Islet.Core.Capture.CapturedImage>? use = null)
     {
         if (_snip is not null)
         {
@@ -309,7 +333,11 @@ public partial class App : Application, IShell
         _snip = Islet.App.Capture.SnipSession.Start(mode, image =>
         {
             _snip = null;
-            if (image is not null)
+            if (image is not null && use is not null)
+            {
+                use(image);
+            }
+            else if (image is not null)
             {
                 // Saved and copied at once (a quick snip-and-paste), and open to annotate.
                 var capture = Services.GetRequiredService<Islet.App.Capture.CaptureService>();
@@ -561,6 +589,7 @@ public partial class App : Application, IShell
             ("shortcut.find-pet", "Shortcut: Find My Pet", KeyChord.FindPet, FindPet),
             ("shortcut.clipboard", "Shortcut: clipboard history", KeyChord.ClipboardHistory, ToggleClipboard),
             ("shortcut.snip", "Shortcut: snip or screenshot", KeyChord.Snip, () => StartSnip()),
+            ("shortcut.ocr", "Shortcut: read the text in a region", KeyChord.Ocr, StartOcr),
         };
         if (AppInfo.IsDebugBuild)
         {

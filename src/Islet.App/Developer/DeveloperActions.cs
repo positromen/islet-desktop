@@ -254,6 +254,8 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         all.Add(new("capture-screen", "Capture", "Screenshot of the screen under the pointer", () => ((App)System.Windows.Application.Current).Capture(Islet.Core.Capture.CaptureKind.Screen)));
         all.Add(new("capture-window", "Capture", "Screenshot of the active window", () => ((App)System.Windows.Application.Current).Capture(Islet.Core.Capture.CaptureKind.Window)));
         all.Add(new("capture-region", "Capture", "Screenshot of 400×300 px at the primary screen's top left", () => ((App)System.Windows.Application.Current).Capture(Islet.Core.Capture.CaptureKind.Region, new Islet.Core.Island.PixelRect(0, 0, 400, 300))));
+        all.Add(new("ocr-selftest", "Capture", "OCR: read a rendered line (logs match or not)", () => _ = App.OcrSelfTestAsync()));
+        all.Add(new("ocr-rect", "Capture", "OCR: read 600×200 px at the top left, copy it", () => ((App)System.Windows.Application.Current).StartSnip(Islet.App.Capture.SnipMode.Region, image => _ = ((App)System.Windows.Application.Current).ReadText(image))?.FinishRegion(new Islet.Core.Island.PixelRect(0, 0, 600, 200))));
         all.Add(new("editor-demo", "Capture", "Editor: edit a capture by code and save it", () => ((App)System.Windows.Application.Current).EditorDemo()));
         all.Add(new("editor-close", "Capture", "Editor: close the demo", () => ((App)System.Windows.Application.Current).CloseEditorDemo()));
         all.Add(new("snip-start", "Capture", "Snip: open the overlay", () => ((App)System.Windows.Application.Current).StartSnip()));
