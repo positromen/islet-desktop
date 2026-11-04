@@ -410,7 +410,8 @@
         "dependencies": {
           "Ical.Net": "[5.2.4, )",
           "Microsoft.Data.Sqlite": "[10.0.14, )",
-          "Microsoft.Extensions.Logging.Abstractions": "[10.0.14, )"
+          "Microsoft.Extensions.Logging.Abstractions": "[10.0.14, )",
+          "QRCoder": "[1.8.1, )"
         }
       },
       "islet.platform": {
@@ -458,6 +459,12 @@
         "dependencies": {
           "NAudio.Core": "3.3.0"
         }
+      },
+      "QRCoder": {
+        "type": "CentralTransitive",
+        "requested": "[1.8.1, )",
+        "resolved": "1.8.1",
+        "contentHash": "aGfRFpU/IPexAtEOEXCNxC3fMCAqgn6kqALRvXt6LxVAW0VolSDGHiyrY+o2CJgTITOsMpsrsDi7svMJaJ9Vfg=="
       },
       "System.Management": {
         "type": "CentralTransitive",

@@ -314,6 +314,42 @@ public partial class App : Application, IShell
         Log.Information("Draw self-test: {Open} stroke while open, layer open after closing: {Still}", open, draw.Open);
     }
 
+/// <summary>The Tools mode's tiles: the island closes first so it isn't in the frozen screen.</summary>
+    public Islet.App.Island.Modes.ToolsActions ToolsActions() => new(
+        () => FromIsland(() => StartSnip()),
+        () => FromIsland(StartOcr),
+        () => FromIsland(() => Services.GetRequiredService<Islet.App.Tools.ColorPickerService>().Start()),
+        () => FromIsland(() => Services.GetRequiredService<Islet.App.Tools.DrawSession>().Toggle()),
+        () => FromIsland(ToggleClipboard),
+        () => Services.GetRequiredService<Islet.App.Tools.KeepAwakeService>().Toggle(),
+        () => Services.GetRequiredService<Islet.App.Tools.KeepAwakeService>().On);
+
+    private void FromIsland(Action action)
+    {
+        Services.GetRequiredService<Islet.App.Island.IslandController>().CloseAll();
+        var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
+        wait.Tick += (_, _) =>
+        {
+            wait.Stop();
+            action();
+        };
+        wait.Start();
+    }
+
+    /// <summary>Developer menu: keep awake for a while (null: off).</summary>
+    public void KeepAwakeFor(TimeSpan? duration)
+    {
+        var awake = Services.GetRequiredService<Islet.App.Tools.KeepAwakeService>();
+        if (duration is { } d)
+        {
+            awake.Start(d);
+        }
+        else
+        {
+            awake.Stop();
+        }
+    }
+
     public void StartOcr() => StartSnip(Islet.App.Capture.SnipMode.Region, image => _ = Services.GetRequiredService<Islet.App.Capture.OcrService>().ReadAndCopyAsync(image));
 
     /// <summary>Developer menu: OCR of a rendered test line; logs only whether it read back right.</summary>
@@ -607,6 +643,7 @@ public partial class App : Application, IShell
             ("shortcut.ocr", "Shortcut: read the text in a region", KeyChord.Ocr, StartOcr),
             ("shortcut.color", "Shortcut: colour picker", KeyChord.ColorPicker, () => Services.GetRequiredService<Islet.App.Tools.ColorPickerService>().Start()),
             ("shortcut.draw", "Shortcut: draw on screen", KeyChord.Draw, () => Services.GetRequiredService<Islet.App.Tools.DrawSession>().Toggle()),
+            ("shortcut.keep-awake", "Shortcut: keep-awake", KeyChord.KeepAwake, () => Services.GetRequiredService<Islet.App.Tools.KeepAwakeService>().Toggle()),
         };
         if (AppInfo.IsDebugBuild)
         {

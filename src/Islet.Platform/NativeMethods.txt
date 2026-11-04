@@ -125,3 +125,4 @@ GetAncestor
 GetSystemMetrics
 IsIconic
 WindowFromPoint
+SetThreadExecutionState

@@ -1,0 +1,343 @@
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Islet.App.Themes;
+using Islet.App.Tools;
+using Islet.Core.Color;
+using Islet.Core.Island;
+using Islet.Core.Tools;
+
+namespace Islet.App.Island.Modes;
+
+/// <summary>What the Tools tiles start (App owns the overlays).</summary>
+public sealed record ToolsActions(Action Snip, Action Ocr, Action Colour, Action Draw, Action Clipboard, Action KeepAwake, Func<bool> KeepingAwake);
+
+/// <summary>
+/// TLS-13 to 16: the Tools mode. One box: a sum, a conversion ("5 km in mi", "100 usd in inr")
+/// or any text for a QR code; the answer copies with a click. Tiles start the screen tools, and
+/// the last picked colours copy in any format.
+/// </summary>
+public sealed class ToolsModule(ToolsActions actions, CurrencyService currency, ColorPickerService colours) : IIslandModule
+{
+    public string Id => "tools";
+
+    public string Title => "Tools";
+
+    public string Glyph => "";
+
+    public int Order => 6;
+
+    // Room for two rows of tiles at the owner's narrowest island.
+    public double ExpandedHeight => 310;
+
+    public string PeekSummary => "Calculate, convert, snip, OCR, pick a colour";
+
+    public object CreateExpandedView() => new ToolsView(actions, currency, colours);
+
+    public void Activate()
+    {
+        // The view does its work while on screen.
+    }
+
+    public void Deactivate()
+    {
+        // Nothing runs while closed.
+    }
+}
+
+public sealed class ToolsView : StackPanel, IPaletteAware
+{
+    private static readonly FontFamily TextFont = new("Segoe UI Variable Text, Segoe UI");
+    private static readonly FontFamily DisplayFont = new("Segoe UI Variable Display, Segoe UI");
+
+    private readonly ToolsActions _actions;
+    private readonly CurrencyService _currency;
+    private readonly ColorPickerService _colours;
+    private readonly TextBox _input = new();
+    private readonly TextBlock _answer = new() { FontFamily = DisplayFont, FontSize = 20, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _note = new() { FontFamily = TextFont, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+    private readonly Border _copy = new();
+    private readonly Image _qr = new() { Width = 96, Height = 96, Visibility = Visibility.Collapsed };
+    private readonly WrapPanel _tiles = new();
+    private readonly StackPanel _swatches = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+    private IslandPalette? _palette;
+    private string? _result;
+    private int _version;
+
+    public ToolsView(ToolsActions actions, CurrencyService currency, ColorPickerService colours)
+    {
+        _actions = actions;
+        _currency = currency;
+        _colours = colours;
+        Margin = new Thickness(0, 10, 0, 0);
+        _input.TextChanged += (_, _) => _ = UpdateAsync();
+
+        // The island never takes focus from a click; the box asks for it so it can be typed in.
+        _input.PreviewMouseLeftButtonDown += (_, _) =>
+        {
+            if (Window.GetWindow(this) is { } window && !window.IsActive)
+            {
+                Islet.Platform.Windows.WindowStyles.AllowActivation(new WindowInteropHelper(window).Handle);
+                window.Activate();
+            }
+
+            _input.Focus();
+        };
+        System.Windows.Automation.AutomationProperties.SetName(_input, "Calculate or convert");
+        Loaded += (_, _) => _colours.Changed += OnColours;
+        Unloaded += (_, _) => _colours.Changed -= OnColours;
+    }
+
+    public void ApplyPalette(IslandPalette palette)
+    {
+        _palette = palette;
+        Build();
+    }
+
+    private void OnColours(object? sender, EventArgs e) => BuildSwatches();
+
+    private void Build()
+    {
+        if (_palette is not { } p)
+        {
+            return;
+        }
+
+        Children.Clear();
+        _input.FontFamily = TextFont;
+        _input.FontSize = 13.5;
+        _input.Foreground = p.TextPrimary;
+        _input.CaretBrush = p.TextPrimary;
+        _input.Background = p.Raised;
+        _input.BorderThickness = new Thickness(0);
+        _input.Padding = new Thickness(12, 7, 12, 7);
+        _input.Template = Box(p);
+        Children.Add(_input);
+
+        var answer = new DockPanel { Margin = new Thickness(4, 8, 0, 0), LastChildFill = true, MinHeight = 30 };
+        _answer.Foreground = p.TextPrimary;
+        _note.Foreground = p.TextSecondary;
+        _copy.Child = new TextBlock { Text = "Copy", FontFamily = TextFont, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = p.OnAccent, VerticalAlignment = VerticalAlignment.Center };
+        _copy.Background = new SolidColorBrush(p.Accent);
+        _copy.CornerRadius = new CornerRadius(13);
+        _copy.Padding = new Thickness(12, 4, 12, 4);
+        _copy.Cursor = Cursors.Hand;
+        _copy.Visibility = Visibility.Collapsed;
+        _copy.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            if (_result is { } text && ColorPickerService.Copy(text))
+            {
+                _note.Text = "Copied";
+            }
+        };
+        DockPanel.SetDock(_copy, Dock.Right);
+        DockPanel.SetDock(_qr, Dock.Right);
+        answer.Children.Add(_copy);
+        answer.Children.Add(_qr);
+        var line = new StackPanel { Orientation = Orientation.Horizontal };
+        line.Children.Add(_answer);
+        line.Children.Add(_note);
+        answer.Children.Add(line);
+        Children.Add(answer);
+
+        _tiles.Margin = new Thickness(0, 10, 0, 0);
+        _tiles.Children.Clear();
+        foreach (var (glyph, label, act) in new (string, string, Action)[]
+        {
+            ("", "Snip", _actions.Snip),
+            ("", "OCR", _actions.Ocr),
+            ("", "Colour", _actions.Colour),
+            ("", "Draw", _actions.Draw),
+            ("", "Clipboard", _actions.Clipboard),
+            ("", _actions.KeepingAwake() ? "Awake on" : "Keep awake", _actions.KeepAwake),
+            ("", "QR", ShowQr),
+        })
+        {
+            _tiles.Children.Add(Tile(p, glyph, label, act));
+        }
+
+        Children.Add(_tiles);
+        Children.Add(_swatches);
+        BuildSwatches();
+    }
+
+    private Border Tile(IslandPalette p, string glyph, string label, Action act)
+    {
+        var content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        content.Children.Add(new TextBlock { Text = glyph, FontFamily = IslandFonts.Icons, FontSize = 16, Foreground = p.TextPrimary, HorizontalAlignment = HorizontalAlignment.Center });
+        content.Children.Add(new TextBlock { Text = label, FontFamily = TextFont, FontSize = 10.5, Foreground = p.TextSecondary, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 3, 0, 0) });
+        var tile = new Border { Width = 62, Height = 50, Margin = new Thickness(0, 0, 6, 6), CornerRadius = new CornerRadius(14), Background = p.Raised, Child = content, Cursor = Cursors.Hand };
+        System.Windows.Automation.AutomationProperties.SetName(tile, label);
+        tile.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            act();
+            if (label is "Keep awake" or "Awake on")
+            {
+                Build();
+            }
+        };
+        return tile;
+    }
+
+    // The last picked colours: a click copies HEX; the tooltip has every format.
+    private void BuildSwatches()
+    {
+        _swatches.Children.Clear();
+        foreach (var picked in _colours.History.Take(10))
+        {
+            var colour = picked.Color;
+            var dot = new Border
+            {
+                Width = 22,
+                Height = 22,
+                Margin = new Thickness(0, 0, 6, 0),
+                CornerRadius = new CornerRadius(11),
+                Background = new SolidColorBrush(Color.FromRgb(colour.R, colour.G, colour.B)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)),
+                BorderThickness = new Thickness(1),
+                Cursor = Cursors.Hand,
+                ToolTip = string.Join(Environment.NewLine, ColorFormats.All(colour).Select(f => $"{f.Name}  {f.Text}")),
+            };
+            dot.MouseLeftButtonDown += (_, e) =>
+            {
+                e.Handled = true;
+                ColorPickerService.Copy(ColorFormats.Hex(colour));
+                _answer.Text = ColorFormats.Hex(colour);
+                _note.Text = "Copied";
+            };
+            _swatches.Children.Add(dot);
+        }
+    }
+
+    private async Task UpdateAsync()
+    {
+        var version = ++_version;
+        var text = _input.Text.Trim();
+        _qr.Visibility = Visibility.Collapsed;
+        _note.Text = string.Empty;
+        _result = null;
+        if (text.Length == 0)
+        {
+            Show(null, null);
+            return;
+        }
+
+        if (ConversionText.Parse(text) is { } query)
+        {
+            if (Units.Convert(query) is { } unit)
+            {
+                Show(Calculator.Format(unit.Value), unit.Unit);
+                return;
+            }
+
+            if (CurrencyRates.IsCurrency(query.From) && CurrencyRates.IsCurrency(query.To))
+            {
+                _answer.Text = "…";
+                var rates = await _currency.RatesAsync();
+                if (version != _version)
+                {
+                    return;
+                }
+
+                if (rates?.Convert(query.Amount, query.From, query.To) is { } money)
+                {
+                    Show(money.ToString("N2", CultureInfo.CurrentCulture), $"{query.To.ToUpperInvariant()} · ECB {rates.Date.ToString("d MMM", CultureInfo.CurrentCulture)}");
+                }
+                else
+                {
+                    Show(null, rates is null ? "No rates yet (offline?)" : "Unknown currency");
+                }
+
+                return;
+            }
+        }
+
+        if (Calculator.LooksLikeMath(text))
+        {
+            if (Calculator.TryEvaluate(text, out var value, out var error))
+            {
+                Show(Calculator.Format(value), null);
+            }
+            else
+            {
+                Show(null, error);
+            }
+
+            return;
+        }
+
+        Show(null, "Press QR for a code of this text");
+    }
+
+    private void Show(string? answer, string? note)
+    {
+        _result = answer;
+        _answer.Text = answer ?? string.Empty;
+        _note.Text = note ?? string.Empty;
+        _copy.Visibility = answer is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    // TLS-16: a QR of the box's text, or of the clipboard's when the box is empty; the PNG is copied.
+    private void ShowQr()
+    {
+        var text = _input.Text.Trim();
+        if (text.Length == 0 && Clipboard.ContainsText())
+        {
+            text = Clipboard.GetText().Trim();
+        }
+
+        if (QrCodes.Png(text) is not { } png)
+        {
+            Show(null, text.Length == 0 ? "Type something or copy text first" : "Too long for a QR code");
+            return;
+        }
+
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.StreamSource = new MemoryStream(png);
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.EndInit();
+        image.Freeze();
+        RenderOptions.SetBitmapScalingMode(_qr, BitmapScalingMode.NearestNeighbor);
+        _qr.Source = image;
+        _qr.Visibility = Visibility.Visible;
+        _answer.Text = string.Empty;
+        var data = new DataObject();
+        data.SetImage(image);
+        Clipboard.SetDataObject(data, copy: true);
+        _note.Text = "QR code copied";
+        _copy.Visibility = Visibility.Collapsed;
+    }
+
+    private static ControlTemplate Box(IslandPalette p)
+    {
+        var border = new FrameworkElementFactory(typeof(Border));
+        border.SetValue(Border.BackgroundProperty, p.Raised);
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(14));
+        var grid = new FrameworkElementFactory(typeof(Grid));
+        var hint = new FrameworkElementFactory(typeof(TextBlock), "Hint");
+        hint.SetValue(TextBlock.TextProperty, "2+2, 5 km in mi, 100 usd in inr, or text for a QR");
+        hint.SetValue(TextBlock.ForegroundProperty, p.TextSecondary);
+        hint.SetValue(MarginProperty, new Thickness(14, 0, 0, 0));
+        hint.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        hint.SetValue(IsHitTestVisibleProperty, false);
+        hint.SetValue(VisibilityProperty, Visibility.Collapsed);
+        var host = new FrameworkElementFactory(typeof(ScrollViewer), "PART_ContentHost");
+        host.SetValue(MarginProperty, new Thickness(12, 7, 12, 7));
+        grid.AppendChild(hint);
+        grid.AppendChild(host);
+        border.AppendChild(grid);
+        var template = new ControlTemplate(typeof(TextBox)) { VisualTree = border };
+        var empty = new Trigger { Property = TextBox.TextProperty, Value = string.Empty };
+        empty.Setters.Add(new Setter(VisibilityProperty, Visibility.Visible, "Hint"));
+        template.Triggers.Add(empty);
+        return template;
+    }
+}

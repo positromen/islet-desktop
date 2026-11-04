@@ -147,7 +147,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
             all.Add(new(id, "Island banner", label, () => activities.Post(activity)));
         }
 
-        foreach (var mode in new[] { "music", "agents", "controls", "status", "pet", "calendar" })
+        foreach (var mode in new[] { "music", "agents", "controls", "status", "pet", "calendar", "tools" })
         {
             all.Add(new($"open-{mode}", "Open island on", mode, () => island.Open(mode, pin: true)));
         }
@@ -254,6 +254,8 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         all.Add(new("capture-screen", "Capture", "Screenshot of the screen under the pointer", () => ((App)System.Windows.Application.Current).Capture(Islet.Core.Capture.CaptureKind.Screen)));
         all.Add(new("capture-window", "Capture", "Screenshot of the active window", () => ((App)System.Windows.Application.Current).Capture(Islet.Core.Capture.CaptureKind.Window)));
         all.Add(new("capture-region", "Capture", "Screenshot of 400×300 px at the primary screen's top left", () => ((App)System.Windows.Application.Current).Capture(Islet.Core.Capture.CaptureKind.Region, new Islet.Core.Island.PixelRect(0, 0, 400, 300))));
+        all.Add(new("awake-30", "Tools", "Keep awake for 30 minutes", () => ((App)System.Windows.Application.Current).KeepAwakeFor(TimeSpan.FromMinutes(30))));
+        all.Add(new("awake-off", "Tools", "Keep awake: off", () => ((App)System.Windows.Application.Current).KeepAwakeFor(null)));
         all.Add(new("draw-selftest", "Tools", "Draw: open, one stroke, close", () => _ = ((App)System.Windows.Application.Current).DrawSelfTestAsync()));
         all.Add(new("pick-50-50", "Tools", "Colour picker: the pixel at 50,50", () => ((App)System.Windows.Application.Current).PickColorAt(50, 50)));
         all.Add(new("ocr-selftest", "Capture", "OCR: read a rendered line (logs match or not)", () => _ = App.OcrSelfTestAsync()));

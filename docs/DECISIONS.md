@@ -42,3 +42,9 @@ Format: context → decision → consequences. New decisions get the next number
 - `isletctl notify --priority` accepts low, normal or high. Critical is the only priority that breaks through Do not disturb (SPEC §3.3). Any process running as the owner can read the install token, so a script's own say-so isn't enough to interrupt DND.
 - Task 5's per-source rules can map the "notify" source higher if the owner chooses; that's the owner's decision, made in settings, not the script's.
 - A script's title and body are shown but never logged: they can contain anything.
+
+## 2026-11-04: Units without UnitsNet (M8, TLS-14)
+- Context: SPEC names UnitsNet for the unit converter.
+- Decision: a compact unit table in Islet.Core.Tools.Units (length, mass, volume, area, speed, time, data, energy, temperature).
+- Why: UnitsNet is several MB of assemblies for hundreds of quantities nobody converts from an island; the table covers everyday units with tests, and Islet's memory budget is 150 MB.
+- Revisit: if the owner asks for units the table doesn't have.

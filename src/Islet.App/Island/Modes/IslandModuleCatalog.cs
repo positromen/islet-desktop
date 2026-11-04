@@ -17,6 +17,7 @@ public sealed class IslandModuleCatalog(MusicService music, RenderLoop renderLoo
         // Resolved when used: the pet itself depends on the island.
         new("pet", 4, () => new PetModule(() => Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Pet.PetController>(services))),
         new("calendar", 5, () => new CalendarModule(calendar, timers, shell)),
+        new("tools", 6, () => new ToolsModule(((App)System.Windows.Application.Current).ToolsActions(), Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Tools.CurrencyService>(services), Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Tools.ColorPickerService>(services))),
         .. PlaceholderModule.Registrations.Where(r => r.Id is not ("music" or "controls" or "status" or "calendar")),
     ];
 }

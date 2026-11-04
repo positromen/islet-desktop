@@ -155,6 +155,8 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.App.Capture.OcrService>();
         builder.Services.AddSingleton<Islet.App.Tools.ColorPickerService>();
         builder.Services.AddSingleton<Islet.App.Tools.DrawSession>();
+        builder.Services.AddSingleton<Islet.App.Tools.CurrencyService>();
+        builder.Services.AddSingleton<Islet.App.Tools.KeepAwakeService>();
         builder.Services.AddSingleton(sp => new Islet.Core.Agents.AgentAlertPolicy(sp.GetRequiredService<TimeProvider>()));
         builder.Services.AddSingleton<Islet.App.Agents.AgentAlerts>();
         builder.Services.AddSingleton<Islet.Core.Agents.AgentHistory>();
