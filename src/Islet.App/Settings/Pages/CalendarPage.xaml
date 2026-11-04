@@ -25,7 +25,14 @@
           <ui:PasswordBox Grid.Column="1" PlaceholderText="Paste the secret iCal address" Password="{Binding FeedAddress, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Secret iCal address" Margin="0,0,8,0" />
           <ui:Button Grid.Column="2" Content="Add calendar" Appearance="Primary" Command="{Binding AddFeedCommand}" AutomationProperties.Name="Add calendar" />
         </Grid>
-        <ui:TextBlock Text="{Binding FeedStatus}" TextWrapping="Wrap" FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
+        <Grid Margin="0,8,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <ui:TextBlock Text="{Binding FeedStatus}" TextWrapping="Wrap" FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+          <ui:Button Grid.Column="1" Content="Refresh now" Command="{Binding RefreshFeedsCommand}" Margin="8,0,0,0" AutomationProperties.Name="Refresh calendars now" ToolTip="Islet checks every 15 minutes; Google can take a while to publish a new event." />
+        </Grid>
       </StackPanel>
     </ui:Card>
     <ItemsControl ItemsSource="{Binding Feeds}" Margin="0,4,0,0">

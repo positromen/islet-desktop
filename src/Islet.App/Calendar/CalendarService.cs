@@ -169,6 +169,13 @@ public sealed class CalendarService(
         }
     }
 
+    /// <summary>The owner's Refresh now: downloads even if the last check was under a minute ago.</summary>
+    public Task RefreshNowAsync()
+    {
+        _lastRefresh = DateTimeOffset.MinValue;
+        return RefreshAsync();
+    }
+
     /// <summary>Downloads changed feeds (unless offline or <paramref name="fetch"/> is false), then rebuilds the window.</summary>
     public async Task RefreshAsync(bool fetch = true)
     {

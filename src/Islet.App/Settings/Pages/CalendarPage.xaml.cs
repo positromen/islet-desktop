@@ -129,6 +129,15 @@ public sealed partial class CalendarSettingsViewModel : ObservableObject, IDispo
     }
 
     [RelayCommand]
+    private async Task RefreshFeedsAsync()
+    {
+        FeedStatus = "Checking your calendars…";
+        await _calendar.RefreshNowAsync().ConfigureAwait(true);
+        FeedStatus = $"Checked at {DateTime.Now:t}. A brand-new event can take a few minutes to reach Google's iCal address.";
+        Refresh();
+    }
+
+    [RelayCommand]
     private void RemoveFeed(string? id)
     {
         if (id is not null)
