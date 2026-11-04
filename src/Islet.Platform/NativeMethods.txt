@@ -93,3 +93,8 @@ GlobalMemoryStatusEx
 GetIfTable2
 FreeMibTable
 MIB_IF_TABLE2
+EnumWindows
+GetWindow
+GetWindowTextLength
+DwmGetWindowAttribute
+DWMWINDOWATTRIBUTE
