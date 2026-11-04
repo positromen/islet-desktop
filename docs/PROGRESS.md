@@ -1,7 +1,7 @@
 # Progress
 
-Current milestone: M6 — System status (M4 and M5 built; owner's live checks open)
-Current task: M6 built; owner's live checks (M4, M5, M6 exit demos), then M7
+Current milestone: M7 — Calendar and notifications (M4 and M5 built, owner checks open; M6 done)
+Current task: M7 task 1, calendar core
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -60,6 +60,16 @@ M1 (docs/plans/M1.md), self-verified:
 - [x] 7. Fullscreen hide and maximized compaction
 - [x] 8. Accent, island settings page, developer activities, exit demo
 
+M7 (docs/plans/M7.md):
+- [ ] 1. Calendar core: ICS feeds, recurrence, cache
+- [ ] 2. Calendar mode in the island
+- [ ] 3. Timers and stopwatch
+- [ ] 4. `isletctl notify` and the notify pipe API
+- [ ] 5. Notification policy: filters, quiet hours, priorities, DND, sounds
+- [ ] 6. Idle message slot
+- [ ] 7. Unified activity history
+- [ ] 8. Settings pages, exit demo, measurements
+
 M6 (docs/plans/M6.md):
 - [x] 1. Metrics sampler: CPU (GetSystemTimes), per-core and GPU (PDH wildcards; GPU = busiest engine summed over processes), RAM (GlobalMemoryStatusEx), network (GetIfTable2, physical interfaces), disk (PDH), fixed drives; shared sampler runs at the fastest demand and stops with none (SYS-18); checks: RAM 84.7% vs WMI 84.1%, C: 85% of 475.8 GB matches; CPU vs Task Manager is an owner check; Developer → Log a system sample
 - [x] 2. Processes and apps: top 5 by CPU or memory from two snapshots (CPU time over elapsed × cores, grouped by name so a browser is one row; Idle/System left out); a CPU-burning child process reaches the top 3 within 2 samples (real-machine test); running apps = Alt+Tab windows (visible, unowned, not tool, not cloaked) grouped by process; exe paths looked up only for shown rows
@@ -107,10 +117,10 @@ Self-verified (screenshots in the session scratchpad; no synthetic mouse or keyb
 - [x] Alerts: one per episode with a 10 min cooldown (tests); the pet panics on them
 - [x] Numbers: RAM 84.7% vs WMI 84.1%; C: 85% of 475.8 GB; battery health 77.8%; GPU temperature 47 °C = nvidia-smi
 - [x] Measurements (60 s, island collapsed): Islet 0.111% CPU with alerts, history and the pet (asleep for part of it); private 99–111 MB across runs; Sensor Helper 0.010% CPU, 9–12 MB
-- [ ] Owner: CPU vs Task Manager while busy
+- [x] Owner: CPU vs Task Manager while busy (owner confirmed 2026-11-04)
 - [x] Owner: PawnIO installed, Settings → Status → Start Sensor Helper, Yes: "CPU 64°C · 29.2 W" (elevated helper, 12 MB); fans: none visible to LHM on the OMEN 16 (EC-owned), as expected (owner confirmed 2026-11-04)
-- [ ] Owner: hover the dashboard charts (the crosshair and the minute's readings); decide on the dashboard's one-time first-open memory (task 7)
-- [ ] Owner: with nothing using the NVIDIA GPU (on battery), open the Status view: the GPU tile says "asleep" and the GPU stays asleep
+- [x] Owner: hover the dashboard charts (the crosshair and the minute's readings); the dashboard's one-time first-open memory accepted (owner confirmed 2026-11-04)
+- [x] Owner: with nothing using the NVIDIA GPU (on battery), open the Status view: the GPU tile says "asleep" and the GPU stays asleep (owner confirmed 2026-11-04)
 
 ## M5 exit demo
 Self-verified (screenshots in artifacts/screens/m5-*, dev/*; no synthetic mouse or keyboard input):
