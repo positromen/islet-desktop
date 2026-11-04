@@ -32,6 +32,9 @@ public sealed record StartupOptions
     /// <summary>"--open-settings controls": open on the Controls page.</summary>
     public bool OpenControlsSettings { get; init; }
 
+    /// <summary>"--open-settings status": open on the Status page.</summary>
+    public bool OpenStatusSettings { get; init; }
+
     /// <summary>PET-09: asks the running instance to bring the pet next to the pointer (scripts, a desktop shortcut).</summary>
     public bool FindPet { get; init; }
 
@@ -79,6 +82,11 @@ public sealed record StartupOptions
                     else if (i + 1 < args.Count && string.Equals(args[i + 1], "controls", StringComparison.OrdinalIgnoreCase))
                     {
                         options = options with { OpenControlsSettings = true };
+                        i++;
+                    }
+                    else if (i + 1 < args.Count && string.Equals(args[i + 1], "status", StringComparison.OrdinalIgnoreCase))
+                    {
+                        options = options with { OpenStatusSettings = true };
                         i++;
                     }
 

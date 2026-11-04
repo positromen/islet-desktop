@@ -72,6 +72,7 @@ public partial class App : Application, IShell
                 { OpenAgentSettings: true } => InstanceCommand.ShowAgentSettings,
                 { OpenPetSettings: true } => InstanceCommand.ShowPetSettings,
                 { OpenControlsSettings: true } => InstanceCommand.ShowControlsSettings,
+                { OpenStatusSettings: true } => InstanceCommand.ShowStatusSettings,
                 { FindPet: true } => InstanceCommand.FindPet,
                 { DevAction: not null } when AppInfo.IsDebugBuild => InstanceCommand.DevAction,
                 _ => InstanceCommand.ShowSettings,
@@ -145,6 +146,7 @@ public partial class App : Application, IShell
             Services.GetRequiredService<Islet.App.Controls.PowerControls>().Start();
             Services.GetRequiredService<Islet.App.Controls.ConnectivityControls>().Start();
             Services.GetRequiredService<Islet.App.Controls.DeviceControls>().Start();
+            Services.GetRequiredService<Islet.App.SystemStatus.CompactReadings>().Start();
             Services.GetRequiredService<Islet.App.Music.VisualizerController>().Start();
             Services.GetRequiredService<Islet.App.Music.NowPlayingAnnouncer>().Start();
             Services.GetRequiredService<Islet.App.Agents.DecisionBroker>().Start();
@@ -171,6 +173,10 @@ public partial class App : Application, IShell
                 else if (options.OpenControlsSettings)
                 {
                     _settingsWindow?.ShowPage(typeof(Settings.Pages.ControlsPage));
+                }
+                else if (options.OpenStatusSettings)
+                {
+                    _settingsWindow?.ShowPage(typeof(Settings.Pages.StatusPage));
                 }
             }
         }
@@ -344,6 +350,10 @@ public partial class App : Application, IShell
             case InstanceCommand.ShowControlsSettings:
                 ShowSettings();
                 _settingsWindow?.ShowPage(typeof(Settings.Pages.ControlsPage));
+                break;
+            case InstanceCommand.ShowStatusSettings:
+                ShowSettings();
+                _settingsWindow?.ShowPage(typeof(Settings.Pages.StatusPage));
                 break;
             case InstanceCommand.FindPet:
                 FindPet();

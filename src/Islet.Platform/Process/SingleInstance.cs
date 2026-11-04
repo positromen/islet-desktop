@@ -8,6 +8,7 @@ public enum InstanceCommand
     ShowAgentSettings,
     ShowPetSettings,
     ShowControlsSettings,
+    ShowStatusSettings,
     FindPet,
     DevAction,
 }

@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M6 — System status (M4 and M5 built; owner's live checks open)
-Current task: M6 task 5, compact readings beside the pill
+Current task: M6 task 6, alerts for high use
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -65,7 +65,7 @@ M6 (docs/plans/M6.md):
 - [x] 2. Processes and apps: top 5 by CPU or memory from two snapshots (CPU time over elapsed × cores, grouped by name so a browser is one row; Idle/System left out); a CPU-burning child process reaches the top 3 within 2 samples (real-machine test); running apps = Alt+Tab windows (visible, unowned, not tool, not cloaked) grouped by process; exe paths looked up only for shown rows
 - [x] 3. Battery health and power: aggregate battery report (WinRT, no admin; WMI BatteryStaticData refuses standard users): design 83,000 mWh, full 64,560 mWh → 77.8% health on this laptop; charge rate in mW ("Using 12.4 W"); cycle count from WMI when reported (0 here = not reported)
 - [x] 4. Status mode in the island: CPU, GPU (+disk), memory and network tiles, one bar per core, top 5 apps (CPU or memory, grouped), drives and battery health; samples only while shown (demand withdrawn on unload); screenshot m6-status; Developer → Open island on <mode> now pins it open, close-island releases it
-- [ ] 5. Compact readings beside the pill
+- [x] 5. Compact readings beside the pill: up to two metrics as an Ambient island item (any real activity comes first), sampled at the compact rate only while chosen (verified "CPU 8% · RAM 86%"); Status settings page (readings, refresh 0.5–10 s, alerts; `--open-settings status`); Developer → Readings beside the pill
 - [ ] 6. Alerts for high use
 - [ ] 7. Dashboard window
 - [ ] 8. Sensor Helper spike, exit demo, measurements

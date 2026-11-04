@@ -14,11 +14,11 @@ public sealed record DeveloperAction(string Id, string? Group, string Label, Act
 /// SPEC §3.3 developer tools (DEBUG builds): the single list behind the tray's Developer menu and
 /// the <c>--dev &lt;id&gt;</c> switch, so scripts exercise exactly what the menu items run.
 /// </summary>
-public sealed class DeveloperActions(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, ILogger<DeveloperActions> logger)
+public sealed class DeveloperActions(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, ILogger<DeveloperActions> logger)
 {
     public const string HudId = "hud";
 
-    public IReadOnlyList<DeveloperAction> All { get; } = Build(shell, pet, reactions, power, activities, island, sampler, logger);
+    public IReadOnlyList<DeveloperAction> All { get; } = Build(shell, pet, reactions, power, activities, island, sampler, settings, logger);
 
     public bool Run(string id)
     {
@@ -27,7 +27,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         return action is not null;
     }
 
-    private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, ILogger<DeveloperActions> logger)
+    private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, ILogger<DeveloperActions> logger)
     {
         var all = new List<DeveloperAction> { new(HudId, null, "Show HUD", shell.ToggleHud) };
         foreach (var priority in new[] { ActivityPriority.Critical, ActivityPriority.High, ActivityPriority.Normal, ActivityPriority.Low, ActivityPriority.Ambient })
@@ -95,6 +95,8 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
             }), TaskScheduler.Default);
         }));
 
+        all.Add(new("compact-on", "Readings beside the pill", "CPU and memory", () => settings.Update(s => s with { Status = s.Status with { CompactFirst = "cpu", CompactSecond = "ram" } })));
+        all.Add(new("compact-off", "Readings beside the pill", "None", () => settings.Update(s => s with { Status = s.Status with { CompactFirst = null, CompactSecond = null } })));
         all.Add(new("pet-hot", null, "Pet: hot CPU", reactions.FakeHot));
         all.Add(new("crash", null, "Crash now", shell.CrashNow));
         return all;

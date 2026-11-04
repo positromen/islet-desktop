@@ -56,6 +56,9 @@
         <ui:NavigationViewItem Content="Controls"
                                TargetPageType="{x:Type pages:ControlsPage}"
                                Icon="{ui:SymbolIcon Options24}" />
+        <ui:NavigationViewItem Content="Status"
+                               TargetPageType="{x:Type pages:StatusPage}"
+                               Icon="{ui:SymbolIcon Gauge24}" />
         <ui:NavigationViewItem Content="Agents"
                                TargetPageType="{x:Type pages:AgentsPage}"
                                Icon="{ui:SymbolIcon Bot24}" />
