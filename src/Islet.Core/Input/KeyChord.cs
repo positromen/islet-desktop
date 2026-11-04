@@ -31,6 +31,9 @@ public sealed record KeyChord(KeyModifiers Modifiers, int Key)
     /// <summary>TLS-05: read the text in a region.</summary>
     public static KeyChord Ocr { get; } = Parse("Ctrl+Alt+O");
 
+    /// <summary>TLS-10: the on-screen colour picker.</summary>
+    public static KeyChord ColorPicker { get; } = Parse("Ctrl+Alt+C");
+
     /// <summary>Ctrl+Alt is AltGr on many non-US layouts, so these chords may clash with typing.</summary>
     public bool UsesAltGr => Modifiers.HasFlag(KeyModifiers.Control) && Modifiers.HasFlag(KeyModifiers.Alt);
 

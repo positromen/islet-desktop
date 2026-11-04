@@ -299,6 +299,9 @@ public partial class App : Application, IShell
     /// <summary>TLS-05: Ctrl+Alt+O. Pick a region; its text goes to the clipboard.</summary>
     public Task<string?> ReadText(Islet.Core.Capture.CapturedImage image) => Services.GetRequiredService<Islet.App.Capture.OcrService>().ReadAndCopyAsync(image);
 
+    /// <summary>Developer menu: the colour at a screen point, picked as a click would.</summary>
+    public string PickColorAt(int x, int y) => Islet.Core.Color.ColorFormats.Hex(Services.GetRequiredService<Islet.App.Tools.ColorPickerService>().PickAt(x, y));
+
     public void StartOcr() => StartSnip(Islet.App.Capture.SnipMode.Region, image => _ = Services.GetRequiredService<Islet.App.Capture.OcrService>().ReadAndCopyAsync(image));
 
     /// <summary>Developer menu: OCR of a rendered test line; logs only whether it read back right.</summary>
@@ -590,6 +593,7 @@ public partial class App : Application, IShell
             ("shortcut.clipboard", "Shortcut: clipboard history", KeyChord.ClipboardHistory, ToggleClipboard),
             ("shortcut.snip", "Shortcut: snip or screenshot", KeyChord.Snip, () => StartSnip()),
             ("shortcut.ocr", "Shortcut: read the text in a region", KeyChord.Ocr, StartOcr),
+            ("shortcut.color", "Shortcut: colour picker", KeyChord.ColorPicker, () => Services.GetRequiredService<Islet.App.Tools.ColorPickerService>().Start()),
         };
         if (AppInfo.IsDebugBuild)
         {

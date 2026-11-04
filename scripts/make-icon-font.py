@@ -65,6 +65,7 @@ MAP = {
     0xEB9F: "image",
     0xE8B7: "folder",
     0xE718: "keep",
+    0xE790: "palette",
     # isletctl notify --icon names and other banners.
     0xEA8F: "notifications",
     0xE946: "info",
