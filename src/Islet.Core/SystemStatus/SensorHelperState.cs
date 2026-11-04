@@ -17,7 +17,7 @@ public enum SensorHelperPhase
 /// </summary>
 public static class SensorHelperText
 {
-    public const string PawnIoCommand = "winget install PawnIO.PawnIO";
+    public const string PawnIoCommand = "winget install namazso.PawnIO";
 
     /// <summary>"Fans: CPU Fan 3200 rpm, Fan #2 2900 rpm", or why there are none.</summary>
     public static string FansText(IReadOnlyList<FanReading> fans) => fans.Count == 0
