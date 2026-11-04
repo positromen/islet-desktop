@@ -54,6 +54,7 @@ public sealed partial class CalendarSettingsViewModel : ObservableObject, IDispo
         _settings = settings;
         // Setting the current value back is a no-op: settings ignore an update that changes nothing.
         CountdownMinutes = settings.Current.Calendar.Normalized().CountdownMinutes.ToString(CultureInfo.InvariantCulture);
+        RefreshMinutes = settings.Current.Calendar.Normalized().RefreshMinutes.ToString(CultureInfo.InvariantCulture);
         EventDate = DateTime.Today;
         _calendar.Changed += OnCalendarChanged;
         Refresh();
@@ -93,6 +94,9 @@ public sealed partial class CalendarSettingsViewModel : ObservableObject, IDispo
     [ObservableProperty]
     public partial string? CountdownMinutes { get; set; }
 
+    [ObservableProperty]
+    public partial string? RefreshMinutes { get; set; }
+
     public void Dispose() => _calendar.Changed -= OnCalendarChanged;
 
     partial void OnCountdownMinutesChanged(string? value)
@@ -100,6 +104,14 @@ public sealed partial class CalendarSettingsViewModel : ObservableObject, IDispo
         if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var minutes))
         {
             _settings.Update(s => s with { Calendar = s.Calendar with { CountdownMinutes = minutes } });
+        }
+    }
+
+    partial void OnRefreshMinutesChanged(string? value)
+    {
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var minutes))
+        {
+            _settings.Update(s => s with { Calendar = s.Calendar with { RefreshMinutes = minutes } });
         }
     }
 

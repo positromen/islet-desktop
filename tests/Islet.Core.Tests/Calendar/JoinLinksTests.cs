@@ -35,6 +35,14 @@ public sealed class JoinLinksTests
     public void Feed_addresses_are_made_https(string text, string expected) => FeedAddress.Normalize(text)!.ToString().ShouldBe(expected);
 
     [Theory]
+    [InlineData("https://calendar.google.com/calendar/ical/en.indian%23holiday%40group.v.calendar.google.com/public/basic.ics", true)]
+    [InlineData("https://calendar.google.com/calendar/ical/en.hinduism%23holiday%40group.v.calendar.google.com/public/basic.ics", true)]
+    [InlineData("https://calendar.google.com/calendar/ical/someone%40gmail.com/private-abc123/basic.ics", false)]
+    [InlineData("https://outlook.office365.com/owa/calendar/abc/calendar.ics", false)]
+    public void Google_holiday_calendars_are_recognised(string address, bool holiday) =>
+        FeedAddress.IsHolidayCalendar(new Uri(address)).ShouldBe(holiday);
+
+    [Theory]
     [InlineData("http://calendar.example.com/feed.ics")]
     [InlineData("ftp://example.com/x.ics")]
     [InlineData("not a url")]

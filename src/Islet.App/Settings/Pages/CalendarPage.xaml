@@ -102,6 +102,22 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
+    <ui:TextBlock Text="Checking" FontTypography="BodyStrong" Margin="0,24,0,8" />
+    <ui:CardControl Icon="{ui:SymbolIcon ArrowSync24}">
+      <ui:CardControl.Header>
+        <StackPanel>
+          <ui:TextBlock Text="Check my calendars every" FontTypography="Body" />
+          <ui:TextBlock Text="Google's holiday calendars are checked every 6 hours: they rarely change and are large. Refresh now checks everything." TextWrapping="Wrap" FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+      </ui:CardControl.Header>
+      <ComboBox Width="150" SelectedValuePath="Tag" SelectedValue="{Binding RefreshMinutes}" AutomationProperties.Name="Check my calendars every">
+        <ComboBoxItem Content="2 minutes" Tag="2" />
+        <ComboBoxItem Content="5 minutes" Tag="5" />
+        <ComboBoxItem Content="15 minutes" Tag="15" />
+        <ComboBoxItem Content="30 minutes" Tag="30" />
+      </ComboBox>
+    </ui:CardControl>
+
     <ui:TextBlock Text="Countdown" FontTypography="BodyStrong" Margin="0,24,0,8" />
     <ui:CardControl Icon="{ui:SymbolIcon Timer24}">
       <ui:CardControl.Header>

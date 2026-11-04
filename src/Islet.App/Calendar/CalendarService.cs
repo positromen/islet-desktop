@@ -14,8 +14,9 @@ namespace Islet.App.Calendar;
 public sealed record FeedStatus(string FeedId, DateTimeOffset? FetchedAt, string? Problem);
 
 /// <summary>
-/// CAL-02: keeps the agenda. Refreshes every enabled ICS feed every 15 minutes, when the network
-/// comes back and when the PC resumes (never while offline), caches each feed for offline use and
+/// CAL-02: keeps the agenda. Checks the owner's calendars every few minutes (the setting, 2 by the
+/// owner's choice), when the network comes back and when the PC resumes (never while offline). Google's
+/// holiday calendars, hundreds of KB with no ETag and rarely changed, are checked every 6 hours. It caches each feed for offline use and
 /// keeps a parsed three-month window (last month to next month) for the views. Feed addresses come
 /// from Credential Manager and are never logged.
 /// </summary>
@@ -28,7 +29,7 @@ public sealed class CalendarService(
     TimeProvider time,
     ILogger<CalendarService> logger) : IDisposable
 {
-    public static readonly TimeSpan RefreshEvery = TimeSpan.FromMinutes(15);
+    private TimeSpan Every => TimeSpan.FromMinutes(settings.Current.Calendar.Normalized().RefreshMinutes);
 
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Parsed> _parsed = [];
@@ -39,6 +40,7 @@ public sealed class CalendarService(
     private DateTimeOffset _windowEnd;
     private DateTimeOffset _lastRefresh = DateTimeOffset.MinValue;
     private volatile bool _again;
+    private volatile bool _forceAll;
     private ITimer? _timer;
 
     /// <summary>Raised on the UI thread when the agenda or a feed's status changes.</summary>
@@ -53,7 +55,7 @@ public sealed class CalendarService(
         network.Changed += OnNetworkChanged;
         settings.Changed += OnSettingsChanged;
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
-        _timer = time.CreateTimer(_ => _ = RefreshAsync(), null, TimeSpan.FromSeconds(5), RefreshEvery);
+        _timer = time.CreateTimer(_ => _ = RefreshAsync(), null, TimeSpan.FromSeconds(5), Every);
     }
 
     public void Dispose()
@@ -169,10 +171,11 @@ public sealed class CalendarService(
         }
     }
 
-    /// <summary>The owner's Refresh now: downloads even if the last check was under a minute ago.</summary>
+    /// <summary>The owner's Refresh now: downloads every calendar, holidays too, even if one was just checked.</summary>
     public Task RefreshNowAsync()
     {
         _lastRefresh = DateTimeOffset.MinValue;
+        _forceAll = true;
         return RefreshAsync();
     }
 
@@ -192,9 +195,11 @@ public sealed class CalendarService(
             if (fetch && network.Network.Level != NetworkLevel.Offline && time.GetUtcNow() - _lastRefresh >= TimeSpan.FromMinutes(1))
             {
                 _lastRefresh = time.GetUtcNow();
+                var force = _forceAll;
+                _forceAll = false;
                 foreach (var feed in Feeds.Where(f => f.Enabled))
                 {
-                    await FetchAsync(feed).ConfigureAwait(false);
+                    await FetchAsync(feed, force).ConfigureAwait(false);
                 }
             }
 
@@ -225,7 +230,7 @@ public sealed class CalendarService(
         }
     }
 
-    private async Task FetchAsync(CalendarFeed feed)
+    private async Task FetchAsync(CalendarFeed feed, bool force)
     {
         string? address;
         try
@@ -245,6 +250,13 @@ public sealed class CalendarService(
         }
 
         var cached = store.Cached(feed.Id);
+        if (!force && cached is not null && FeedAddress.IsHolidayCalendar(url) && time.GetUtcNow() - cached.FetchedAt < FeedAddress.HolidayRefresh)
+        {
+            // Unchanged for months at a time: no need to download 200 KB every few minutes.
+            SetStatus(new FeedStatus(feed.Id, cached.FetchedAt, null));
+            return;
+        }
+
         var result = await fetcher.FetchAsync(url, cached?.ETag, cached?.LastModified, CancellationToken.None).ConfigureAwait(false);
         var now = time.GetUtcNow();
         switch (result.Result)
@@ -347,6 +359,11 @@ public sealed class CalendarService(
     {
         if (e.Current.Calendar != e.Previous.Calendar)
         {
+            if (e.Current.Calendar.RefreshMinutes != e.Previous.Calendar.RefreshMinutes)
+            {
+                _timer?.Change(Every, Every);
+            }
+
             _ = RefreshAsync(fetch: false);
         }
     }
