@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M7 — Calendar and notifications (M4 and M5 built, owner checks open; M6 done)
-Current task: M7 task 5, notification policy
+Current task: M7 task 6, idle message slot
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -65,7 +65,17 @@ M7 (docs/plans/M7.md):
 - [x] 2. Calendar mode in the island: Today page (agenda, the event under way highlighted, "until 10:57 · Google Meet", Join on meetings) and Month page (six weeks, weekday row, one dot per feed up to 3, today ringed; pressing a day lists its events, verified through UIA on Sun 8 Nov: Diwali and Naraka Chaturdasi); countdown beside the pill from 30 min before ("Test meeting in 21 min · Google Meet"), waking only when its text changes; new Ambient ranks (timer > countdown > music > readings > idle) so the countdown beats the live CPU/RAM readings (engine test); startup fetches a feed once, not twice; one shared rounded-button template for the island modes; screenshots checked. Owner check: Join on a real meeting
 - [x] 3. Timers and stopwatch: quick 5/10/25 min, a custom length, up to 10 timers (pause/resume, +1 min, cancel) and a stopwatch with laps, on the Calendar mode's Timers page (all pressed through UIA); the soonest timer counts down beside the pill ("Test timer 0:08", top Ambient rank) with a 1 s tick only while something runs; done → High alert with amber glow and a sound, exactly on time (10 s timer rang at 10.0 s); the board is saved after every change (SQLite migration 6): a 1 min timer survived a kill and restart and rang on the minute, and one that ended while Islet was closed fired at the next start, marked "while closed"; the engine now logs only new activities (a running countdown no longer writes a line a second). Fixed in testing: rebuilding the page re-parented live elements and crashed (caught by the crash handler, then fixed and re-run). Not done: a global hotkey (later, with the shortcut settings); the alarm uses a Windows sound until task 5's sound player
 - [x] 4. `isletctl notify` and the notify pipe API: `notify --title --body --icon --priority --sound --template` over the existing token-checked pipe (new message kind); plain text only, one line, title 80 and body 200 characters with an ellipsis; icons from a fixed list; low/normal/high only, never Critical (DECISIONS.md); templates in settings fill gaps, the message wins; real run: "Build done · All 551 tests pass" banner with the check icon and green glow, about 32 ms per call; exit 2 with usage on bad arguments, 1 with the reason on an unknown template, 0 in 12 ms and silent when Islet isn't running; the script's text is never logged (checked). One test failed once while Islet was starting at the same moment; two full reruns were green (not identified)
-- [ ] 5. Notification policy: filters, quiet hours, priorities, DND, sounds
+- [x] 5. Notification policy: filters, quiet hours, priorities, DND, sounds:
+  - One pure NotificationPolicy, applied by a gate that IS the IActivityEngine every producer gets, so the rules cover them all with no producer changes.
+  - Per source: on/off (Critical always passes), priority mapping (critical only by the owner's choice), sound and volume.
+  - Keyword mute, case-insensitive, on title and subtitle.
+  - Quiet hours, midnight-crossing, switch the engine into DND at the exact minute, alongside the Focus tile.
+  - Ambient items and the volume and brightness OSDs are exempt.
+  - Six original sounds made by scripts/make-sounds.py (sine tones; no third-party audio). The owner's own .wav ≤ 2 MB; volume by scaling 16-bit PCM (tested); one sound per banner, not per update.
+  - Agent alerts, timers and notify now use named sounds through the gate instead of Windows sounds. Scripts may name only bundled sounds; only an owner rule can point at a file.
+  - 33 new tests.
+  - Live: a "Nightly…" banner was dropped by the muted keyword; quiet hours held a Normal banner and released it when they ended (screenshots); all six sounds played with no warnings.
+  - Settings UI is task 8. Windows' own DND stays unreadable (FEASIBILITY, M5).
 - [ ] 6. Idle message slot
 - [ ] 7. Unified activity history
 - [ ] 8. Settings pages, exit demo, measurements

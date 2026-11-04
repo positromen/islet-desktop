@@ -145,11 +145,7 @@ public sealed class TimerService(TimerStore store, IActivityEngine activities, T
             Glyph,
             "#FFB020",
             TimeSpan.FromSeconds(late ? 8 : 20),
-            Sound: "timer"));
-        if (!late)
-        {
-            System.Media.SystemSounds.Exclamation.Play();
-        }
+            Sound: late ? null : "timer"));
 
         logger.LogInformation("Timer finished: {Length}{Late}", TimerBoard.Format(timer.Length), late ? " (while closed)" : string.Empty);
     }

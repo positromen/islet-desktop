@@ -1,4 +1,3 @@
-using System.Media;
 using Islet.Core.Activities;
 using Islet.Core.Agents;
 using Islet.Core.Settings;
@@ -7,10 +6,11 @@ using Microsoft.Extensions.Logging;
 namespace Islet.App.Agents;
 
 /// <summary>
-/// AGT-09/10/11: turns agent events into island banners with a coloured glow and a Windows
-/// sound per event type. Banners stay a few seconds; errors stay longer and rank higher.
+/// AGT-09/10/11: turns agent events into island banners with a coloured glow and a sound per
+/// event type (played by the notification gate, so the owner's rules apply). Banners stay a few
+/// seconds; errors stay longer and rank higher.
 /// </summary>
-public sealed class AgentAlerts(AgentHub hub, AgentAlertPolicy policy, IActivityEngine activities, ISettingsService settings, ILogger<AgentAlerts> logger) : IDisposable
+public sealed class AgentAlerts(AgentHub hub, AgentAlertPolicy policy, IActivityEngine activities, Notifications.NotificationGate sounds, ISettingsService settings, ILogger<AgentAlerts> logger) : IDisposable
 {
     public const string ActivityPrefix = AgentHub.ActivityPrefix + "alert.";
 
@@ -42,20 +42,22 @@ public sealed class AgentAlerts(AgentHub hub, AgentAlertPolicy policy, IActivity
                 error ? "" : "",
                 alert.GlowColor,
                 error ? ErrorDuration : DoneDuration,
-                CoalesceKey: id));
+                CoalesceKey: id,
+                Sound: alert.PlaySound ? Sound(alert.Kind) : null));
             logger.LogDebug("Agent alert {Kind} for {Session}", alert.Kind, applied.Event.SessionId);
         }
 
-        if (alert.PlaySound)
+        else if (alert.PlaySound)
         {
-            Sound(alert.Kind).Play();
+            // Needs input has no banner (the decision card shows); its sound still follows the rules.
+            sounds.PlaySound("agent", Sound(alert.Kind), ActivityPriority.Normal);
         }
     }
 
-    private static SystemSound Sound(AgentAlertKind kind) => kind switch
+    private static string Sound(AgentAlertKind kind) => kind switch
     {
-        AgentAlertKind.Done => SystemSounds.Asterisk,
-        AgentAlertKind.NeedsInput => SystemSounds.Exclamation,
-        _ => SystemSounds.Hand,
+        AgentAlertKind.Done => "done",
+        AgentAlertKind.NeedsInput => "attention",
+        _ => "error",
     };
 }

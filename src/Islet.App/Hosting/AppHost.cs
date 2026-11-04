@@ -117,8 +117,10 @@ internal static class AppHost
             return new Islet.Core.Calendar.FeedFetcher(http);
         });
         builder.Services.AddSingleton<Islet.App.Calendar.CalendarService>();
-        builder.Services.AddSingleton<Islet.App.Calendar.CalendarCountdown>();
-        builder.Services.AddSingleton<Islet.Core.Timers.TimerStore>();
+        builder.Services.AddSingleton<Islet.App.Calendar.CalendarCountdown>();
+
+        builder.Services.AddSingleton<Islet.Core.Timers.TimerStore>();
+
         builder.Services.AddSingleton<Islet.App.Timers.TimerService>();
         builder.Services.AddSingleton<Islet.App.Notifications.NotifyBridge>();
         builder.Services.AddSingleton<Islet.App.Developer.DeveloperActions>();
@@ -151,7 +153,11 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.Core.Secrets.ISecretStore, Islet.Platform.Secrets.CredentialStore>();
         builder.Services.AddSingleton<Islet.App.Island.Modes.IslandModuleCatalog>();
         builder.Services.AddSingleton<Islet.App.Themes.AccentResolver>();
-        builder.Services.AddSingleton<IActivityEngine, ActivityEngine>();
+        // Every producer posts through the notification gate (the owner's rules), never to the engine directly.
+        builder.Services.AddSingleton<ActivityEngine>();
+        builder.Services.AddSingleton<Islet.App.Notifications.NotificationSounds>();
+        builder.Services.AddSingleton<Islet.App.Notifications.NotificationGate>();
+        builder.Services.AddSingleton<IActivityEngine>(sp => sp.GetRequiredService<Islet.App.Notifications.NotificationGate>());
         foreach (var probe in Probes.All)
         {
             builder.Services.AddSingleton(probe);

@@ -59,6 +59,11 @@ public static class NotifyBanner
             _ => ActivityPriority.Normal,
         };
         var sound = message.Sound ?? template?.Sound;
+        if (sound is not null and not "none" && !NotificationPolicy.BundledSounds.Contains(sound))
+        {
+            sound = "default";
+        }
+
         return new ActivityRequest(
             $"{Source}.{sequence}",
             Source,

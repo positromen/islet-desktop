@@ -45,13 +45,10 @@ public sealed class NotifyBridge(IActivityEngine activities, ISettingsService se
             return new IpcResponse(false, null, "The banner needs a title.");
         }
 
+        // The gate behind IActivityEngine applies the owner's rules and plays the sound.
         activities.Post(banner);
-        if (banner.Sound is not null && banner.Priority >= ActivityPriority.Normal)
-        {
-            System.Media.SystemSounds.Asterisk.Play();
-        }
 
-        logger.LogInformation("Banner from a script ({Priority}{Template})", banner.Priority, template is null ? string.Empty : ", template");
+        logger.LogInformation("Banner request from a script ({Priority}{Template}); the owner's rules decide if it shows", banner.Priority, template is null ? string.Empty : ", template");
         return new IpcResponse(true, null, null);
     }
 }
