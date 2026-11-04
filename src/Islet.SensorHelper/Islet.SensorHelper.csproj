@@ -10,6 +10,7 @@
     <AssemblyName>Islet.SensorHelper</AssemblyName>
     <RootNamespace>Islet.SensorHelper</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="LibreHardwareMonitorLib" />

@@ -66,7 +66,7 @@
       <ui:CardControl.Header>
         <StackPanel>
           <ui:TextBlock Text="GPU temperature" FontTypography="Body" />
-          <ui:TextBlock Text="NVIDIA GPUs are read directly, with no extra install. A sleeping laptop GPU isn't woken just to read it." TextWrapping="Wrap" FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          <ui:TextBlock Text="Read from Windows for any graphics card, with no extra install. A sleeping laptop GPU isn't woken just to read it." TextWrapping="Wrap" FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </StackPanel>
       </ui:CardControl.Header>
     </ui:CardControl>

@@ -199,11 +199,10 @@ public sealed class StatusView : StackPanel, IPaletteAware
         }
 
         _values[0].Text = $"{s.CpuPercent:0}%";
-        _details[0].Text = s.CpuCelsius is { } cpuHeat ? $"{s.CorePercents.Count} cores · {cpuHeat:0}°C" : $"{s.CorePercents.Count} cores";
+        // Temperatures lead the tile's small line: it fits about a dozen characters.
+        _details[0].Text = s.CpuCelsius is { } cpuHeat ? $"{cpuHeat:0}°C · {s.CorePercents.Count} cores" : $"{s.CorePercents.Count} cores";
         _values[1].Text = s.GpuPercent is { } g ? $"{g:0}%" : "n/a";
-        var heat = s.GpuCelsius is { } c ? $"{c:0}°C" : s.GpuAsleep ? "asleep" : null;
-        var disk = s.DiskBusyPercent is { } d ? $"Disk {d:0}%" : null;
-        _details[1].Text = string.Join(" · ", new[] { heat, disk }.OfType<string>());
+        _details[1].Text = s.GpuCelsius is { } c ? $"{c:0}°C" : s.GpuAsleep ? "asleep" : string.Empty;
         _values[2].Text = $"{s.MemoryPercent:0}%";
         _details[2].Text = $"{Metrics.Size(s.MemoryUsedBytes).Replace(" GB", string.Empty, StringComparison.Ordinal)}/{Metrics.Size(s.MemoryTotalBytes)}";
         _values[3].Text = Metrics.Rate(s.DownloadBytesPerSecond).Replace(" ", " ", StringComparison.Ordinal);
@@ -211,7 +210,8 @@ public sealed class StatusView : StackPanel, IPaletteAware
         _details[3].Text = $"↑ {Metrics.Rate(s.UploadBytesPerSecond)}";
         AutomationProperties.SetHelpText(_tiles, $"CPU {s.CpuPercent:0}%, memory {s.MemoryPercent:0}%");
         DrawCores(s.CorePercents);
-        var drives = string.Join("  ", s.Drives.Select(x => $"{x.Name} {x.UsedPercent:0}%"));
+        var disk = s.DiskBusyPercent is { } d ? $"Disk {d:0}%   " : string.Empty;
+        var drives = disk + string.Join("  ", s.Drives.Select(x => $"{x.Name} {x.UsedPercent:0}%"));
         var battery = _battery is { HealthPercent: { } h } b ? $"   Battery health {h:0}%{(b.PowerText is { } power ? $" · {power}" : string.Empty)}" : string.Empty;
         AutomationProperties.SetName(_footer, string.Join(", ", s.Drives.Select(x => $"{x.Name} {x.UsedPercent:0}% of {Metrics.Size(x.TotalBytes)} used")));
         _footer.Text = drives + battery;

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO.Pipes;
 using System.Security.Principal;
 using Islet.Core.SystemStatus;
+using Islet.SensorHelper;
 using LibreHardwareMonitor.Hardware;
 using Microsoft.Win32;
 
@@ -33,8 +34,19 @@ using (parent)
     try
     {
         computer.Open();
-        using var pipe = new NamedPipeClientStream(".", SensorProtocol.PipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+
+        // Not PipeOptions.CurrentUserOnly: elevated, the token's owner is Administrators rather than
+        // the user, so that check rejects Islet's own pipe. Checked instead: the pipe's server is the
+        // Islet process that launched this helper, so a squatted pipe gets nothing.
+        using var pipe = new NamedPipeClientStream(".", SensorProtocol.PipeName, PipeDirection.Out);
         pipe.Connect(5000);
+        if (!Native.GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var serverId) || serverId != parentId)
+        {
+            Log($"pipe server is process {serverId}, not Islet ({parentId}); nothing sent");
+            return 5;
+        }
+
+        Log($"reporting to Islet ({(elevated ? "elevated" : "not elevated")})");
         using var writer = new StreamWriter(pipe) { AutoFlush = true, NewLine = "\n" };
         while (!parent.HasExited)
         {
@@ -45,6 +57,7 @@ using (parent)
     catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException)
     {
         // Islet closed the pipe or never opened it: nothing to report to.
+        Log($"stopped: {ex.GetType().Name}: {ex.Message}");
         return 4;
     }
     finally
@@ -94,6 +107,21 @@ static IEnumerable<ISensor> Updated(IHardware hardware)
 {
     hardware.Update();
     return hardware.Sensors;
+}
+
+// One line per start or stop in Islet's log folder; never the token or any reading.
+static void Log(string message)
+{
+    try
+    {
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Islet", "logs");
+        Directory.CreateDirectory(folder);
+        File.AppendAllText(Path.Combine(folder, "sensor-helper.log"), $"{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss} {message}{Environment.NewLine}");
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+    {
+        // Logging is best effort; the helper keeps working without it.
+    }
 }
 
 static bool PawnIoInstalled()
