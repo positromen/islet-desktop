@@ -14,17 +14,39 @@ public sealed record DeveloperAction(string Id, string? Group, string Label, Act
 /// SPEC §3.3 developer tools (DEBUG builds): the single list behind the tray's Developer menu and
 /// the <c>--dev &lt;id&gt;</c> switch, so scripts exercise exactly what the menu items run.
 /// </summary>
-public sealed class DeveloperActions(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, Islet.App.SystemStatus.DashboardService dashboard, Islet.App.SystemStatus.SensorHelper sensors, ILogger<DeveloperActions> logger)
+public sealed class DeveloperActions(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, Islet.App.SystemStatus.DashboardService dashboard, Islet.App.SystemStatus.SensorHelper sensors, Islet.App.Calendar.CalendarService calendar, ILogger<DeveloperActions> logger)
 {
     public const string HudId = "hud";
 
-    public IReadOnlyList<DeveloperAction> All { get; } = Build(shell, pet, reactions, power, activities, island, sampler, settings, dashboard, sensors, logger);
+    public IReadOnlyList<DeveloperAction> All { get; } = Build(shell, pet, reactions, power, activities, island, sampler, settings, dashboard, sensors, calendar, logger);
 
     public bool Run(string id)
     {
         var action = All.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.OrdinalIgnoreCase));
         action?.Run();
         return action is not null;
+    }
+
+    private static async Task AddHolidaysAsync(Islet.App.Calendar.CalendarService calendar, ILogger logger)
+    {
+        // A public feed, so it's fine in a developer action; real feeds are added in settings.
+        var problem = await calendar.AddFeedAsync("Indian holidays", "https://calendar.google.com/calendar/ical/en.indian%23holiday%40group.v.calendar.google.com/public/basic.ics").ConfigureAwait(true);
+        logger.LogInformation("Calendar add (developer): {Result}", problem ?? "added");
+    }
+
+    // Counts only: event titles are the owner's data and stay out of the log.
+    private static async Task LogCalendarAsync(Islet.App.Calendar.CalendarService calendar, ILogger logger)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var start = Islet.Core.Calendar.AgendaItem.Midnight(today, Islet.App.Calendar.CalendarService.Zone);
+        var day = await calendar.RangeAsync(start, start.AddDays(1)).ConfigureAwait(true);
+        var month = await calendar.RangeAsync(start.AddDays(-today.Day + 1), start.AddDays(-today.Day + 1).AddMonths(1)).ConfigureAwait(true);
+        var year = await calendar.RangeAsync(start, start.AddYears(1)).ConfigureAwait(true);
+        logger.LogInformation(
+            "Calendar: {Feeds} feeds ({Status}); today {Today} ({Joins} with Join), this month {Month}, next 12 months {Year} ({AllDay} all-day)",
+            calendar.Feeds.Count,
+            string.Join(", ", calendar.Feeds.Select(f => $"{f.Name}: {(calendar.Status(f.Id) is { } st ? st.Problem ?? $"fetched {st.FetchedAt?.ToLocalTime():HH:mm}" : "not fetched")}")),
+            day.Count, day.Count(i => i.Join is not null), month.Count, year.Count, year.Count(i => i.AllDay));
     }
 
     // SYS-15 exit check: ten open/close cycles must leave private memory within 10 MB of where it started.
@@ -62,7 +84,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
             before / 1048576.0, after / 1048576.0, (after - before) / 1048576.0, (managedAfter - managedBefore) / 1048576.0, windows.Count(w => w.IsAlive));
     }
 
-    private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, Islet.App.SystemStatus.DashboardService dashboard, Islet.App.SystemStatus.SensorHelper sensors, ILogger<DeveloperActions> logger)
+    private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, Islet.App.SystemStatus.DashboardService dashboard, Islet.App.SystemStatus.SensorHelper sensors, Islet.App.Calendar.CalendarService calendar, ILogger<DeveloperActions> logger)
     {
         var all = new List<DeveloperAction> { new(HudId, null, "Show HUD", shell.ToggleHud) };
         foreach (var priority in new[] { ActivityPriority.Critical, ActivityPriority.High, ActivityPriority.Normal, ActivityPriority.Low, ActivityPriority.Ambient })
@@ -139,6 +161,14 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         all.Add(new("dashboard-cycle", "System dashboard", "Open and close 10 times", () => _ = CycleDashboardAsync(dashboard, logger)));
         all.Add(new("sensor-helper", "Sensor Helper", "Start (asks Windows for permission)", () => sensors.Start()));
         all.Add(new("sensor-helper-plain", "Sensor Helper", "Start without elevation (pipe check)", () => sensors.Start(elevate: false)));
+        all.Add(new("calendar-add-holidays", "Calendar", "Add a public feed (Indian holidays)", () => _ = AddHolidaysAsync(calendar, logger)));
+        all.Add(new("calendar-local-soon", "Calendar", "Add a meeting in 31 minutes", () =>
+        {
+            var start = DateTimeOffset.Now.AddMinutes(31);
+            calendar.AddLocal(new Islet.Core.Calendar.LocalEvent("dev-soon", "Test meeting", start, start.AddMinutes(30), false, "https://meet.google.com/abc-defg-hij"));
+        }));
+        all.Add(new("calendar-refresh", "Calendar", "Refresh now", () => _ = calendar.RefreshAsync()));
+        all.Add(new("calendar-log", "Calendar", "Log the agenda counts", () => _ = LogCalendarAsync(calendar, logger)));
         all.Add(new("pet-hot", null, "Pet: hot CPU", reactions.FakeHot));
         all.Add(new("crash", null, "Crash now", shell.CrashNow));
         return all;

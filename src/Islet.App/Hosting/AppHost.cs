@@ -107,6 +107,16 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.Core.SystemStatus.SystemHistory>();
         builder.Services.AddSingleton<Islet.App.SystemStatus.HistoryRecorder>();
         builder.Services.AddSingleton<Islet.App.SystemStatus.DashboardService>();
+        builder.Services.AddSingleton<Islet.Core.Calendar.CalendarStore>();
+        builder.Services.AddSingleton(_ =>
+        {
+            // Built here, not through IHttpClientFactory: its logging writes request URLs, and a
+            // calendar's address is a secret.
+            var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Islet/0.1 (Windows desktop companion; calendar)");
+            return new Islet.Core.Calendar.FeedFetcher(http);
+        });
+        builder.Services.AddSingleton<Islet.App.Calendar.CalendarService>();
         builder.Services.AddSingleton<Islet.App.Developer.DeveloperActions>();
         builder.Services.AddSingleton<Islet.Core.Music.IMediaSource, Islet.Platform.Media.GsmtcMediaSource>();
         builder.Services.AddSingleton<Islet.App.Music.MusicService>();

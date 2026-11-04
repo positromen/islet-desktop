@@ -21,6 +21,8 @@
     <PackageVersion Include="NAudio.Wasapi" Version="3.3.0" />
     <!-- MPL-2.0; Islet.SensorHelper only. -->
     <PackageVersion Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <!-- MIT (NodaTime: Apache-2.0); ICS parsing and recurrence. -->
+    <PackageVersion Include="Ical.Net" Version="5.2.4" />
     <!-- Tests -->
     <PackageVersion Include="xunit.v3" Version="4.0.2" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />

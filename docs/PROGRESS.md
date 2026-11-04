@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M7 — Calendar and notifications (M4 and M5 built, owner checks open; M6 done)
-Current task: M7 task 1, calendar core
+Current task: M7 task 2, Calendar mode in the island
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -61,7 +61,7 @@ M1 (docs/plans/M1.md), self-verified:
 - [x] 8. Accent, island settings page, developer activities, exit demo
 
 M7 (docs/plans/M7.md):
-- [ ] 1. Calendar core: ICS feeds, recurrence, cache
+- [x] 1. Calendar core: ICS feeds, recurrence, cache: Ical.Net 5.2.4 expands RRULE, EXDATE and moved occurrences; Outlook's Windows zone names, UTC, floating and all-day times land in local time; cancelled dropped; runaway rules capped; Meet/Teams/Zoom Join links (https on their own domains only); feeds refreshed every 15 min, on network-back and resume (never offline), conditional requests, 5 MB cap; SQLite cache and local events (migration 5); addresses only in Credential Manager (checked: not in settings, logs or the database); real check: Google's public Indian-holidays ICS → 66 events in the next 12 months; developer actions calendar-add-holidays, calendar-local-soon, calendar-refresh, calendar-log
 - [ ] 2. Calendar mode in the island
 - [ ] 3. Timers and stopwatch
 - [ ] 4. `isletctl notify` and the notify pipe API

@@ -29,6 +29,8 @@ public sealed record IsletSettings
 
     public SystemStatus.StatusSettings Status { get; set; } = new();
 
+    public Calendar.CalendarSettings Calendar { get; set; } = new();
+
     /// <summary>Returns a copy with out-of-range values pulled back into range.</summary>
     public IsletSettings Normalized() => this with
     {
@@ -43,6 +45,7 @@ public sealed record IsletSettings
         Pet = (Pet ?? new Pet.PetSettings()).Normalized(),
         Controls = (Controls ?? new Controls.ControlsSettings()).Normalized(),
         Status = (Status ?? new SystemStatus.StatusSettings()).Normalized(),
+        Calendar = (Calendar ?? new Calendar.CalendarSettings()).Normalized(),
     };
 }
 

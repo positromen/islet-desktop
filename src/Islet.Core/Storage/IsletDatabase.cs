@@ -37,6 +37,7 @@ public sealed class IsletDatabase(
         Islet.Core.Music.Lyrics.LyricsService.Migration,
         Islet.Core.Agents.AgentHistory.Migration,
         Islet.Core.SystemStatus.SystemHistory.Migration,
+        Islet.Core.Calendar.CalendarStore.Migration,
     ];
 
     private readonly List<StorageMigration> _migrations = Validate(migrations ?? BuiltIn);
