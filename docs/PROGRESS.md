@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M7 — Calendar and notifications (M4 and M5 built, owner checks open; M6 done)
-Current task: M7 task 7, unified activity history
+Current task: M7 task 8, settings pages (Calendar, Notifications), exit demo, measurements
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -77,7 +77,7 @@ M7 (docs/plans/M7.md):
   - Live: a "Nightly…" banner was dropped by the muted keyword; quiet hours held a Normal banner and released it when they ended (screenshots); all six sounds played with no warnings.
   - Settings UI is task 8. Windows' own DND stays unreadable (FEASIBILITY, M5).
 - [x] 6. Idle message slot: off by default; Greeting ("Good morning, Siddhesh": morning from 5, afternoon 12, evening 17, "Working late" from 22), Date ("Wed 4 Nov") or a custom line (one line, 40 characters); the lowest Ambient rank, so it yields to live readings, timers and the countdown (engine test and screenshot: under "CPU 10% · RAM 95%", then shown once readings were off); wakes only at greeting boundaries or midnight; 10 tests. Also fixed: two `--dev` launches at once lost one action (one shared file and an auto-reset event); each launch now queues its own file, and three at once all ran
-- [ ] 7. Unified activity history
+- [x] 7. Unified activity history: banners recorded once each by the notification gate (SQLite migration 7: time, source, priority, title, never the subtitle), merged newest-first with the agent history (agent activity isn't recorded twice; Ambient items and OSDs not at all); one retention setting (Agents → Keep history); a History page in settings, searchable as you type, with source names people know (`--open-settings history`); live: a script banner and a timer alert appeared at the top ("Scripts (isletctl notify): Build done", "Timers: Test timer · time's up"), read through UIA; list rows now give screen readers a real sentence; 4 tests
 - [ ] 8. Settings pages, exit demo, measurements
 
 M6 (docs/plans/M6.md):

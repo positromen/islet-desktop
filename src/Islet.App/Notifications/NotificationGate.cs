@@ -1,6 +1,8 @@
 using Islet.Core.Activities;
+using Islet.Core.History;
 using Islet.Core.Notifications;
 using Islet.Core.Settings;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 
 namespace Islet.App.Notifications;
@@ -11,26 +13,29 @@ namespace Islet.App.Notifications;
 /// before it reaches the engine, so the owner's rules apply everywhere without each producer knowing.
 /// - Quiet hours switch the engine into Do not disturb at their start and back at their end,
 ///   alongside the owner's own Do not disturb toggle.
-/// - A banner's sound plays once, not on every update of the same banner.
+/// - A banner's sound plays once, not on every update of the same banner, and each banner is
+///   recorded once in the unified history (PLT-10).
 /// </summary>
 public sealed class NotificationGate : IActivityEngine, IDisposable
 {
     private readonly ActivityEngine _inner;
     private readonly ISettingsService _settings;
     private readonly NotificationSounds _sounds;
+    private readonly ActivityHistory _history;
     private readonly TimeProvider _time;
     private readonly ILogger<NotificationGate> _logger;
     private readonly ITimer _quietTimer;
-    private readonly HashSet<string> _sounded = [];
+    private readonly HashSet<string> _seen = [];
     private readonly Lock _gate = new();
     private bool _ownerDnd;
     private bool _quiet;
 
-    public NotificationGate(ActivityEngine inner, ISettingsService settings, NotificationSounds sounds, TimeProvider time, ILogger<NotificationGate> logger)
+    public NotificationGate(ActivityEngine inner, ISettingsService settings, NotificationSounds sounds, ActivityHistory history, TimeProvider time, ILogger<NotificationGate> logger)
     {
         _inner = inner;
         _settings = settings;
         _sounds = sounds;
+        _history = history;
         _time = time;
         _logger = logger;
         _quietTimer = time.CreateTimer(_ => SyncQuietHours(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -71,9 +76,19 @@ public sealed class NotificationGate : IActivityEngine, IDisposable
         }
 
         _inner.Post(allowed);
-        if (decision.Sound is { } sound && FirstSound(allowed.Id))
+        if (!FirstSeen(allowed.Id))
+        {
+            return;
+        }
+
+        if (decision.Sound is { } sound)
         {
             _sounds.Play(sound, decision.Volume);
+        }
+
+        if (ActivityHistory.ShouldRecord(allowed))
+        {
+            _ = Task.Run(() => Record(allowed));
         }
     }
 
@@ -81,7 +96,7 @@ public sealed class NotificationGate : IActivityEngine, IDisposable
     {
         lock (_gate)
         {
-            _sounded.Remove(id);
+            _seen.Remove(id);
         }
 
         _inner.Dismiss(id);
@@ -103,17 +118,29 @@ public sealed class NotificationGate : IActivityEngine, IDisposable
         _quietTimer.Dispose();
     }
 
-    private bool FirstSound(string id)
+    private void Record(ActivityRequest request)
+    {
+        try
+        {
+            _history.Record(request);
+        }
+        catch (SqliteException ex)
+        {
+            _logger.LogWarning(ex, "A banner couldn't be added to the history");
+        }
+    }
+
+    private bool FirstSeen(string id)
     {
         lock (_gate)
         {
             // Ids of finished banners drop out of the engine; keep the set small.
-            if (_sounded.Count > 200)
+            if (_seen.Count > 200)
             {
-                _sounded.Clear();
+                _seen.Clear();
             }
 
-            return _sounded.Add(id);
+            return _seen.Add(id);
         }
     }
 

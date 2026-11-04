@@ -73,6 +73,7 @@ public partial class App : Application, IShell
                 { OpenPetSettings: true } => InstanceCommand.ShowPetSettings,
                 { OpenControlsSettings: true } => InstanceCommand.ShowControlsSettings,
                 { OpenStatusSettings: true } => InstanceCommand.ShowStatusSettings,
+                { OpenHistorySettings: true } => InstanceCommand.ShowHistorySettings,
                 { FindPet: true } => InstanceCommand.FindPet,
                 { DevAction: not null } when AppInfo.IsDebugBuild => InstanceCommand.DevAction,
                 _ => InstanceCommand.ShowSettings,
@@ -184,6 +185,10 @@ public partial class App : Application, IShell
                 else if (options.OpenStatusSettings)
                 {
                     _settingsWindow?.ShowPage(typeof(Settings.Pages.StatusPage));
+                }
+                else if (options.OpenHistorySettings)
+                {
+                    _settingsWindow?.ShowPage(typeof(Settings.Pages.HistoryPage));
                 }
             }
         }
@@ -382,6 +387,10 @@ public partial class App : Application, IShell
                 ShowSettings();
                 _settingsWindow?.ShowPage(typeof(Settings.Pages.StatusPage));
                 break;
+            case InstanceCommand.ShowHistorySettings:
+                ShowSettings();
+                _settingsWindow?.ShowPage(typeof(Settings.Pages.HistoryPage));
+                break;
             case InstanceCommand.FindPet:
                 FindPet();
                 break;
@@ -401,8 +410,9 @@ public partial class App : Application, IShell
     {
         try
         {
-            var removed = Services.GetRequiredService<Islet.Core.Agents.AgentHistory>().Prune(days);
-            Log.Debug("Agent history: {Removed} events older than {Days} days removed", removed, days);
+            var removed = Services.GetRequiredService<Islet.Core.Agents.AgentHistory>().Prune(days)
+                + Services.GetRequiredService<Islet.Core.History.ActivityHistory>().Prune(days);
+            Log.Debug("History: {Removed} lines older than {Days} days removed", removed, days);
         }
         catch (Microsoft.Data.Sqlite.SqliteException ex)
         {

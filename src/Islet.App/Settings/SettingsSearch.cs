@@ -31,6 +31,8 @@ public static class SettingsSearch
         new("Readings beside the pill", typeof(StatusPage)),
         new("Status refresh rate", typeof(StatusPage)),
         new("High use alerts", typeof(StatusPage)),
+        new("History", typeof(HistoryPage)),
+        new("Search history", typeof(HistoryPage)),
         new("Agents", typeof(AgentsPage)),
         new("Connect Claude Code", typeof(AgentsPage)),
         new("Disconnect Claude Code", typeof(AgentsPage)),

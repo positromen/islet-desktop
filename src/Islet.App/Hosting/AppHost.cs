@@ -122,7 +122,8 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.Core.Timers.TimerStore>();
 
         builder.Services.AddSingleton<Islet.App.Timers.TimerService>();
-        builder.Services.AddSingleton<Islet.App.Notifications.NotifyBridge>();
+        builder.Services.AddSingleton<Islet.App.Notifications.NotifyBridge>();
+
         builder.Services.AddSingleton<Islet.App.Notifications.IdleMessageService>();
         builder.Services.AddSingleton<Islet.App.Developer.DeveloperActions>();
         builder.Services.AddSingleton<Islet.Core.Music.IMediaSource, Islet.Platform.Media.GsmtcMediaSource>();
@@ -159,6 +160,7 @@ internal static class AppHost
         builder.Services.AddSingleton<ActivityEngine>();
 
         builder.Services.AddSingleton<Islet.App.Notifications.NotificationSounds>();
+        builder.Services.AddSingleton<Islet.Core.History.ActivityHistory>();
 
         builder.Services.AddSingleton<Islet.App.Notifications.NotificationGate>();
 
