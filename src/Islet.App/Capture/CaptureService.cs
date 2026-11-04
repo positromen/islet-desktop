@@ -84,6 +84,9 @@ public sealed class CaptureService(IActivityEngine activities, TimeProvider time
         return bitmap;
     }
 
+    /// <summary>Puts an image on the clipboard (the editor's Copy).</summary>
+    public bool Copy(CapturedImage image) => Copy(ToBitmap(image));
+
     private bool Copy(BitmapSource bitmap)
     {
         for (var attempt = 0; attempt < 5; attempt++)

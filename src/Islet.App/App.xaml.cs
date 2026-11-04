@@ -268,6 +268,34 @@ public partial class App : Application, IShell
         };
     }
 
+    /// <summary>TLS-09: the screenshot editor for an image.</summary>
+    public Islet.App.Capture.EditorWindow OpenEditor(Islet.Core.Capture.CapturedImage image, bool activate = true)
+    {
+        var editor = new Islet.App.Capture.EditorWindow(Services.GetRequiredService<Islet.App.Capture.CaptureService>(), Services.GetRequiredService<Islet.App.Island.IslandController>().Palette, image) { ShowActivated = activate, Topmost = !activate };
+        editor.Show();
+        return editor;
+    }
+
+    private Islet.App.Capture.EditorWindow? _demoEditor;
+
+    /// <summary>Developer menu: an editor on a capture, edited by code (no focus taken), its result saved.</summary>
+    public void EditorDemo()
+    {
+        _demoEditor?.Close();
+        var image = Islet.Platform.Capture.ScreenCapture.Region(new Islet.Core.Island.PixelRect(0, 0, 800, 500));
+        _demoEditor = OpenEditor(image, activate: false);
+        _demoEditor.Apply([
+            new Islet.Core.Capture.ArrowOp(new(60, 420), new(300, 220), Islet.Core.Activities.ActivityBanner.Red, 5),
+            new Islet.Core.Capture.BoxOp(new Islet.Core.Island.PixelRect(40, 40, 260, 160), Islet.Core.Activities.ActivityBanner.Green, 4),
+            new Islet.Core.Capture.HighlightOp(new Islet.Core.Island.PixelRect(40, 200, 360, 240), Islet.Core.Activities.ActivityBanner.Amber),
+            new Islet.Core.Capture.TextOp(new(420, 40), "Islet editor", Islet.Core.Activities.ActivityBanner.Ink, 30),
+            new Islet.Core.Capture.PixelateOp(new Islet.Core.Island.PixelRect(420, 120, 780, 360), 16),
+        ]);
+        Services.GetRequiredService<Islet.App.Capture.CaptureService>().Save(_demoEditor.Result, Islet.Core.Capture.CaptureKind.Region);
+    }
+
+    public void CloseEditorDemo() => _demoEditor?.Close();
+
     private Islet.App.Capture.SnipSession? _snip;
 
     /// <summary>TLS-08: Ctrl+Alt+S. Freezes the screens and lets the owner pick; the pick is saved and copied.</summary>
@@ -283,7 +311,10 @@ public partial class App : Application, IShell
             _snip = null;
             if (image is not null)
             {
-                Services.GetRequiredService<Islet.App.Capture.CaptureService>().Save(image, Islet.Core.Capture.CaptureKind.Region);
+                // Saved and copied at once (a quick snip-and-paste), and open to annotate.
+                var capture = Services.GetRequiredService<Islet.App.Capture.CaptureService>();
+                capture.Save(image, Islet.Core.Capture.CaptureKind.Region);
+                OpenEditor(image);
             }
         });
         return _snip;
