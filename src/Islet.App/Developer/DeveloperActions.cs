@@ -252,6 +252,12 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         }
 
         all.Add(new("clipboard-settings", "Clipboard", "Open Settings → Clipboard", () => ((App)System.Windows.Application.Current).ShowSettings(typeof(Islet.App.Settings.Pages.ClipboardPage))));
+        for (var n = 0; n < 5; n++)
+        {
+            var index = n;
+            all.Add(new($"clipboard-restore-{index}", "Clipboard", $"Put back item {index + 1}", () => ((App)System.Windows.Application.Current).RestoreClipboardItem(index)));
+        }
+
         all.Add(new("clipboard-open", "Clipboard", "Open or close the history", () => ((App)System.Windows.Application.Current).ToggleClipboard()));
         all.Add(new("pet-hot", null, "Pet: hot CPU", reactions.FakeHot));
         all.Add(new("crash", null, "Crash now", shell.CrashNow));

@@ -258,6 +258,16 @@ public partial class App : Application, IShell
 
     private Islet.App.ClipHistory.ClipboardWindow? _clipboard;
 
+    /// <summary>Developer menu: what Enter on the history's row <paramref name="index"/> does.</summary>
+    public void RestoreClipboardItem(int index)
+    {
+        var clipboard = Services.GetRequiredService<Islet.App.ClipHistory.ClipboardService>();
+        if (index < clipboard.Items.Count)
+        {
+            clipboard.Restore(clipboard.Items[index]);
+        }
+    }
+
     /// <summary>TLS-02: Ctrl+Alt+V. Opens the history under the island; a second press closes it.</summary>
     public void ToggleClipboard()
     {
