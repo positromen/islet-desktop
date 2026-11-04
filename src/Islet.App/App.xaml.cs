@@ -302,6 +302,18 @@ public partial class App : Application, IShell
     /// <summary>Developer menu: the colour at a screen point, picked as a click would.</summary>
     public string PickColorAt(int x, int y) => Islet.Core.Color.ColorFormats.Hex(Services.GetRequiredService<Islet.App.Tools.ColorPickerService>().PickAt(x, y));
 
+    /// <summary>Developer menu: opens the ink layer, draws a stroke, logs the count, closes, logs it again.</summary>
+    public async Task DrawSelfTestAsync()
+    {
+        var draw = Services.GetRequiredService<Islet.App.Tools.DrawSession>();
+        draw.Toggle();
+        draw.DrawTestStroke();
+        var open = draw.StrokeCount;
+        await Task.Delay(1200);
+        draw.Toggle();
+        Log.Information("Draw self-test: {Open} stroke while open, layer open after closing: {Still}", open, draw.Open);
+    }
+
     public void StartOcr() => StartSnip(Islet.App.Capture.SnipMode.Region, image => _ = Services.GetRequiredService<Islet.App.Capture.OcrService>().ReadAndCopyAsync(image));
 
     /// <summary>Developer menu: OCR of a rendered test line; logs only whether it read back right.</summary>
@@ -594,6 +606,7 @@ public partial class App : Application, IShell
             ("shortcut.snip", "Shortcut: snip or screenshot", KeyChord.Snip, () => StartSnip()),
             ("shortcut.ocr", "Shortcut: read the text in a region", KeyChord.Ocr, StartOcr),
             ("shortcut.color", "Shortcut: colour picker", KeyChord.ColorPicker, () => Services.GetRequiredService<Islet.App.Tools.ColorPickerService>().Start()),
+            ("shortcut.draw", "Shortcut: draw on screen", KeyChord.Draw, () => Services.GetRequiredService<Islet.App.Tools.DrawSession>().Toggle()),
         };
         if (AppInfo.IsDebugBuild)
         {

@@ -254,6 +254,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         all.Add(new("capture-screen", "Capture", "Screenshot of the screen under the pointer", () => ((App)System.Windows.Application.Current).Capture(Islet.Core.Capture.CaptureKind.Screen)));
         all.Add(new("capture-window", "Capture", "Screenshot of the active window", () => ((App)System.Windows.Application.Current).Capture(Islet.Core.Capture.CaptureKind.Window)));
         all.Add(new("capture-region", "Capture", "Screenshot of 400×300 px at the primary screen's top left", () => ((App)System.Windows.Application.Current).Capture(Islet.Core.Capture.CaptureKind.Region, new Islet.Core.Island.PixelRect(0, 0, 400, 300))));
+        all.Add(new("draw-selftest", "Tools", "Draw: open, one stroke, close", () => _ = ((App)System.Windows.Application.Current).DrawSelfTestAsync()));
         all.Add(new("pick-50-50", "Tools", "Colour picker: the pixel at 50,50", () => ((App)System.Windows.Application.Current).PickColorAt(50, 50)));
         all.Add(new("ocr-selftest", "Capture", "OCR: read a rendered line (logs match or not)", () => _ = App.OcrSelfTestAsync()));
         all.Add(new("ocr-rect", "Capture", "OCR: read 600×200 px at the top left, copy it", () => ((App)System.Windows.Application.Current).StartSnip(Islet.App.Capture.SnipMode.Region, image => _ = ((App)System.Windows.Application.Current).ReadText(image))?.FinishRegion(new Islet.Core.Island.PixelRect(0, 0, 600, 200))));

@@ -34,6 +34,9 @@ public sealed record KeyChord(KeyModifiers Modifiers, int Key)
     /// <summary>TLS-10: the on-screen colour picker.</summary>
     public static KeyChord ColorPicker { get; } = Parse("Ctrl+Alt+C");
 
+    /// <summary>TLS-12: draw on screen.</summary>
+    public static KeyChord Draw { get; } = Parse("Ctrl+Alt+D");
+
     /// <summary>Ctrl+Alt is AltGr on many non-US layouts, so these chords may clash with typing.</summary>
     public bool UsesAltGr => Modifiers.HasFlag(KeyModifiers.Control) && Modifiers.HasFlag(KeyModifiers.Alt);
 
