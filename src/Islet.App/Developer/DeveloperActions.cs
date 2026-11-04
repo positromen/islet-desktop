@@ -251,6 +251,8 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
             all.Add(new(id, "Pet event", label, () => reactions.Fake(reaction!.Value)));
         }
 
+        all.Add(new("clipboard-settings", "Clipboard", "Open Settings → Clipboard", () => ((App)System.Windows.Application.Current).ShowSettings(typeof(Islet.App.Settings.Pages.ClipboardPage))));
+        all.Add(new("clipboard-open", "Clipboard", "Open or close the history", () => ((App)System.Windows.Application.Current).ToggleClipboard()));
         all.Add(new("pet-hot", null, "Pet: hot CPU", reactions.FakeHot));
         all.Add(new("crash", null, "Crash now", shell.CrashNow));
         return all;

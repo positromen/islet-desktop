@@ -65,7 +65,10 @@
         <ui:NavigationViewItem Content="Notifications"
                                TargetPageType="{x:Type pages:NotificationsPage}"
                                Icon="{ui:SymbolIcon Alert24}" />
-        <ui:NavigationViewItem Content="History"
+        <ui:NavigationViewItem Content="Clipboard"
+                             TargetPageType="{x:Type pages:ClipboardPage}"
+                             Icon="{ui:SymbolIcon Clipboard24}" />
+      <ui:NavigationViewItem Content="History"
                                TargetPageType="{x:Type pages:HistoryPage}"
                                Icon="{ui:SymbolIcon History24}" />
         <ui:NavigationViewItem Content="Agents"

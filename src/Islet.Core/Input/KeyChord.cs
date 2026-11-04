@@ -22,6 +22,9 @@ public sealed record KeyChord(KeyModifiers Modifiers, int Key)
     /// <summary>PET-09: Find My Pet.</summary>
     public static KeyChord FindPet { get; } = Parse("Ctrl+Alt+P");
 
+    /// <summary>TLS-02: clipboard history.</summary>
+    public static KeyChord ClipboardHistory { get; } = Parse("Ctrl+Alt+V");
+
     /// <summary>Ctrl+Alt is AltGr on many non-US layouts, so these chords may clash with typing.</summary>
     public bool UsesAltGr => Modifiers.HasFlag(KeyModifiers.Control) && Modifiers.HasFlag(KeyModifiers.Alt);
 

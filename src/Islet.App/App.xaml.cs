@@ -256,6 +256,33 @@ public partial class App : Application, IShell
     /// <summary>PET-09: the pet pops up next to the pointer.</summary>
     public void FindPet() => Services.GetRequiredService<Islet.App.Pet.PetController>().FindMe();
 
+    private Islet.App.ClipHistory.ClipboardWindow? _clipboard;
+
+    /// <summary>TLS-02: Ctrl+Alt+V. Opens the history under the island; a second press closes it.</summary>
+    public void ToggleClipboard()
+    {
+        if (_clipboard is { } open)
+        {
+            open.Close();
+            return;
+        }
+
+        var island = Services.GetRequiredService<Islet.App.Island.IslandController>();
+        var window = new Islet.App.ClipHistory.ClipboardWindow(Services.GetRequiredService<Islet.App.ClipHistory.ClipboardService>(), island.Palette, Islet.Platform.Windows.Focus.Foreground());
+        if (island.CardAnchor() is var (display, edge, extent))
+        {
+            (window.Left, window.Top) = Islet.Core.Agents.CardPlacement.For(display, edge, extent);
+        }
+        else
+        {
+            window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
+        window.Closed += (_, _) => _clipboard = null;
+        _clipboard = window;
+        window.Show();
+    }
+
     public void ShowSettings(Type page)
     {
         ShowSettings();
@@ -458,6 +485,7 @@ public partial class App : Application, IShell
         {
             ("shortcut.toggle-island", "Shortcut: show or hide the island", KeyChord.ToggleIsland, ToggleIsland),
             ("shortcut.find-pet", "Shortcut: Find My Pet", KeyChord.FindPet, FindPet),
+            ("shortcut.clipboard", "Shortcut: clipboard history", KeyChord.ClipboardHistory, ToggleClipboard),
         };
         if (AppInfo.IsDebugBuild)
         {
