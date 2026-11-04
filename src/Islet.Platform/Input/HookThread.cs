@@ -45,6 +45,9 @@ public sealed class HookThread : IDisposable
     /// <summary>PET-16: a WM_INPUT from the keyboard arrived (only while raw keyboard input is registered). Raised on the hook thread.</summary>
     internal event Action? RawKeyboardEvent;
 
+    /// <summary>TLS-01: WM_CLIPBOARDUPDATE (only while a clipboard listener is registered). Raised on the hook thread.</summary>
+    internal event Action? ClipboardUpdated;
+
     internal HWND Window => _window;
 
     /// <summary>Runs <paramref name="action"/> on the hook thread and waits for its result.</summary>
@@ -140,6 +143,9 @@ public sealed class HookThread : IDisposable
                 // Only counted, never read: the event says a key moved, not which one.
                 RawKeyboardEvent?.Invoke();
                 return PInvoke.DefWindowProc(hwnd, message, wParam, lParam);
+            case PInvoke.WM_CLIPBOARDUPDATE:
+                ClipboardUpdated?.Invoke();
+                return default;
             case WorkMessage:
                 while (_work.TryDequeue(out var action))
                 {

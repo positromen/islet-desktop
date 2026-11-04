@@ -98,3 +98,15 @@ GetWindow
 GetWindowTextLength
 DwmGetWindowAttribute
 DWMWINDOWATTRIBUTE
+AddClipboardFormatListener
+RemoveClipboardFormatListener
+IsClipboardFormatAvailable
+RegisterClipboardFormat
+OpenClipboard
+CloseClipboard
+GetClipboardData
+GetClipboardSequenceNumber
+GlobalLock
+GlobalUnlock
+GlobalSize
+WM_CLIPBOARDUPDATE

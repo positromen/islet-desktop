@@ -40,6 +40,7 @@ public sealed class IsletDatabase(
         Islet.Core.Calendar.CalendarStore.Migration,
         Islet.Core.Timers.TimerStore.Migration,
         Islet.Core.History.ActivityHistory.Migration,
+        Islet.Core.Clipboard.ClipboardStore.Migration,
     ];
 
     private readonly List<StorageMigration> _migrations = Validate(migrations ?? BuiltIn);

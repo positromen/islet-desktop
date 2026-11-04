@@ -33,6 +33,8 @@ public sealed record IsletSettings
 
     public Notifications.NotificationSettings Notifications { get; set; } = new();
 
+    public Clipboard.ClipboardSettings Clipboard { get; set; } = new();
+
     /// <summary>Returns a copy with out-of-range values pulled back into range.</summary>
     public IsletSettings Normalized() => this with
     {
@@ -49,6 +51,7 @@ public sealed record IsletSettings
         Status = (Status ?? new SystemStatus.StatusSettings()).Normalized(),
         Calendar = (Calendar ?? new Calendar.CalendarSettings()).Normalized(),
         Notifications = (Notifications ?? new Notifications.NotificationSettings()).Normalized(),
+        Clipboard = (Clipboard ?? new Clipboard.ClipboardSettings()).Normalized(),
     };
 }
 
