@@ -31,7 +31,21 @@ public sealed record ActivityRequest(
     string? Sound = null,
     object? Compact = null,
     object? Expanded = null,
-    bool Busy = false);
+    bool Busy = false,
+    int AmbientRank = AmbientRanks.Readings);
+
+/// <summary>
+/// Which Ambient item gets the slot beside the pill when several want it: the highest rank, then
+/// the newest. A running timer beats a meeting countdown, which beats live system readings.
+/// </summary>
+public static class AmbientRanks
+{
+    public const int Idle = -10;
+    public const int Readings = 0;
+    public const int Music = 10;
+    public const int Countdown = 20;
+    public const int Timer = 30;
+}
 
 /// <summary>AGT-05: the spinner a busy activity shows in place of its glyph, stepped about ten times a second.</summary>
 public static class Spinner
@@ -200,7 +214,9 @@ public sealed class ActivityEngine : IActivityEngine, IDisposable
 
             var ambient = _items
                 .Where(e => e.Request.Priority == ActivityPriority.Ambient)
-                .MaxBy(e => e.Sequence);
+                .OrderByDescending(e => e.Request.AmbientRank)
+                .ThenByDescending(e => e.Sequence)
+                .FirstOrDefault();
             if (ambient is not null && ambient.ShownAt is null)
             {
                 ambient = Show(ambient, now);

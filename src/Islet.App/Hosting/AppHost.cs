@@ -117,6 +117,7 @@ internal static class AppHost
             return new Islet.Core.Calendar.FeedFetcher(http);
         });
         builder.Services.AddSingleton<Islet.App.Calendar.CalendarService>();
+        builder.Services.AddSingleton<Islet.App.Calendar.CalendarCountdown>();
         builder.Services.AddSingleton<Islet.App.Developer.DeveloperActions>();
         builder.Services.AddSingleton<Islet.Core.Music.IMediaSource, Islet.Platform.Media.GsmtcMediaSource>();
         builder.Services.AddSingleton<Islet.App.Music.MusicService>();

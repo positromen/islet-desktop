@@ -1,7 +1,7 @@
 # Progress
 
 Current milestone: M7 — Calendar and notifications (M4 and M5 built, owner checks open; M6 done)
-Current task: M7 task 2, Calendar mode in the island
+Current task: M7 task 3, timers and stopwatch
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
@@ -62,7 +62,7 @@ M1 (docs/plans/M1.md), self-verified:
 
 M7 (docs/plans/M7.md):
 - [x] 1. Calendar core: ICS feeds, recurrence, cache: Ical.Net 5.2.4 expands RRULE, EXDATE and moved occurrences; Outlook's Windows zone names, UTC, floating and all-day times land in local time; cancelled dropped; runaway rules capped; Meet/Teams/Zoom Join links (https on their own domains only); feeds refreshed every 15 min, on network-back and resume (never offline), conditional requests, 5 MB cap; SQLite cache and local events (migration 5); addresses only in Credential Manager (checked: not in settings, logs or the database); real check: Google's public Indian-holidays ICS → 66 events in the next 12 months; developer actions calendar-add-holidays, calendar-local-soon, calendar-refresh, calendar-log
-- [ ] 2. Calendar mode in the island
+- [x] 2. Calendar mode in the island: Today page (agenda, the event under way highlighted, "until 10:57 · Google Meet", Join on meetings) and Month page (six weeks, weekday row, one dot per feed up to 3, today ringed; pressing a day lists its events, verified through UIA on Sun 8 Nov: Diwali and Naraka Chaturdasi); countdown beside the pill from 30 min before ("Test meeting in 21 min · Google Meet"), waking only when its text changes; new Ambient ranks (timer > countdown > music > readings > idle) so the countdown beats the live CPU/RAM readings (engine test); startup fetches a feed once, not twice; one shared rounded-button template for the island modes; screenshots checked. Owner check: Join on a real meeting
 - [ ] 3. Timers and stopwatch
 - [ ] 4. `isletctl notify` and the notify pipe API
 - [ ] 5. Notification policy: filters, quiet hours, priorities, DND, sounds

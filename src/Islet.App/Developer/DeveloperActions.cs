@@ -167,6 +167,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
             var start = DateTimeOffset.Now.AddMinutes(31);
             calendar.AddLocal(new Islet.Core.Calendar.LocalEvent("dev-soon", "Test meeting", start, start.AddMinutes(30), false, "https://meet.google.com/abc-defg-hij"));
         }));
+        all.Add(new("calendar-local-clear", "Calendar", "Remove the test meeting", () => calendar.RemoveLocal("dev-soon")));
         all.Add(new("calendar-refresh", "Calendar", "Refresh now", () => _ = calendar.RefreshAsync()));
         all.Add(new("calendar-log", "Calendar", "Log the agenda counts", () => _ = LogCalendarAsync(calendar, logger)));
         all.Add(new("pet-hot", null, "Pet: hot CPU", reactions.FakeHot));

@@ -409,17 +409,5 @@ public sealed class ControlsView : Grid, IPaletteAware
         return button;
     }
 
-    private static ControlTemplate Rounded(Brush fill)
-    {
-        var border = new FrameworkElementFactory(typeof(Border));
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(12));
-        border.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Stretch);
-        border.SetValue(Border.BackgroundProperty, fill);
-        border.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Control.PaddingProperty));
-        var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
-        presenter.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
-        presenter.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
-        border.AppendChild(presenter);
-        return new ControlTemplate(typeof(Button)) { VisualTree = border };
-    }
+    private static ControlTemplate Rounded(Brush fill) => IslandButtons.Rounded(fill, 12);
 }

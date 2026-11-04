@@ -134,6 +134,22 @@ public sealed class ActivityEngineTests : IDisposable
     }
 
     [Fact]
+    public void The_highest_ranked_ambient_item_gets_the_slot_however_often_others_update()
+    {
+        _engine.Post(Make("countdown", ActivityPriority.Ambient) with { AmbientRank = AmbientRanks.Countdown });
+        _engine.Post(Make("readings", ActivityPriority.Ambient) with { AmbientRank = AmbientRanks.Readings });
+        _engine.Post(Make("readings", ActivityPriority.Ambient) with { Title = "CPU 20%", AmbientRank = AmbientRanks.Readings });
+        _engine.Current.Ambient!.Id.ShouldBe("countdown");
+
+        _engine.Post(Make("timer", ActivityPriority.Ambient) with { AmbientRank = AmbientRanks.Timer });
+        _engine.Current.Ambient!.Id.ShouldBe("timer");
+
+        _engine.Dismiss("timer");
+        _engine.Dismiss("countdown");
+        _engine.Current.Ambient!.Id.ShouldBe("readings");
+    }
+
+    [Fact]
     public void Queue_cap_drops_the_oldest_low_item()
     {
         _engine.Post(Make("owner", ActivityPriority.High));

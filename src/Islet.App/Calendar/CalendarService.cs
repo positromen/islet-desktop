@@ -181,14 +181,14 @@ public sealed class CalendarService(
 
         try
         {
-            if (fetch && network.Network.Level != NetworkLevel.Offline)
+            // Start-up raises "online" and the first timer tick together: one download is enough.
+            if (fetch && network.Network.Level != NetworkLevel.Offline && time.GetUtcNow() - _lastRefresh >= TimeSpan.FromMinutes(1))
             {
+                _lastRefresh = time.GetUtcNow();
                 foreach (var feed in Feeds.Where(f => f.Enabled))
                 {
                     await FetchAsync(feed).ConfigureAwait(false);
                 }
-
-                _lastRefresh = time.GetUtcNow();
             }
 
             var (start, end) = WindowFor(time.GetUtcNow());
@@ -330,7 +330,7 @@ public sealed class CalendarService(
 
     private void OnNetworkChanged(object? sender, NetworkState state)
     {
-        if (state.Level == NetworkLevel.Online && time.GetUtcNow() - _lastRefresh > TimeSpan.FromMinutes(1))
+        if (state.Level == NetworkLevel.Online)
         {
             _ = RefreshAsync();
         }

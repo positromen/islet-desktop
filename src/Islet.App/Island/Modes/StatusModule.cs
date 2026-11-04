@@ -326,16 +326,5 @@ public sealed class StatusView : StackPanel, IPaletteAware
         _battery = await Task.Run(BatteryHealthReader.Read).ConfigureAwait(true);
     }
 
-    private static ControlTemplate RoundedTemplate(Brush fill)
-    {
-        var border = new FrameworkElementFactory(typeof(Border));
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(10));
-        border.SetValue(Border.BackgroundProperty, fill);
-        border.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Control.PaddingProperty));
-        var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
-        presenter.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
-        presenter.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
-        border.AppendChild(presenter);
-        return new ControlTemplate(typeof(Button)) { VisualTree = border };
-    }
+    private static ControlTemplate RoundedTemplate(Brush fill) => IslandButtons.Rounded(fill, 10);
 }
