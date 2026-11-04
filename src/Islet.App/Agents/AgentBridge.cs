@@ -14,8 +14,9 @@ public interface IAgentEventSink
 /// <summary>
 /// ADR-003: owns the pipe isletctl connects to. Non-decision events are acknowledged at once so the
 /// hook adds ≤50 ms; decision events wait for the sink (the owner's choice or a timeout).
+/// <c>isletctl notify</c> messages (ACT-11) go to the notify bridge.
 /// </summary>
-public sealed class AgentBridge(PipeServer pipe, BridgeInstaller installer, IAgentEventSink sink, ILogger<AgentBridge> logger) : IDisposable
+public sealed class AgentBridge(PipeServer pipe, BridgeInstaller installer, IAgentEventSink sink, Notifications.NotifyBridge notify, ILogger<AgentBridge> logger) : IDisposable
 {
     public void Start()
     {
@@ -28,6 +29,11 @@ public sealed class AgentBridge(PipeServer pipe, BridgeInstaller installer, IAge
 
     private async Task<IpcResponse> HandleAsync(IpcRequest request, CancellationToken cancellationToken)
     {
+        if (request.Kind == Islet.Core.Notifications.NotifyCommand.Kind)
+        {
+            return notify.Handle(request);
+        }
+
         if (request.Kind != IpcProtocol.HookKind)
         {
             return new IpcResponse(false, null, "unknown request");

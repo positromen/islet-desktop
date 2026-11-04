@@ -120,6 +120,7 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.App.Calendar.CalendarCountdown>();
         builder.Services.AddSingleton<Islet.Core.Timers.TimerStore>();
         builder.Services.AddSingleton<Islet.App.Timers.TimerService>();
+        builder.Services.AddSingleton<Islet.App.Notifications.NotifyBridge>();
         builder.Services.AddSingleton<Islet.App.Developer.DeveloperActions>();
         builder.Services.AddSingleton<Islet.Core.Music.IMediaSource, Islet.Platform.Media.GsmtcMediaSource>();
         builder.Services.AddSingleton<Islet.App.Music.MusicService>();

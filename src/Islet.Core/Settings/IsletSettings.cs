@@ -31,6 +31,8 @@ public sealed record IsletSettings
 
     public Calendar.CalendarSettings Calendar { get; set; } = new();
 
+    public Notifications.NotificationSettings Notifications { get; set; } = new();
+
     /// <summary>Returns a copy with out-of-range values pulled back into range.</summary>
     public IsletSettings Normalized() => this with
     {
@@ -46,6 +48,7 @@ public sealed record IsletSettings
         Controls = (Controls ?? new Controls.ControlsSettings()).Normalized(),
         Status = (Status ?? new SystemStatus.StatusSettings()).Normalized(),
         Calendar = (Calendar ?? new Calendar.CalendarSettings()).Normalized(),
+        Notifications = (Notifications ?? new Notifications.NotificationSettings()).Normalized(),
     };
 }
 

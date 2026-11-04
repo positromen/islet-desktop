@@ -13,6 +13,8 @@ const string Usage = """
 
     Commands:
       hook <agent>   Forward an agent hook event to Islet (used by Claude Code hooks; reads JSON on stdin)
+      notify --title <text> [--body <text>] [--icon <name>] [--priority low|normal|high] [--sound <name>|none] [--template <name>]
+                     Show a banner in the island (run "isletctl notify --help" for details)
       agents status  List the settings files where Islet's hooks are connected
       agents connect --project <folder> [--yes]
                      Show (and with --yes, write) Islet's hooks in <folder>\.claude\settings.local.json
@@ -37,6 +39,11 @@ switch (command)
         return 0;
     case "agents":
         return Agents.Run(args.Skip(1).ToArray());
+    case "notify" when args.Length == 2 && args[1] is "--help" or "-h":
+        Console.Out.WriteLine(Islet.Core.Notifications.NotifyCommand.Usage);
+        return 0;
+    case "notify":
+        return await Notify.RunAsync(args.Skip(1).ToArray());
     default:
         Console.Error.WriteLine($"Unknown command \"{args[0]}\". Run \"isletctl help\" to see the commands.");
         return 2;
