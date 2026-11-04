@@ -271,7 +271,7 @@ public partial class App : Application, IShell
     /// <summary>TLS-09: the screenshot editor for an image.</summary>
     public Islet.App.Capture.EditorWindow OpenEditor(Islet.Core.Capture.CapturedImage image, bool activate = true)
     {
-        var editor = new Islet.App.Capture.EditorWindow(Services.GetRequiredService<Islet.App.Capture.CaptureService>(), Services.GetRequiredService<Islet.App.Island.IslandController>().Palette, image) { ShowActivated = activate, Topmost = !activate };
+        var editor = new Islet.App.Capture.EditorWindow(Services.GetRequiredService<Islet.App.Capture.CaptureService>(), Services.GetRequiredService<Islet.App.Island.IslandController>().Palette, image, Services.GetRequiredService<Islet.App.Capture.OcrService>().Lens) { ShowActivated = activate, Topmost = !activate };
         editor.Show();
         return editor;
     }

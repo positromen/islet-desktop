@@ -44,9 +44,12 @@ public sealed class EditorWindow : Window
     private TextBox? _typing;
     private CapturedImage _rendered;
 
-    public EditorWindow(CaptureService capture, IslandPalette palette, CapturedImage image)
+    private readonly Action<CapturedImage>? _lens;
+
+    public EditorWindow(CaptureService capture, IslandPalette palette, CapturedImage image, Action<CapturedImage>? lens = null)
     {
         _capture = capture;
+        _lens = lens;
         _palette = palette;
         _source = image;
         _rendered = image;
@@ -70,7 +73,7 @@ public sealed class EditorWindow : Window
         BuildTools();
         var bar = new DockPanel { LastChildFill = false };
         var actions = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var (label, act) in new (string, Action)[] { ("Undo", Undo), ("Redo", Redo), ("Copy", Copy), ("Pin", Pin), ("Save", Save), ("Close", Close) })
+        foreach (var (label, act) in new (string, Action)[] { ("Undo", Undo), ("Redo", Redo), ("Copy", Copy), ("Lens", Lens), ("Pin", Pin), ("Save", Save), ("Close", Close) })
         {
             actions.Children.Add(Chip(label, label == "Save", () => act()));
         }
@@ -376,6 +379,13 @@ public sealed class EditorWindow : Window
         {
             Close();
         }
+    }
+
+    // TLS-06: the edited image goes to the clipboard and Google Lens opens to paste it into.
+    private void Lens()
+    {
+        CommitText();
+        _lens?.Invoke(_rendered);
     }
 
     private void Pin()
