@@ -74,6 +74,7 @@ public partial class App : Application, IShell
                 { OpenControlsSettings: true } => InstanceCommand.ShowControlsSettings,
                 { OpenStatusSettings: true } => InstanceCommand.ShowStatusSettings,
                 { OpenHistorySettings: true } => InstanceCommand.ShowHistorySettings,
+                { OpenCalendarSettings: true } => InstanceCommand.ShowCalendarSettings,
                 { FindPet: true } => InstanceCommand.FindPet,
                 { DevAction: not null } when AppInfo.IsDebugBuild => InstanceCommand.DevAction,
                 _ => InstanceCommand.ShowSettings,
@@ -190,6 +191,10 @@ public partial class App : Application, IShell
                 {
                     _settingsWindow?.ShowPage(typeof(Settings.Pages.HistoryPage));
                 }
+                else if (options.OpenCalendarSettings)
+                {
+                    _settingsWindow?.ShowPage(typeof(Settings.Pages.CalendarPage));
+                }
             }
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
@@ -236,6 +241,12 @@ public partial class App : Application, IShell
 
     /// <summary>PET-09: the pet pops up next to the pointer.</summary>
     public void FindPet() => Services.GetRequiredService<Islet.App.Pet.PetController>().FindMe();
+
+    public void ShowSettings(Type page)
+    {
+        ShowSettings();
+        _settingsWindow?.ShowPage(page);
+    }
 
     public void ShowSettings()
     {
@@ -388,8 +399,10 @@ public partial class App : Application, IShell
                 _settingsWindow?.ShowPage(typeof(Settings.Pages.StatusPage));
                 break;
             case InstanceCommand.ShowHistorySettings:
-                ShowSettings();
-                _settingsWindow?.ShowPage(typeof(Settings.Pages.HistoryPage));
+                ShowSettings(typeof(Settings.Pages.HistoryPage));
+                break;
+            case InstanceCommand.ShowCalendarSettings:
+                ShowSettings(typeof(Settings.Pages.CalendarPage));
                 break;
             case InstanceCommand.FindPet:
                 FindPet();

@@ -273,7 +273,7 @@ public sealed class CalendarView : StackPanel, IPaletteAware
         panel.Children.Add(new TextBlock { Text = line, FontFamily = TextFont, FontSize = 12, Foreground = p.TextSecondary, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 4, 0, 0), MaxWidth = 300 });
         if (noFeeds)
         {
-            var add = Pill("Add a calendar", p.Raised, p.TextPrimary, _shell.ShowSettings);
+            var add = Pill("Add a calendar", p.Raised, p.TextPrimary, () => _shell.ShowSettings(typeof(Settings.Pages.CalendarPage)));
             add.Margin = new Thickness(0, 12, 0, 0);
             add.HorizontalAlignment = HorizontalAlignment.Center;
             panel.Children.Add(add);

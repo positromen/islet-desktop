@@ -5,6 +5,9 @@ public interface IShell
 {
     void ShowSettings();
 
+    /// <summary>Opens settings on one page (a type from Settings.Pages).</summary>
+    void ShowSettings(Type page);
+
     void ToggleIsland();
 
     void ToggleIslandVisible();

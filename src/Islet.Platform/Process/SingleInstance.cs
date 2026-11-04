@@ -10,6 +10,7 @@ public enum InstanceCommand
     ShowControlsSettings,
     ShowStatusSettings,
     ShowHistorySettings,
+    ShowCalendarSettings,
     FindPet,
     DevAction,
 }
