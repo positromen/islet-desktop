@@ -22,7 +22,7 @@
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <ui:TextBox PlaceholderText="Name (e.g. Work)" Text="{Binding FeedName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Calendar name" Margin="0,0,8,0" />
-          <ui:PasswordBox Grid.Column="1" PlaceholderText="Paste the secret iCal address" Password="{Binding FeedAddress, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Secret iCal address" Margin="0,0,8,0" />
+          <ui:PasswordBox Grid.Column="1" PlaceholderText="Paste the secret iCal address" Password="{Binding FeedAddress, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Secret iCal address" Margin="0,0,8,0" />
           <ui:Button Grid.Column="2" Content="Add calendar" Appearance="Primary" Command="{Binding AddFeedCommand}" AutomationProperties.Name="Add calendar" />
         </Grid>
         <ui:TextBlock Text="{Binding FeedStatus}" TextWrapping="Wrap" FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
