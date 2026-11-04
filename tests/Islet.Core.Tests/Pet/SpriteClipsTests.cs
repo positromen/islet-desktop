@@ -1,91 +1,122 @@
+using System.Text.Json;
 using Islet.Core.Pet;
 
 namespace Islet.Core.Tests.Pet;
 
 public sealed class SpriteClipsTests
 {
-    private static readonly SpriteCharacter Character = new("shinchan", 220, 8, Clips());
+    private static readonly string PetsFolder = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "Islet.App", "Assets", "Pets");
 
-    private static Dictionary<string, SpriteClip> Clips()
+    /// <summary>The real character from the repo's pet.json, as SpriteVisual reads it.</summary>
+    private static SpriteCharacter Load(string id)
     {
-        var clips = new Dictionary<string, SpriteClip>
-        {
-            ["walk"] = new("walk", 6, 8, true, 171, 236),
-            ["idle"] = new("idle", 6, 4, true, 154, 236),
-            ["talk"] = new("talk", 6, 8, true, 141, 236),
-            ["dance"] = new("dance", 2, 2, true, 224, 249),
-        };
-        foreach (var pose in (string[])["proud", "lookback", "flowers", "wiggle", "stand", "jump", "crouch", "laugh", "sassy", "surprised", "joyjump", "sit", "nap", "drowsy", "sleep", "peek", "tongue", "victory", "kamen", "panic", "cry", "eat", "climb", "love", "dizzy", "shiver", "think", "apologize", "sparkle", "yawn"])
-        {
-            clips[pose] = new(pose, 1, 1, false, 160, 230);
-        }
-
-        return clips;
+        using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(PetsFolder, id, "pet.json")));
+        var clips = doc.RootElement.GetProperty("clips").EnumerateObject().ToDictionary(
+            c => c.Name,
+            c => new SpriteClip(c.Name, c.Value.GetProperty("frames").GetInt32(), c.Value.GetProperty("fps").GetDouble(), c.Value.GetProperty("loop").GetBoolean(), c.Value.GetProperty("width").GetInt32(), c.Value.GetProperty("height").GetInt32()));
+        return new SpriteCharacter(id, doc.RootElement.GetProperty("height").GetInt32(), doc.RootElement.GetProperty("pad").GetInt32(), clips);
     }
+
+    private static readonly SpriteCharacter ShinChan = Load(SpriteClips.ShinChan);
+    private static readonly SpriteCharacter Classic = Load(SpriteClips.ShinChanClassic);
 
     private static PipPose Pose(double lid = 0, double time = 0) =>
         new(Expressions.For(PipExpression.Neutral), lid, 1, 1, 0, 0, 0, 1, 0, 0, 0, time);
 
-    [Fact]
-    public void Every_expression_has_a_clip_the_character_owns()
+    public static TheoryData<string> Characters => new(SpriteClips.ShinChan, SpriteClips.ShinChanClassic);
+
+    [Theory]
+    [MemberData(nameof(Characters))]
+    public void Every_mood_activity_and_reaction_resolves_to_art_the_character_has(string id)
     {
+        var character = Load(id);
         foreach (var expression in Enum.GetValues<PipExpression>())
         {
-            Character.Clips.ShouldContainKey(SpriteClips.ClipFor(expression, PetActivity.Standing));
+            SpriteClips.Resolve(character, SpriteClips.ForMood(expression)).ShouldNotBeNull($"{id}: mood {expression}");
+        }
+
+        foreach (var activity in Enum.GetValues<PetActivity>().Where(a => a != PetActivity.Talking))
+        {
+            SpriteClips.Resolve(character, SpriteClips.ClipFor(PipExpression.Neutral, activity)).ShouldNotBeNull($"{id}: activity {activity}");
+        }
+
+        foreach (var reaction in SpriteClips.Reactions)
+        {
+            SpriteClips.Resolve(character, reaction).ShouldNotBeNull($"{id}: reaction {reaction}");
         }
     }
 
     [Fact]
-    public void Idle_holds_its_first_frame_and_blinks_with_the_animator()
+    public void The_new_set_has_the_prototypes_poses_and_cycles()
     {
-        SpriteClips.FrameFor(Character, Pose(lid: 0), PipExpression.Neutral, PetActivity.Standing).ShouldBe(("idle", 0));
-        SpriteClips.FrameFor(Character, Pose(lid: 1), PipExpression.Neutral, PetActivity.Standing).ShouldBe(("idle", SpriteClips.BlinkFrame));
-        SpriteClips.FrameFor(Character, Pose(lid: 1), PipExpression.Asleep, PetActivity.Standing).ShouldBe(("sleep", 0));
-        SpriteClips.FrameFor(Character, Pose(lid: 1), PipExpression.Sleepy, PetActivity.Standing).ShouldBe(("drowsy", 0));
+        ShinChan.Clips["dance"].Frames.ShouldBe(6);
+        ShinChan.Clips["dance"].Loop.ShouldBeTrue();
+        ShinChan.Clips["walk"].Frames.ShouldBe(2);
+        foreach (var pose in (string[])["laptop", "charger", "scared", "joy", "tantrum", "sweat", "love", "droop", "shiver", "sorry", "victory", "music", "wave", "sit", "jumpUp", "jump", "sleep", "asleep", "nap", "yawn"])
+        {
+            ShinChan.Clips.ShouldContainKey(pose);
+        }
     }
 
     [Fact]
-    public void Walking_plays_the_walk_cycle_at_its_fps()
+    public void Lifted_thrown_and_landed_he_reaches_up_flies_and_sits_down()
     {
-        var frames = Enumerable.Range(0, 12).Select(i => SpriteClips.FrameFor(Character, Pose(time: i / 8.0), PipExpression.Happy, PetActivity.Walking).Frame).ToList();
-        frames.ShouldBe([0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5]);
+        SpriteClips.FrameFor(ShinChan, Pose(), PipExpression.Happy, PetActivity.Held).Clip.ShouldBe("jumpUp");
+        SpriteClips.FrameFor(ShinChan, Pose(), PipExpression.Happy, PetActivity.Falling).Clip.ShouldBe("jump");
+        SpriteClips.FrameFor(ShinChan, Pose(), PipExpression.Happy, PetActivity.Landing).Clip.ShouldBe("sit");
+        SpriteClips.FrameFor(Classic, Pose(), PipExpression.Happy, PetActivity.Held).Clip.ShouldBe("jump");
     }
 
     [Fact]
-    public void Moods_and_activities_pick_their_art()
+    public void Moods_pick_their_poses()
     {
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.InLove, PetActivity.Standing).Clip.ShouldBe("love");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Dizzy, PetActivity.Standing).Clip.ShouldBe("dizzy");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Talking).Clip.ShouldBe("talk");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Held).Clip.ShouldBe("jump");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Landing).Clip.ShouldBe("crouch");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Sitting).Clip.ShouldBe("sit");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Sleepy, PetActivity.Napping).Clip.ShouldBe("nap");
-        SpriteClips.FrameFor(Character, Pose(time: 0.6), PipExpression.Happy, PetActivity.Dancing).ShouldBe(("dance", 1));
+        SpriteClips.FrameFor(ShinChan, Pose(), PipExpression.Focused, PetActivity.Standing).Clip.ShouldBe("laptop");
+        SpriteClips.FrameFor(ShinChan, Pose(), PipExpression.Worried, PetActivity.Standing).Clip.ShouldBe("scared");
+        SpriteClips.FrameFor(ShinChan, Pose(), PipExpression.InLove, PetActivity.Standing).Clip.ShouldBe("love");
+        SpriteClips.FrameFor(ShinChan, Pose(), PipExpression.Asleep, PetActivity.Standing).Clip.ShouldBe("sleep");
+        SpriteClips.FrameFor(Classic, Pose(), PipExpression.Worried, PetActivity.Standing).Clip.ShouldBe("panic");
     }
 
     [Fact]
-    public void Reactions_show_while_standing_but_not_mid_walk_or_mid_air()
+    public void The_dance_and_walk_step_every_200_ms()
     {
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Standing, "victory").Clip.ShouldBe("victory");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Walking, "victory").Clip.ShouldBe("walk");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Falling, "victory").Clip.ShouldBe("jump");
-        SpriteClips.FrameFor(Character, Pose(), PipExpression.Happy, PetActivity.Standing, "nope").Clip.ShouldBe("idle");
-        SpriteClips.Reactions.ShouldAllBe(r => Character.Clips.ContainsKey(r));
+        Enumerable.Range(0, 7).Select(i => SpriteClips.FrameFor(ShinChan, Pose(time: (i * 0.2) + 0.01), PipExpression.Happy, PetActivity.Dancing).Frame)
+            .ShouldBe([0, 1, 2, 3, 4, 5, 0]);
+        Enumerable.Range(0, 4).Select(i => SpriteClips.FrameFor(ShinChan, Pose(time: (i * 0.2) + 0.01), PipExpression.Happy, PetActivity.Walking).Frame)
+            .ShouldBe([0, 1, 0, 1]);
     }
 
     [Fact]
-    public void A_character_without_sleep_art_sleeps_in_the_closed_eyes_idle_frame()
+    public void Talking_without_a_talk_strip_keeps_the_mood_pose()
     {
-        var plain = Character with { Clips = Character.Clips.Where(c => c.Key is not ("sleep" or "drowsy")).ToDictionary() };
-        SpriteClips.FrameFor(plain, Pose(lid: 1), PipExpression.Asleep, PetActivity.Standing).ShouldBe(("idle", SpriteClips.BlinkFrame));
+        SpriteClips.FrameFor(ShinChan, Pose(), PipExpression.Happy, PetActivity.Talking).Clip.ShouldBe("idle");
+        SpriteClips.FrameFor(ShinChan, Pose(), PipExpression.Focused, PetActivity.Talking).Clip.ShouldBe("laptop");
+        SpriteClips.FrameFor(Classic, Pose(), PipExpression.Happy, PetActivity.Talking).Clip.ShouldBe("talk");
     }
 
     [Fact]
-    public void Shin_chan_is_the_default_and_pip_stays_selectable()
+    public void Reactions_win_on_the_ground_only_and_old_names_still_work()
+    {
+        SpriteClips.FrameFor(ShinChan, Pose(), PipExpression.Happy, PetActivity.Standing, "charger").Clip.ShouldBe("charger");
+        SpriteClips.FrameFor(ShinChan, Pose(), PipExpression.Happy, PetActivity.Walking, "charger").Clip.ShouldBe("walk");
+        SpriteClips.FrameFor(ShinChan, Pose(), PipExpression.Happy, PetActivity.Standing, "joyjump").Clip.ShouldBe("joy");
+        SpriteClips.FrameFor(Classic, Pose(), PipExpression.Happy, PetActivity.Standing, "joy").Clip.ShouldBe("joyjump");
+        SpriteClips.FrameFor(ShinChan, Pose(), PipExpression.Happy, PetActivity.Standing, "nope").Clip.ShouldBe("idle");
+    }
+
+    [Fact]
+    public void Classic_idle_blinks_on_its_closed_eyes_frame_and_the_new_one_has_none()
+    {
+        SpriteClips.FrameFor(Classic, Pose(lid: 1), PipExpression.Neutral, PetActivity.Standing).ShouldBe(("idle", SpriteClips.BlinkFrame));
+        SpriteClips.FrameFor(ShinChan, Pose(lid: 1), PipExpression.Neutral, PetActivity.Standing).ShouldBe(("idle", 0));
+    }
+
+    [Fact]
+    public void Settings_keep_a_known_character()
     {
         new PetSettings().Normalized().Character.ShouldBe(SpriteClips.ShinChan);
         new PetSettings { Character = "pip" }.Normalized().Character.ShouldBe(SpriteClips.Pip);
+        new PetSettings { Character = "shinchan-classic" }.Normalized().Character.ShouldBe(SpriteClips.ShinChanClassic);
         new PetSettings { Character = "nobody" }.Normalized().Character.ShouldBe(SpriteClips.ShinChan);
     }
 }

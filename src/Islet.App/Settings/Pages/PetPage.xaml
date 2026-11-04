@@ -25,6 +25,7 @@
       </ui:CardControl.Header>
       <ComboBox Width="160" SelectedValuePath="Tag" SelectedValue="{Binding Character}" AutomationProperties.Name="Character">
         <ComboBoxItem Content="Shin-chan" Tag="shinchan" />
+        <ComboBoxItem Content="Shin-chan (classic)" Tag="shinchan-classic" />
         <ComboBoxItem Content="Pip" Tag="pip" />
       </ComboBox>
     </ui:CardControl>

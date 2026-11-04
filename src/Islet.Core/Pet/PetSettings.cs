@@ -10,7 +10,10 @@ public sealed record PetSettings
 
     public bool Visible { get; set; } = true;
 
-    /// <summary>Which character lives on the taskbar: "shinchan" (sprites, the owner's choice) or "pip" (the vector rig).</summary>
+    /// <summary>
+    /// Which character lives on the taskbar: "shinchan" (the prototype's poses, the owner's choice),
+    /// "shinchan-classic" (the first sprite set) or "pip" (the vector rig).
+    /// </summary>
     public string Character { get; set; } = SpriteClips.ShinChan;
 
     /// <summary>PET-05: 50–200% of the 64 DIP default height.</summary>
@@ -30,7 +33,7 @@ public sealed record PetSettings
 
     public PetSettings Normalized() => this with
     {
-        Character = Character is SpriteClips.Pip ? SpriteClips.Pip : SpriteClips.ShinChan,
+        Character = Character is SpriteClips.Pip or SpriteClips.ShinChanClassic ? Character : SpriteClips.ShinChan,
         ScalePercent = Math.Clamp(ScalePercent, MinScale, MaxScale),
         OpacityPercent = Math.Clamp(OpacityPercent, MinOpacity, MaxOpacity),
         SleepAfterMinutes = Math.Clamp(SleepAfterMinutes, 1, 60),

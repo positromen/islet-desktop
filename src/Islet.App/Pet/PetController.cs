@@ -282,6 +282,17 @@ public sealed class PetController : IAnimated, IDisposable
 
     public void Beat()
     {
+        if (DancesWithFrames)
+        {
+            // The new art has a real dance cycle (six frames); a beat just adds a little bounce.
+            if (_dancing && !_asleep && _activity == PetActivity.Dancing)
+            {
+                _pip.Squash(0.07);
+            }
+
+            return;
+        }
+
         if (!_dancing || _asleep || _activity is not (PetActivity.Standing or PetActivity.Talking) || (_reaction is not null && _reaction is not ("kamen" or "joyjump")))
         {
             return;
@@ -291,6 +302,9 @@ public sealed class PetController : IAnimated, IDisposable
         _pip.Squash(0.09);
         React(_beatFlip ? "kamen" : "joyjump", 0.55);
     }
+
+    /// <summary>The new Shin-chan dances through his own frames; the classic set and Pip swap poses on the beat.</summary>
+    private bool DancesWithFrames => _character == SpriteClips.ShinChan;
 
     /// <summary>The sprout (Pip) pulses while an agent works.</summary>
     public bool SproutPulsing
@@ -344,7 +358,9 @@ public sealed class PetController : IAnimated, IDisposable
             _landingLeft -= seconds;
             if (_landingLeft <= 0)
             {
+                // The owner's favourite: he lands sitting down and stays put a moment before getting up.
                 _activity = PetActivity.Standing;
+                React("sit", 1.4);
             }
         }
         else if (_activity == PetActivity.Held)
@@ -397,12 +413,13 @@ public sealed class PetController : IAnimated, IDisposable
             _window.SetRing(_ringAge < RingSeconds ? _ringAge / RingSeconds : null, _island.Palette.Accent);
         }
 
-        var onGround = _activity is PetActivity.Standing or PetActivity.Walking or PetActivity.Talking or PetActivity.Sitting or PetActivity.Napping;
+        var onGround = _activity is PetActivity.Standing or PetActivity.Walking or PetActivity.Talking or PetActivity.Sitting or PetActivity.Napping or PetActivity.Dancing;
         if (onGround)
         {
             _activity = _walker.Walking ? PetActivity.Walking
                 : Talking ? PetActivity.Talking
                 : _asleep || _reaction is not null ? PetActivity.Standing
+                : _dancing && DancesWithFrames ? PetActivity.Dancing
                 : _behaviour == PetBehaviour.Sit ? PetActivity.Sitting
                 : _behaviour == PetBehaviour.Nap ? PetActivity.Napping
                 : PetActivity.Standing;

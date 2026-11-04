@@ -30,8 +30,12 @@ public sealed class SpriteVisual : PetVisual
         var factor = CharacterHeight / _character.CharacterHeight;
         var widest = _character.Clips.Values.Max(c => c.Width) * factor;
         var tallest = _character.Clips.Values.Max(c => c.Height) * factor;
-        Box = new Size(Math.Ceiling(widest + 12), Math.Ceiling(tallest + 10));
+
+        // Room above the tallest pose for a jump (35% of his height) and the hearts or Z's.
+        Box = new Size(Math.Ceiling(widest + 12), Math.Ceiling(tallest + 10 + (CharacterHeight * 0.36) + EffectRoom));
     }
+
+    private const double EffectRoom = 14;
 
     public override Size Box { get; }
 
@@ -59,14 +63,67 @@ public sealed class SpriteVisual : PetVisual
         var height = info.Height * factor;
         var pad = _character.Pad * factor;
 
-        // Feet stay planted: breathing scales from the ground point; facing mirrors around it.
+        // The pose's own motion (the prototype's bob, shake, sway…) only on the ground: lifted,
+        // thrown or landing, his physics is the motion.
+        var onGround = _activity is PetActivity.Standing or PetActivity.Talking or PetActivity.Sitting or PetActivity.Napping or PetActivity.Dancing or PetActivity.Walking;
+        var motion = onGround ? PoseMotions.At(PoseMotions.For(clip), _pose.Time) : MotionFrame.Rest;
+        var tall = CharacterHeight * Scale;
+
+        // Feet stay planted: breathing and stretching scale from the ground point, tilts turn
+        // around it, facing mirrors around it.
         var m = new Matrix();
-        m.Scale(_pose.Facing * _pose.BreathX, _pose.BreathY);
-        m.Translate(Ground.X, Ground.Y + (_pose.Bob * Scale * 0.6));
+        m.Scale(_pose.Facing * _pose.BreathX, _pose.BreathY * motion.StretchY);
+        m.Rotate(motion.TiltDegrees);
+        m.Translate(Ground.X + (motion.Shift * tall), Ground.Y + (_pose.Bob * Scale * 0.6) - (motion.Lift * tall));
         drawingContext.PushTransform(new MatrixTransform(m));
         drawingContext.DrawImage(frame, new Rect(-width / 2, -height + pad, width, height));
         drawingContext.Pop();
+
+        if (clip is "sleep" or "asleep")
+        {
+            DrawFloaters(drawingContext, "Z", Brushes.White, height, Sleep);
+        }
+        else if (clip == "love")
+        {
+            DrawFloaters(drawingContext, "♥", LoveBrush, height, Love);
+        }
     }
+
+    // zFloat: three Z's rising up and to the right over 2.4 s, 0.8 s apart; heartUp: three hearts
+    // rising 34 px over 1.6 s, 0.5 s apart (prototype sizes, of its 68 px pet).
+    private static readonly FloaterStyle Sleep = new(2.4, 0.8, 0.62, 0.62, 16.0 / 68, -30.0 / 68, 11, 3);
+    private static readonly FloaterStyle Love = new(1.6, 0.5, 0.25, -0.22, 0, -34.0 / 68, 14, 4);
+    private static readonly SolidColorBrush LoveBrush = Frozen(Color.FromRgb(0xFF, 0x5F, 0xA2));
+
+    private void DrawFloaters(DrawingContext drawingContext, string glyph, Brush brush, double poseHeight, FloaterStyle style)
+    {
+        var tall = CharacterHeight * Scale;
+        var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        for (var i = 0; i < 3; i++)
+        {
+            var t = ((_pose.Time - (i * style.Stagger)) / style.Period % 1 + 1) % 1;
+            var opacity = t < 0.25 ? t / 0.25 : 1 - ((t - 0.25) / 0.75);
+            var size = (style.Size + (style.SizeStep * (i % 3))) * Scale * (1 + (0.5 * t));
+            var text = new FormattedText(glyph, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, FloaterFont, size, brush, dpi);
+            var x = Ground.X + ((style.X + (i * style.XStep)) * tall * 0.5 * _pose.Facing) + (style.DriftX * tall * t);
+            var y = Ground.Y - poseHeight + (style.DriftY * tall * t) - text.Height;
+            drawingContext.PushOpacity(Math.Clamp(opacity, 0, 1));
+            drawingContext.DrawText(text, new Point(x - (text.Width / 2), y));
+            drawingContext.Pop();
+        }
+    }
+
+    private static readonly Typeface FloaterFont = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.ExtraBold, FontStretches.Normal);
+
+    private static SolidColorBrush Frozen(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    /// <summary>A floater's cycle, stagger, start (fractions of half his height from centre), per-floater step, drift and size.</summary>
+    private sealed record FloaterStyle(double Period, double Stagger, double X, double XStep, double DriftX, double DriftY, double Size, double SizeStep);
 
     private static (SpriteCharacter, Dictionary<string, BitmapSource[]>) Load(string id)
     {

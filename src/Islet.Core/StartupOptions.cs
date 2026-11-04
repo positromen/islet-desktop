@@ -12,6 +12,7 @@ public sealed record StartupOptions
     public const string WaitForPidSwitch = "--wait-for-pid";
     public const string DevCrashSwitch = "--dev-crash";
     public const string DevPipSheetSwitch = "--dev-pip-sheet";
+    public const string DevPetSheetSwitch = "--dev-pet-sheet";
     public const string FindPetSwitch = "--find-pet";
     public const string DevSwitch = "--dev";
 
@@ -61,6 +62,9 @@ public sealed record StartupOptions
 
     /// <summary>DEBUG builds only: render Pip's expression sheet to this PNG and exit.</summary>
     public string? DevPipSheet { get; init; }
+
+    /// <summary>DEBUG: render every Shin-chan pose to this PNG and exit.</summary>
+    public string? DevPetSheet { get; init; }
 
     public static StartupOptions Parse(IReadOnlyList<string> args)
     {
@@ -126,6 +130,10 @@ public sealed record StartupOptions
                     break;
                 case DevSwitch when i + 1 < args.Count:
                     options = options with { DevAction = args[i + 1] };
+                    i++;
+                    break;
+                case DevPetSheetSwitch when i + 1 < args.Count:
+                    options = options with { DevPetSheet = args[i + 1] };
                     i++;
                     break;
                 case DevPipSheetSwitch when i + 1 < args.Count:

@@ -54,6 +54,13 @@ public partial class App : Application, IShell
             Shutdown();
             return;
         }
+
+        if (options.DevPetSheet is { } petSheet)
+        {
+            Islet.App.Pet.SpriteSheet.Render(petSheet);
+            Shutdown();
+            return;
+        }
 #endif
 
 

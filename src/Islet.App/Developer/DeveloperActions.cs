@@ -212,6 +212,12 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
             })));
         }
 
+        // Every pose of the new Shin-chan, held 4 s, so each can be checked on the real taskbar.
+        foreach (var pose in (string[])["idle", "walk", "dance", "music", "laptop", "charger", "droop", "shiver", "sweat", "scared", "tantrum", "sorry", "joy", "victory", "excited", "wave", "love", "laugh", "tongue", "kamen", "wiggle", "eating", "think", "sassy", "peek", "crouch", "jumpUp", "jump", "flowers", "dizzy", "dizzy2", "surprised", "yawn", "nap", "asleep", "sleep", "sit", "climb"])
+        {
+            all.Add(new($"pet-pose-{pose.ToLowerInvariant()}", "Pet pose", pose, () => pet.React(pose, 4)));
+        }
+
         all.Add(new("pet-hot", null, "Pet: hot CPU", reactions.FakeHot));
         all.Add(new("crash", null, "Crash now", shell.CrashNow));
         return all;
