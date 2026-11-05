@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Islet</title>
+<style>
+  :root { --bg: #000; --card: #16181d; --raised: #23262d; --text: #f3f5f7; --muted: #9aa1ab; --accent: #f3f5f7; --on-accent: #000; --bad: #ff6b5f; --good: #4cd38a; }
+  @media (prefers-color-scheme: light) { :root { --bg: #f4f5f7; --card: #fff; --raised: #eceef2; --text: #111318; --muted: #5d6470; --accent: #111318; --on-accent: #fff; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 480px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 22px; margin: 4px 0 4px; }
+  p { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--card); border-radius: 20px; padding: 18px; margin-top: 16px; }
+  input[type=text] { width: 100%; font-size: 30px; letter-spacing: 10px; text-align: center; padding: 12px; border-radius: 14px; border: 0; background: var(--raised); color: var(--text); }
+  button, .button { display: inline-block; width: 100%; margin-top: 12px; padding: 14px; border: 0; border-radius: 16px; background: var(--accent); color: var(--on-accent); font: 600 16px system-ui, sans-serif; text-align: center; text-decoration: none; }
+  button.quiet { background: var(--raised); color: var(--text); }
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--raised); }
+  .row:first-child { border-top: 0; }
+  .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .size { color: var(--muted); font-size: 13px; }
+  .row .button { width: auto; margin: 0; padding: 8px 14px; font-size: 14px; }
+  progress { width: 100%; height: 6px; accent-color: var(--accent); }
+  .error { color: var(--bad); }
+  .done { color: var(--good); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Islet</h1>
+  <p id="lead">Type the 6-digit PIN shown on the PC.</p>
+
+  <section id="pin" class="card">
+    <input id="pinBox" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="PIN">
+    <button id="pinGo">Continue</button>
+    <p id="pinNote" class="error" style="margin:10px 0 0"></p>
+  </section>
+
+  <section id="receive" class="card hidden">
+    <input id="picker" type="file" multiple class="hidden">
+    <button id="choose">Choose files to send to the PC</button>
+    <div id="queue" style="margin-top:12px"></div>
+  </section>
+
+  <section id="send" class="card hidden">
+    <div id="files"></div>
+  </section>
+
+  <p id="footer" style="margin-top:20px;font-size:13px"></p>
+</main>
+<script>
+(() => {
+  "use strict";
+  const token = new URLSearchParams(location.search).get("t") || "";
+  let key = "";
+  let maxFile = 0;
+  let deadline = 0;
+  const $ = id => document.getElementById(id);
+
+  const size = n => n >= 1073741824 ? (n / 1073741824).toFixed(1) + " GB"
+    : n >= 1048576 ? (n / 1048576).toFixed(1) + " MB"
+    : Math.max(1, Math.round(n / 1024)) + " KB";
+
+  function tick() {
+    if (!deadline) return;
+    const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+    $("footer").textContent = left > 0
+      ? `This link works for ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} more. Files go straight to the PC over your Wi-Fi.`
+      : "This session has ended. Start a new one on the PC.";
+  }
+  setInterval(tick, 1000);
+
+  async function sendPin() {
+    const pin = $("pinBox").value.trim();
+    if (!/^\d{6}$/.test(pin)) { $("pinNote").textContent = "The PIN has 6 digits."; return; }
+    $("pinGo").disabled = true;
+    try {
+      const r = await fetch("/api/pin", { method: "POST", headers: { "Content-Type": "application/json", "X-Islet-Token": token }, body: JSON.stringify({ pin }) });
+      if (r.ok) {
+        const body = await r.json();
+        key = body.key;
+        maxFile = body.maxFileBytes;
+        deadline = Date.now() + body.secondsLeft * 1000;
+        $("pin").classList.add("hidden");
+        if (body.direction === "receive") {
+          $("lead").textContent = "Pick files to send to the PC.";
+          $("receive").classList.remove("hidden");
+        } else {
+          $("lead").textContent = "Tap a file to download it to this phone.";
+          $("send").classList.remove("hidden");
+          await listFiles();
+        }
+        tick();
+      } else if (r.status === 401) {
+        const body = await r.json();
+        $("pinNote").textContent = body.triesLeft > 0 ? `Wrong PIN. ${body.triesLeft} ${body.triesLeft === 1 ? "try" : "tries"} left.` : "Locked.";
+      } else if (r.status === 423) {
+        $("pinNote").textContent = "Too many wrong PINs: this session is locked. Start a new one on the PC.";
+      } else {
+        $("pinNote").textContent = "This link has expired. Start a new session on the PC.";
+      }
+    } catch {
+      $("pinNote").textContent = "The PC didn't answer. Are you on the same Wi-Fi?";
+    } finally {
+      $("pinGo").disabled = false;
+    }
+  }
+
+  async function listFiles() {
+    const r = await fetch("/api/files", { headers: { "X-Islet-Token": token, "X-Islet-Key": key } });
+    const files = r.ok ? await r.json() : [];
+    const box = $("files");
+    box.textContent = "";
+    if (!files.length) { box.textContent = "Nothing to download."; return; }
+    for (const f of files) {
+      const row = document.createElement("div"); row.className = "row";
+      const name = document.createElement("div"); name.className = "name"; name.textContent = f.name;
+      const sz = document.createElement("div"); sz.className = "size"; sz.textContent = size(f.size);
+      const a = document.createElement("a"); a.className = "button"; a.textContent = "Download";
+      a.href = `/api/download/${encodeURIComponent(f.id)}?t=${encodeURIComponent(token)}&k=${encodeURIComponent(key)}`;
+      a.setAttribute("download", f.name);
+      row.append(name, sz, a); box.append(row);
+    }
+  }
+
+  function upload(file) {
+    const row = document.createElement("div"); row.className = "row"; row.style.flexWrap = "wrap";
+    const name = document.createElement("div"); name.className = "name"; name.textContent = file.name;
+    const state = document.createElement("div"); state.className = "size"; state.textContent = size(file.size);
+    const bar = document.createElement("progress"); bar.max = 1; bar.value = 0;
+    row.append(name, state, bar); $("queue").append(row);
+    if (maxFile && file.size > maxFile) { state.textContent = `Too big: the PC takes files up to ${size(maxFile)}`; state.className = "size error"; bar.remove(); return Promise.resolve(); }
+    return new Promise(resolve => {
+      const x = new XMLHttpRequest();
+      x.open("POST", "/api/upload?name=" + encodeURIComponent(file.name));
+      x.setRequestHeader("X-Islet-Token", token);
+      x.setRequestHeader("X-Islet-Key", key);
+      x.setRequestHeader("Content-Type", "application/octet-stream");
+      x.upload.onprogress = e => { if (e.lengthComputable) { bar.value = e.loaded / e.total; state.textContent = `${Math.round(100 * e.loaded / e.total)}% of ${size(e.total)}`; } };
+      x.onload = () => {
+        if (x.status === 200) { bar.value = 1; state.textContent = "Sent"; state.className = "size done"; }
+        else { state.textContent = x.responseText || "Not sent"; state.className = "size error"; }
+        resolve();
+      };
+      x.onerror = () => { state.textContent = "Connection lost"; state.className = "size error"; resolve(); };
+      x.send(file);
+    });
+  }
+
+  $("pinGo").addEventListener("click", sendPin);
+  $("pinBox").addEventListener("keydown", e => { if (e.key === "Enter") sendPin(); });
+  $("pinBox").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); if (e.target.value.length === 6) sendPin(); });
+  $("choose").addEventListener("click", () => $("picker").click());
+  $("picker").addEventListener("change", async e => {
+    for (const file of Array.from(e.target.files)) { await upload(file); }
+    e.target.value = "";
+  });
+  if (!token) { $("lead").textContent = "Open this page from the QR code on the PC."; $("pin").classList.add("hidden"); }
+  $("pinBox").focus();
+})();
+</script>
+</body>
+</html>

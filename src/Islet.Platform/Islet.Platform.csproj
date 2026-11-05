@@ -13,6 +13,11 @@
     <PackageReference Include="Magick.NET-Q8-x64" />
   </ItemGroup>
   <ItemGroup>
+    <!-- M10: Kestrel for phone sessions (shared framework, no NuGet package). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <EmbeddedResource Include="Phone\phone.html" LogicalName="Islet.Platform.Phone.phone.html" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
   </ItemGroup>
 </Project>
