@@ -17,7 +17,7 @@ using Islet.Core.Tools;
 namespace Islet.App.Island.Modes;
 
 /// <summary>What the Tools tiles start (App owns the overlays).</summary>
-public sealed record ToolsActions(Action Snip, Action Ocr, Action Colour, Action Draw, Action Clipboard, Action KeepAwake, Func<bool> KeepingAwake, Action Close);
+public sealed record ToolsActions(Action Snip, Action Ocr, Action Colour, Action Draw, Action Clipboard, Action KeepAwake, Func<bool> KeepingAwake, Action Close, Action Memo, Func<bool> MemoRecording, Action Memos);
 
 /// <summary>
 /// TLS-13 to 16 and 23 to 25: the Tools mode. One box: an app or Settings page to open (Ctrl+Alt+L
@@ -304,6 +304,8 @@ public sealed class ToolsView : StackPanel, IPaletteAware
             ("", "Clipboard", _actions.Clipboard),
             ("", _actions.KeepingAwake() ? "Awake on" : "Keep awake", _actions.KeepAwake),
             ("", "QR", ShowQr),
+            ("\uE720", _actions.MemoRecording() ? "Stop memo" : "Memo", _actions.Memo),
+            ("\uE768", "Memos", _actions.Memos),
         })
         {
             _tiles.Children.Add(Tile(p, glyph, label, act));
@@ -328,6 +330,17 @@ public sealed class ToolsView : StackPanel, IPaletteAware
             if (label is "Keep awake" or "Awake on")
             {
                 Build();
+            }
+            else if (label is "Memo" or "Stop memo")
+            {
+                // Recording starts or stops asynchronously; relabel once it has.
+                var later = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+                later.Tick += (_, _) =>
+                {
+                    later.Stop();
+                    Build();
+                };
+                later.Start();
             }
         };
         return tile;

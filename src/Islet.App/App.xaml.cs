@@ -492,7 +492,66 @@ public partial class App : Application, IShell
         () => FromIsland(ToggleClipboard),
         () => Services.GetRequiredService<Islet.App.Tools.KeepAwakeService>().Toggle(),
         () => Services.GetRequiredService<Islet.App.Tools.KeepAwakeService>().On,
-        () => Services.GetRequiredService<Islet.App.Island.IslandController>().CloseAll());
+        () => Services.GetRequiredService<Islet.App.Island.IslandController>().CloseAll(),
+        () => _ = Services.GetRequiredService<Islet.App.Tools.VoiceMemoService>().ToggleAsync(),
+        () => Services.GetRequiredService<Islet.App.Tools.VoiceMemoService>().Recording,
+        () => FromIsland(ToggleMemos));
+
+    /// <summary>Dev: a 2 s tone encoded to a memo (no microphone), so the list has a real M4A.</summary>
+    public static async Task MemoSampleAsync()
+    {
+        var folder = Islet.App.Tools.VoiceMemoService.Folder;
+        System.IO.Directory.CreateDirectory(folder);
+        var wav = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "islet-memo-sample.wav");
+        using (var writer = new System.IO.BinaryWriter(System.IO.File.Create(wav)))
+        {
+            const int rate = 22050;
+            const int samples = rate * 2;
+            writer.Write("RIFF"u8);
+            writer.Write(36 + (samples * 2));
+            writer.Write("WAVEfmt "u8);
+            writer.Write(16);
+            writer.Write((short)1);
+            writer.Write((short)1);
+            writer.Write(rate);
+            writer.Write(rate * 2);
+            writer.Write((short)2);
+            writer.Write((short)16);
+            writer.Write("data"u8);
+            writer.Write(samples * 2);
+            for (var i = 0; i < samples; i++)
+            {
+                writer.Write((short)(Math.Sin(2 * Math.PI * 523 * i / rate) * 6000));
+            }
+        }
+
+        var made = await Islet.Platform.Audio.MemoRecorder.EncodeAsync(wav, System.IO.Path.Combine(folder, "Islet sample tone.m4a"));
+        System.IO.File.Delete(wav);
+        Log.Information("Memo sample: encoded {Made}", made);
+    }
+
+    /// <summary>Dev: the sample memo is listed, renamed, refused a bad name, and deleted to the Recycle Bin.</summary>
+    public void MemoSelfTest()
+    {
+        var memos = Services.GetRequiredService<Islet.App.Tools.VoiceMemoService>();
+        var sample = Islet.App.Tools.VoiceMemoService.List().FirstOrDefault(m => m.Name == "Islet sample tone");
+        if (sample is null)
+        {
+            Log.Information("Memo self-test: no sample memo (run memo-sample first)");
+            return;
+        }
+
+        var bad = memos.Rename(sample, "what?");
+        var renamed = memos.Rename(sample, "Islet sample renamed");
+        var after = Islet.App.Tools.VoiceMemoService.List().FirstOrDefault(m => m.Name == "Islet sample renamed");
+        var deleted = after is not null && memos.Delete(after);
+        var gone = Islet.App.Tools.VoiceMemoService.List().All(m => !m.Name.StartsWith("Islet sample", StringComparison.Ordinal));
+        Log.Information("Memo self-test: bad name refused {Refused}, renamed {Renamed}, deleted {Deleted}, gone from the list {Gone}", bad is not null, renamed is null && after is not null, deleted, gone);
+    }
+
+    /// <summary>TLS-18: the voice memos window (record, play, rename, delete).</summary>
+    public void ToggleMemos() =>
+        Islet.App.Tools.MemosWindow.Toggle(Services.GetRequiredService<Islet.App.Tools.VoiceMemoService>(), Services.GetRequiredService<Islet.App.Island.IslandController>().Palette);
 
     private void FromIsland(Action action)
     {
