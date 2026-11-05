@@ -167,6 +167,7 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.App.Phone.PhoneService>();
         builder.Services.AddSingleton<Islet.Core.Agents.Usage.UsageStore>();
         builder.Services.AddSingleton<Islet.App.Agents.UsageTracker>();
+        builder.Services.AddSingleton<Islet.App.Agents.UsageAlerts>();
         builder.Services.AddSingleton<Islet.App.Shelf.ShelfService>();
         builder.Services.AddSingleton(sp => new Islet.Core.Agents.AgentAlertPolicy(sp.GetRequiredService<TimeProvider>()));
         builder.Services.AddSingleton<Islet.App.Agents.AgentAlerts>();

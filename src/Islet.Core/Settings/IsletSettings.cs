@@ -73,10 +73,20 @@ public sealed record AgentSettings
     /// <summary>AGT-17: days of agent history to keep.</summary>
     public int HistoryDays { get; set; } = 30;
 
+    /// <summary>AGT-24: warn at 70% and 90% of the Claude account's 5-hour and weekly limits.</summary>
+    public bool LimitWarnings { get; set; } = true;
+
+    /// <summary>AGT-24: the owner's API-equivalent budgets in USD (0 = off).</summary>
+    public int DailyBudgetUsd { get; set; }
+
+    public int WeeklyBudgetUsd { get; set; }
+
     public AgentSettings Normalized() => this with
     {
         DecisionTimeoutSeconds = Math.Clamp(DecisionTimeoutSeconds, MinTimeoutSeconds, MaxTimeoutSeconds),
         HistoryDays = Math.Clamp(HistoryDays, 1, 365),
+        DailyBudgetUsd = Math.Clamp(DailyBudgetUsd, 0, 100_000),
+        WeeklyBudgetUsd = Math.Clamp(WeeklyBudgetUsd, 0, 100_000),
     };
 }
 

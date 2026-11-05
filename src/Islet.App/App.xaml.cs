@@ -153,6 +153,7 @@ public partial class App : Application, IShell
             Services.GetRequiredService<Islet.App.Pet.PetReactions>().Start();
             Services.GetRequiredService<Islet.App.Launcher.LauncherService>().Start();
             Services.GetRequiredService<Islet.App.Agents.UsageTracker>().Start();
+            Services.GetRequiredService<Islet.App.Agents.UsageAlerts>().Start();
             var shelf = Services.GetRequiredService<Islet.App.Shelf.ShelfService>();
             var islands = Services.GetRequiredService<IslandController>();
             islands.FilesWelcome = () => !shelf.Dragging;

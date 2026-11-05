@@ -90,6 +90,50 @@
       </ui:CardControl>
 
       <ui:TextBlock Text="History" FontTypography="BodyStrong" Margin="0,20,0,8" />
+      <ui:CardControl Icon="{ui:SymbolIcon Warning24}" Margin="0,0,0,4">
+        <ui:CardControl.Header>
+          <StackPanel>
+            <ui:TextBlock Text="Warn at 70% and 90% of my Claude limits" FontTypography="Body" />
+            <ui:TextBlock Text="The 5-hour and weekly limits from your Claude sign-in, once per limit window." TextWrapping="Wrap"
+                          FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          </StackPanel>
+        </ui:CardControl.Header>
+        <ui:ToggleSwitch IsChecked="{Binding LimitWarnings}" AutomationProperties.Name="Warn at 70% and 90% of my Claude limits" />
+      </ui:CardControl>
+      <ui:CardControl Icon="{ui:SymbolIcon Money24}" Margin="0,0,0,4">
+        <ui:CardControl.Header>
+          <StackPanel>
+            <ui:TextBlock Text="Daily budget" FontTypography="Body" />
+            <ui:TextBlock Text="API-equivalent value of Claude Code use per day (on a subscription this isn't money spent). Warns at 70% and 90%." TextWrapping="Wrap"
+                          FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          </StackPanel>
+        </ui:CardControl.Header>
+        <ComboBox Width="140" SelectedValuePath="Tag" SelectedValue="{Binding DailyBudget}" AutomationProperties.Name="Daily budget">
+          <ComboBoxItem Content="Off" Tag="0" />
+          <ComboBoxItem Content="$5" Tag="5" />
+          <ComboBoxItem Content="$10" Tag="10" />
+          <ComboBoxItem Content="$20" Tag="20" />
+          <ComboBoxItem Content="$50" Tag="50" />
+          <ComboBoxItem Content="$100" Tag="100" />
+        </ComboBox>
+      </ui:CardControl>
+      <ui:CardControl Icon="{ui:SymbolIcon CalendarWeekNumbers24}" Margin="0,0,0,12">
+        <ui:CardControl.Header>
+          <StackPanel>
+            <ui:TextBlock Text="Weekly budget" FontTypography="Body" />
+            <ui:TextBlock Text="The same over the last 7 days." TextWrapping="Wrap"
+                          FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          </StackPanel>
+        </ui:CardControl.Header>
+        <ComboBox Width="140" SelectedValuePath="Tag" SelectedValue="{Binding WeeklyBudget}" AutomationProperties.Name="Weekly budget">
+          <ComboBoxItem Content="Off" Tag="0" />
+          <ComboBoxItem Content="$50" Tag="50" />
+          <ComboBoxItem Content="$100" Tag="100" />
+          <ComboBoxItem Content="$200" Tag="200" />
+          <ComboBoxItem Content="$500" Tag="500" />
+          <ComboBoxItem Content="$1,000" Tag="1000" />
+        </ComboBox>
+      </ui:CardControl>
       <ui:CardControl Icon="{ui:SymbolIcon History24}">
         <ui:CardControl.Header>
           <StackPanel>

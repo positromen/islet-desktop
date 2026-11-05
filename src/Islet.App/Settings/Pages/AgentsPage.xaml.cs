@@ -179,6 +179,15 @@ public sealed partial class AgentsViewModel : ObservableObject, IDisposable
     public partial string? HistoryDays { get; set; }
 
     [ObservableProperty]
+    public partial bool LimitWarnings { get; set; }
+
+    [ObservableProperty]
+    public partial string? DailyBudget { get; set; }
+
+    [ObservableProperty]
+    public partial string? WeeklyBudget { get; set; }
+
+    [ObservableProperty]
     public partial string? Query { get; set; }
 
     public string TimeoutLabel => string.Create(CultureInfo.CurrentCulture, $"{TimeoutSeconds:0} seconds, then the terminal asks as usual");
@@ -213,6 +222,24 @@ public sealed partial class AgentsViewModel : ObservableObject, IDisposable
         if (int.TryParse(value, CultureInfo.InvariantCulture, out var days))
         {
             Save(a => a with { HistoryDays = days });
+        }
+    }
+
+    partial void OnLimitWarningsChanged(bool value) => Save(a => a with { LimitWarnings = value });
+
+    partial void OnDailyBudgetChanged(string? value)
+    {
+        if (int.TryParse(value, CultureInfo.InvariantCulture, out var usd))
+        {
+            Save(a => a with { DailyBudgetUsd = usd });
+        }
+    }
+
+    partial void OnWeeklyBudgetChanged(string? value)
+    {
+        if (int.TryParse(value, CultureInfo.InvariantCulture, out var usd))
+        {
+            Save(a => a with { WeeklyBudgetUsd = usd });
         }
     }
 
@@ -254,6 +281,9 @@ public sealed partial class AgentsViewModel : ObservableObject, IDisposable
         SoundOnNeedsInput = agents.SoundOnNeedsInput;
         SoundOnError = agents.SoundOnError;
         HistoryDays = agents.HistoryDays.ToString(CultureInfo.InvariantCulture);
+        LimitWarnings = agents.LimitWarnings;
+        DailyBudget = agents.DailyBudgetUsd.ToString(CultureInfo.InvariantCulture);
+        WeeklyBudget = agents.WeeklyBudgetUsd.ToString(CultureInfo.InvariantCulture);
         _applying = false;
     }
 }
