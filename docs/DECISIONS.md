@@ -74,3 +74,8 @@ Format: context → decision → consequences. New decisions get the next number
 - The plan said previews would be cached in SQLite next to the clipboard item. They're kept in memory for the session instead (200 links): nothing about which pages the owner previewed outlives Islet, and a preview is cheap to fetch again.
 - A fetch happens only after the pointer rests 0.4 s on a link row. http and https only; no cookies; 3 s; 1 MB per page and per picture; at most 3 redirects. Every connection re-checks the resolved address, so a public name that points at the router or this PC is refused.
 - On by default (the owner chose the feature); Settings → Clipboard → Link previews turns it off.
+
+## 2026-11-05: Phone link over HTTPS in the browser too; LocalSend v2.2 (M10)
+- LocalSend's own browser mode uses plain HTTP because phone browsers reject self-signed certificates. SPEC PHN-06 asks for HTTPS. The owner chose HTTPS everywhere: the phone shows a one-time "not private" warning, and the PC shows the certificate's SHA-256 fingerprint to compare.
+- LocalSend protocol v2.2 (read from localsend/protocol on 2026-11-05) on its default port 53317, only during a session the owner started. The same 6-digit PIN applies to LocalSend senders, and the owner accepts each LocalSend transfer on the PC.
+- Kestrel runs in-process (shared framework), only during a session, bound to the private LAN address of a network Windows marks Private.
