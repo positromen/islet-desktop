@@ -1,5 +1,4 @@
 using System.Management;
-using System.Text.Json;
 using Islet.Core.Capabilities;
 using Islet.Platform.Windows;
 using Windows.Devices.Enumeration;
@@ -20,7 +19,6 @@ public static class Probes
         new RadiosProbe(),
         new BrightnessProbe(),
         new SensorsProbe(),
-        new OllamaProbe(),
         new PresentMonProbe(),
     ];
 }
@@ -137,33 +135,6 @@ internal sealed class SensorsProbe() : Probe("sensors", "Temperatures and power"
             cancellationToken);
 }
 
-internal sealed class OllamaProbe() : Probe("ollama", "Ollama (local AI for Pip)")
-{
-    private static readonly Uri Endpoint = new("http://127.0.0.1:11434/api/version");
-
-    public override async Task<Capability> ProbeAsync(CancellationToken cancellationToken)
-    {
-        // Loopback only: this never leaves the PC.
-        using var http = new HttpClient { Timeout = TimeSpan.FromMilliseconds(800) };
-        try
-        {
-            using var response = await http.GetAsync(Endpoint, cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                return Unavailable($"Ollama answered with {(int)response.StatusCode}.");
-            }
-
-            using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
-            var version = json.RootElement.TryGetProperty("version", out var v) ? v.GetString() : null;
-            return Available($"Ollama {version ?? "(unknown version)"} is running");
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
-        {
-            return Unavailable("Ollama isn't running. Chatting with Pip (M12) needs it.", new("Get Ollama", "https://ollama.com/download"));
-        }
-    }
-}
-
 internal sealed class PresentMonProbe() : Probe("presentmon", "PresentMon (FPS readings)")
 {
     public override Task<Capability> ProbeAsync(CancellationToken cancellationToken)
@@ -189,6 +160,6 @@ internal sealed class PresentMonProbe() : Probe("presentmon", "PresentMon (FPS r
             }
         }
 
-        return Task.FromResult(Unavailable("PresentMon isn't installed. FPS readings (M6) need it.", new("Get PresentMon", "https://github.com/GameTechDev/PresentMon/releases")));
+        return Task.FromResult(Unavailable("PresentMon isn't installed. The FPS reading in Status needs it.", new("Get PresentMon", "https://github.com/GameTechDev/PresentMon/releases")));
     }
 }

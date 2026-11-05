@@ -116,6 +116,7 @@ public partial class App : Application, IShell
             RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         }
 
+        Islet.App.Accessibility.TitleBarNames.Register();
         var recentLog = new RecentLog();
         AppHost.ConfigureLogging(paths, recentLog);
         var info = new AppInfo(options, safeMode, safeModeReason, DateTimeOffset.UtcNow);
