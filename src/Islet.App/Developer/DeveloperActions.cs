@@ -147,7 +147,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
             all.Add(new(id, "Island banner", label, () => activities.Post(activity)));
         }
 
-        foreach (var mode in new[] { "music", "agents", "controls", "status", "pet", "calendar", "tools" })
+        foreach (var mode in new[] { "music", "agents", "controls", "status", "pet", "calendar", "tools", "shelf" })
         {
             all.Add(new($"open-{mode}", "Open island on", mode, () => island.Open(mode, pin: true)));
         }
@@ -259,6 +259,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         all.Add(new("draw-selftest", "Tools", "Draw: open, one stroke, close", () => _ = ((App)System.Windows.Application.Current).DrawSelfTestAsync()));
         all.Add(new("launcher-selftest", "Tools", "Launcher: Ctrl+Alt+L path, find and open Notepad, close it (after 20 s idle)", () => _ = ((App)System.Windows.Application.Current).LauncherSelfTestAsync()));
         all.Add(new("shelf-samples", "Shelf", "Put three sample files on the shelf and open it", () => ((App)System.Windows.Application.Current).ShelfSamples()));
+        all.Add(new("shelf-convert", "Shelf", "Convert the newest shelf image to WebP", () => _ = ((App)System.Windows.Application.Current).ShelfConvertAsync()));
         all.Add(new("shelf-clear", "Shelf", "Clear the shelf", () => ((App)System.Windows.Application.Current).ShelfClear()));
         all.Add(new("launcher-demo", "Tools", "Launcher: show the results for \"note\" (no keyboard taken)", () =>
         {

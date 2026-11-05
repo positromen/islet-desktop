@@ -57,3 +57,8 @@ Format: context → decision → consequences. New decisions get the next number
 ## 2026-11-04: M9 scope and the launcher key
 - The owner chose, of M9's P2 rows, only TLS-26 link previews. TLS-17 font detector and TLS-27 cursor packs are not built; the exit demo drops "cursor pack applied and restored".
 - The launcher is Ctrl+Alt+L (owner's choice). Ctrl+Alt+Space, the spec's default, is taken on the owner's PC (RegisterHotKey error 1409), as is Ctrl+Alt+M.
+
+## 2026-11-05: Image conversion with Magick.NET 14.17.2; HEIC is read, not written (M9, TLS-21)
+- Magick.NET-Q8-x64 14.17.2 (Apache 2.0) rather than the brand-new 15.0 major; about 40 MB on disk, loaded only when a conversion runs.
+- Targets: PNG, JPG, WebP, AVIF, ICO. HEIC (and HEIF) files convert from, not to: writing HEIC needs an HEVC encoder that Magick.NET doesn't ship (x265 is GPL).
+- Conversion lives in the shelf: an image's convert button, then a format chip. The result goes next to the original, never over an existing file ("name (2).webp").

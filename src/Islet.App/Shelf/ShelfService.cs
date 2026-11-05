@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Islet.Core.Shelf;
+using Islet.Platform.Media;
 using Islet.Platform.Shell;
 using Microsoft.Extensions.Logging;
 
@@ -65,6 +66,29 @@ public sealed class ShelfService(ShelfStore store, TimeProvider time, ILogger<Sh
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or FileNotFoundException)
         {
             logger.LogInformation("Shelf: an item didn't open ({Error})", ex.GetType().Name);
+        }
+    }
+
+    /// <summary>
+    /// TLS-21: converts an image off the UI thread; the new file is saved next to the original and
+    /// put on the shelf. Returns its path, or null if Magick couldn't read or write it.
+    /// </summary>
+    public async Task<string?> ConvertAsync(ShelfItem item, ImageTarget target)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(target);
+        var watch = Stopwatch.StartNew();
+        try
+        {
+            var output = await Task.Run(() => ImageConverter.Convert(item.Path, target));
+            logger.LogInformation("Shelf: an image converted to {Format} in {Ms} ms", target.Name, watch.ElapsedMilliseconds);
+            Add([output]);
+            return output;
+        }
+        catch (Exception ex) when (ex is ImageMagick.MagickException or IOException or UnauthorizedAccessException)
+        {
+            logger.LogInformation("Shelf: an image didn't convert to {Format} ({Error})", target.Name, ex.GetType().Name);
+            return null;
         }
     }
 

@@ -7,12 +7,14 @@ using Islet.App.Shelf;
 using Islet.App.Themes;
 using Islet.Core.Island;
 using Islet.Core.Shelf;
+using Islet.Platform.Media;
 
 namespace Islet.App.Island.Modes;
 
 /// <summary>
 /// TLS-22: the Shelf mode. Files dropped on the island wait here with Explorer's thumbnails; a
-/// click opens one, a drag takes it out again, × removes it. Send to phone comes with M10 (PHN-03).
+/// click opens one, a drag takes it out again, × removes it, and an image converts to another
+/// format (TLS-21). Send to phone comes with M10 (PHN-03).
 /// </summary>
 public sealed class ShelfModule(ShelfService shelf) : IIslandModule
 {
@@ -54,6 +56,8 @@ public sealed class ShelfView : DockPanel, IPaletteAware
     private readonly WrapPanel _tiles = new();
     private IslandPalette? _palette;
     private Point _dragStart;
+    private ShelfItem? _converting;
+    private string? _status;
 
     public ShelfView(ShelfService shelf)
     {
@@ -88,7 +92,28 @@ public sealed class ShelfView : DockPanel, IPaletteAware
         _tiles.Children.Clear();
         var items = _shelf.Items;
         var header = new DockPanel { Margin = new Thickness(4, 0, 0, 8), LastChildFill = true };
-        if (items.Count > 0)
+        if (_converting is { } converting)
+        {
+            // TLS-21: the format chips replace the header until one is picked or Cancel.
+            var cancel = Chip(p, "Cancel", () =>
+            {
+                _converting = null;
+                Build();
+            });
+            DockPanel.SetDock(cancel, Dock.Right);
+            header.Children.Add(cancel);
+            var chips = new StackPanel { Orientation = Orientation.Horizontal };
+            chips.Children.Add(new TextBlock { Text = "Convert to", FontFamily = TextFont, FontSize = 12, Foreground = p.TextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+            foreach (var target in ImageConverter.Targets.Where(t => !string.Equals(t.Extension, System.IO.Path.GetExtension(converting.Path), StringComparison.OrdinalIgnoreCase)))
+            {
+                var chip = Chip(p, target.Name, () => _ = ConvertAsync(converting, target));
+                chip.Margin = new Thickness(0, 0, 4, 0);
+                chips.Children.Add(chip);
+            }
+
+            header.Children.Add(chips);
+        }
+        else if (items.Count > 0)
         {
             var clear = Chip(p, "Clear", () => _shelf.Clear());
             DockPanel.SetDock(clear, Dock.Right);
@@ -97,7 +122,7 @@ public sealed class ShelfView : DockPanel, IPaletteAware
 
         header.Children.Add(new TextBlock
         {
-            Text = items.Count == 0 ? "Drop files on the island to keep them here." : "Click to open · drag out to use",
+            Text = _converting is not null ? string.Empty : _status ?? (items.Count == 0 ? "Drop files on the island to keep them here." : "Click to open · drag out to use"),
             FontFamily = TextFont,
             FontSize = 12,
             Foreground = p.TextSecondary,
@@ -157,6 +182,33 @@ public sealed class ShelfView : DockPanel, IPaletteAware
             _shelf.Remove(item);
         };
         content.Children.Add(remove);
+        Border? convert = null;
+        if (exists && ImageConverter.CanConvert(item.Path))
+        {
+            convert = new Border
+            {
+                Width = 18,
+                Height = 18,
+                CornerRadius = new CornerRadius(9),
+                Background = p.Raised,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(-4, -4, 0, 0),
+                Cursor = Cursors.Hand,
+                Opacity = 0,
+                ToolTip = "Convert",
+                Child = new TextBlock { Text = "\uE895", FontFamily = IslandFonts.Icons, FontSize = 11, Foreground = p.TextPrimary, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            };
+            System.Windows.Automation.AutomationProperties.SetName(convert, $"Convert {item.Name}");
+            convert.MouseLeftButtonDown += (_, e) =>
+            {
+                e.Handled = true;
+                _converting = item;
+                _status = null;
+                Build();
+            };
+            content.Children.Add(convert);
+        }
 
         var tile = new Border
         {
@@ -172,8 +224,16 @@ public sealed class ShelfView : DockPanel, IPaletteAware
             ToolTip = item.Path,
         };
         System.Windows.Automation.AutomationProperties.SetName(tile, item.Name);
-        tile.MouseEnter += (_, _) => remove.Opacity = 1;
-        tile.MouseLeave += (_, _) => remove.Opacity = 0;
+        tile.MouseEnter += (_, _) =>
+        {
+            remove.Opacity = 1;
+            convert?.Opacity = 1;
+        };
+        tile.MouseLeave += (_, _) =>
+        {
+            remove.Opacity = 0;
+            convert?.Opacity = 0;
+        };
         tile.MouseLeftButtonDown += (_, e) =>
         {
             e.Handled = true; // Not a click on the island itself.
@@ -195,6 +255,25 @@ public sealed class ShelfView : DockPanel, IPaletteAware
             }
         };
         return tile;
+    }
+
+    /// <summary>For the dev self-test: converts the newest image on the shelf as a chip click would.</summary>
+    public static async Task<string?> ConvertNewestAsync(ShelfService shelf, string format)
+    {
+        ArgumentNullException.ThrowIfNull(shelf);
+        var item = shelf.Items.FirstOrDefault(i => ShelfService.Exists(i) && ImageConverter.CanConvert(i.Path));
+        var target = ImageConverter.Targets.FirstOrDefault(t => string.Equals(t.Name, format, StringComparison.OrdinalIgnoreCase));
+        return item is null || target is null ? null : await shelf.ConvertAsync(item, target);
+    }
+
+    private async Task ConvertAsync(ShelfItem item, ImageTarget target)
+    {
+        _converting = null;
+        _status = $"Converting to {target.Name}…";
+        Build();
+        var output = await _shelf.ConvertAsync(item, target);
+        _status = output is null ? "Couldn't convert that one" : $"Saved {System.IO.Path.GetFileName(output)} next to the original";
+        Build();
     }
 
     private static Border Chip(IslandPalette p, string text, Action act)

@@ -453,6 +453,14 @@ public partial class App : Application, IShell
 
     public void ShelfClear() => Services.GetRequiredService<Islet.App.Shelf.ShelfService>().Clear();
 
+    /// <summary>Dev: converts the newest image on the shelf to WebP (as the chip does) and logs the result.</summary>
+    public async Task ShelfConvertAsync()
+    {
+        var output = await Islet.App.Island.Modes.ShelfView.ConvertNewestAsync(Services.GetRequiredService<Islet.App.Shelf.ShelfService>(), "WebP");
+        var size = output is not null && System.IO.File.Exists(output) ? new System.IO.FileInfo(output).Length : 0;
+        Log.Information("Shelf convert self-check: WebP written {Written}, {Bytes} bytes", output is not null, size);
+    }
+
     /// <summary>The Tools mode's tiles: the island closes first so it isn't in the frozen screen.</summary>
     public Islet.App.Island.Modes.ToolsActions ToolsActions() => new(
         () => FromIsland(() => StartSnip()),

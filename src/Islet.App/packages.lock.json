@@ -97,6 +97,11 @@
           "H.GeneratedIcons.System.Drawing": "2.4.1"
         }
       },
+      "Magick.NET.Core": {
+        "type": "Transitive",
+        "resolved": "14.17.2",
+        "contentHash": "KKvR6eBUcfgkZpfHfN/UKRcK/FjHW6NXXoRRf5HJdhFk5bYLEEFuKu6op0zfNo6Msah51Yw42p599pz3A0CDQQ=="
+      },
       "Microsoft.Data.Sqlite.Core": {
         "type": "Transitive",
         "resolved": "10.0.14",
@@ -418,6 +423,7 @@
         "type": "Project",
         "dependencies": {
           "Islet.Core": "[0.1.0, )",
+          "Magick.NET-Q8-x64": "[14.17.2, )",
           "NAudio.Wasapi": "[3.3.0, )",
           "System.Management": "[10.0.14, )"
         }
@@ -429,6 +435,15 @@
         "contentHash": "KpXaIEqe4TntybCRoa0TSwkXJu7kgnFsLRj3lKSaYLYRQuos1ujyzaS0Opk7g5QZKM1Igi/2h84+FBhbmGgNeg==",
         "dependencies": {
           "NodaTime": "3.2.2"
+        }
+      },
+      "Magick.NET-Q8-x64": {
+        "type": "CentralTransitive",
+        "requested": "[14.17.2, )",
+        "resolved": "14.17.2",
+        "contentHash": "sfeduMtkWAtAEZq/FC7hoF9U2B5LGPNX72SwSquWA93vpU+c+yNBvBQLfuapkSufQqKGpSt3nEWMc1hCw7Hs5A==",
+        "dependencies": {
+          "Magick.NET.Core": "14.17.2"
         }
       },
       "Microsoft.Data.Sqlite": {
