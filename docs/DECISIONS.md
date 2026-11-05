@@ -69,3 +69,8 @@ Format: context → decision → consequences. New decisions get the next number
 - The build is GPL; Islet runs it as a separate program and never ships or links it.
 - Outputs never replace a file (FFmpeg -n plus Islet's free-name rule); a failed run deletes its half-written output.
 - Not verified here: a real conversion. Running the downloaded binary was blocked in the build session, so the conversion test skips unless ISLET_TEST_FFMPEG points at an ffmpeg.exe. Owner check: Download, then convert tone.wav to MP3.
+
+## 2026-11-05: Link previews are fetched on hover and kept in memory only (M9, TLS-26)
+- The plan said previews would be cached in SQLite next to the clipboard item. They're kept in memory for the session instead (200 links): nothing about which pages the owner previewed outlives Islet, and a preview is cheap to fetch again.
+- A fetch happens only after the pointer rests 0.4 s on a link row. http and https only; no cookies; 3 s; 1 MB per page and per picture; at most 3 redirects. Every connection re-checks the resolved address, so a public name that points at the router or this PC is refused.
+- On by default (the owner chose the feature); Settings → Clipboard → Link previews turns it off.

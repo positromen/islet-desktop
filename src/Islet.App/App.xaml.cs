@@ -554,6 +554,19 @@ public partial class App : Application, IShell
         Log.Information("Memo self-test: bad name refused {Refused}, renamed {Renamed}, deleted {Deleted}, gone from the list {Gone}", bad is not null, renamed is null && after is not null, deleted, gone);
     }
 
+    /// <summary>Dev: fetches previews of two public pages and checks a router address is refused.</summary>
+    public async Task LinkPreviewSelfTestAsync()
+    {
+        var previews = Services.GetRequiredService<Islet.App.ClipHistory.LinkPreviewService>();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var plain = await previews.GetAsync("https://example.com/");
+        var plainMs = watch.ElapsedMilliseconds;
+        var rich = await previews.GetAsync("https://github.com/");
+        var local = await previews.GetAsync("http://192.168.1.1/");
+        Log.Information("Link preview self-test: example.com title {Plain} ({Ms} ms), github.com title {Rich} with picture {Picture}, router address refused {Refused}",
+            plain?.Preview.Title ?? "none", plainMs, rich?.Preview.Title is null ? "none" : "found", rich?.Image is not null, local is null);
+    }
+
     /// <summary>TLS-18: the voice memos window (record, play, rename, delete).</summary>
     public void ToggleMemos() =>
         Islet.App.Tools.MemosWindow.Toggle(Services.GetRequiredService<Islet.App.Tools.VoiceMemoService>(), Services.GetRequiredService<Islet.App.Island.IslandController>().Palette);
@@ -655,7 +668,8 @@ public partial class App : Application, IShell
         }
 
         var island = Services.GetRequiredService<Islet.App.Island.IslandController>();
-        var window = new Islet.App.ClipHistory.ClipboardWindow(Services.GetRequiredService<Islet.App.ClipHistory.ClipboardService>(), island.Palette, Islet.Platform.Windows.Focus.Foreground());
+        var previews = Services.GetRequiredService<Islet.Core.Settings.ISettingsService>().Current.Clipboard.LinkPreviews ? Services.GetRequiredService<Islet.App.ClipHistory.LinkPreviewService>() : null;
+        var window = new Islet.App.ClipHistory.ClipboardWindow(Services.GetRequiredService<Islet.App.ClipHistory.ClipboardService>(), island.Palette, Islet.Platform.Windows.Focus.Foreground(), previews);
         if (island.CardAnchor() is var (display, edge, extent))
         {
             (window.Left, window.Top) = Islet.Core.Agents.CardPlacement.For(display, edge, extent);

@@ -40,6 +40,16 @@
       <ui:ToggleSwitch IsChecked="{Binding ShowCopied}" AutomationProperties.Name="Show Copied in the island" />
     </ui:CardControl>
 
+    <ui:CardControl Icon="{ui:SymbolIcon Link24}" Margin="0,4,0,0">
+      <ui:CardControl.Header>
+        <StackPanel>
+          <ui:TextBlock Text="Link previews" FontTypography="Body" />
+          <ui:TextBlock Text="A copied link shows its page's title and picture. The page is visited only when you hover the link in the history; never local or network addresses." FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+        </StackPanel>
+      </ui:CardControl.Header>
+      <ui:ToggleSwitch IsChecked="{Binding LinkPreviews}" AutomationProperties.Name="Link previews" />
+    </ui:CardControl>
+
     <ui:TextBlock Text="Keep" FontTypography="BodyStrong" Margin="0,16,0,8" />
     <ui:CardControl Icon="{ui:SymbolIcon NumberSymbol24}">
       <ui:CardControl.Header>

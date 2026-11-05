@@ -42,6 +42,9 @@ public sealed record ClipboardSettings
     /// <summary>ACT-04: a brief "Copied" banner with the type (never the content).</summary>
     public bool ShowCopied { get; set; } = true;
 
+    /// <summary>TLS-26: a link's title and picture, fetched only when the owner hovers it.</summary>
+    public bool LinkPreviews { get; set; } = true;
+
     public ClipboardSettings Normalized() => this with
     {
         MaxItems = Math.Clamp(MaxItems, MinItems, MaxItemsLimit),

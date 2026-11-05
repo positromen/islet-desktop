@@ -49,6 +49,9 @@ public sealed partial class ClipboardViewModel : ObservableObject, IDisposable
     public partial bool ShowCopied { get; set; }
 
     [ObservableProperty]
+    public partial bool LinkPreviews { get; set; }
+
+    [ObservableProperty]
     public partial int MaxItems { get; set; }
 
     [ObservableProperty]
@@ -82,6 +85,8 @@ public sealed partial class ClipboardViewModel : ObservableObject, IDisposable
 
     partial void OnShowCopiedChanged(bool value) => Save(s => s with { Clipboard = s.Clipboard with { ShowCopied = value } });
 
+    partial void OnLinkPreviewsChanged(bool value) => Save(s => s with { Clipboard = s.Clipboard with { LinkPreviews = value } });
+
     partial void OnMaxItemsChanged(int value) => Save(s => s with { Clipboard = s.Clipboard with { MaxItems = value } });
 
     partial void OnMaxDaysChanged(int value) => Save(s => s with { Clipboard = s.Clipboard with { MaxDays = value } });
@@ -106,6 +111,7 @@ public sealed partial class ClipboardViewModel : ObservableObject, IDisposable
         Enabled = clipboard.Enabled;
         Paused = clipboard.Paused;
         ShowCopied = clipboard.ShowCopied;
+        LinkPreviews = clipboard.LinkPreviews;
         MaxItems = ItemOptions.MinBy(o => Math.Abs(o - clipboard.MaxItems));
         MaxDays = DayOptions.MinBy(o => Math.Abs(o - clipboard.MaxDays));
         _applying = false;

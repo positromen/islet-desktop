@@ -25,6 +25,7 @@ public sealed class ClipboardWindow : Window
     private static readonly Dictionary<long, BitmapSource?> Thumbs = [];
 
     private readonly ClipboardService _service;
+    private readonly LinkPreviewService? _previews;
     private readonly IslandPalette _palette;
     private readonly nint _returnTo;
     private readonly TextBox _search;
@@ -38,9 +39,10 @@ public sealed class ClipboardWindow : Window
     private Point _dragStart;
     private bool _closing;
 
-    public ClipboardWindow(ClipboardService service, IslandPalette palette, nint returnTo)
+    public ClipboardWindow(ClipboardService service, IslandPalette palette, nint returnTo, LinkPreviewService? previews = null)
     {
         _service = service;
+        _previews = previews;
         _palette = palette;
         _returnTo = returnTo;
         Title = "Islet clipboard";
@@ -190,9 +192,23 @@ public sealed class ClipboardWindow : Window
             : new TextBlock { Text = Glyph(entry.Kind), FontFamily = IslandFonts.Icons, FontSize = 18, Foreground = _palette.TextSecondary, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         grid.Children.Add(icon);
 
+        // TLS-26: a link shows its page's title and picture once hovered (fetched then, never before).
+        ShownPreview? shown = null;
+        if (entry.Kind == ClipboardKind.Link && _previews is not null && _previews.TryCached(entry.Content.Text!, out var cached))
+        {
+            shown = cached;
+        }
+
+        if (shown?.Image is { } picture)
+        {
+            icon = new Border { Width = 36, Height = 36, CornerRadius = new CornerRadius(8), ClipToBounds = true, Background = new ImageBrush(picture) { Stretch = Stretch.UniformToFill } };
+            grid.Children.RemoveAt(0);
+            grid.Children.Insert(0, icon);
+        }
+
         var text = new TextBlock
         {
-            Text = Preview(entry),
+            Text = shown is { Preview: var p } ? (p.Title is { } title ? (p.Site is { } site && !title.Contains(site, StringComparison.OrdinalIgnoreCase) ? $"{title} · {site}" : title) : p.Site ?? Preview(entry)) : Preview(entry),
             FontFamily = TextFont,
             FontSize = 13,
             Foreground = _palette.TextPrimary,
@@ -226,6 +242,25 @@ public sealed class ClipboardWindow : Window
             ToolTip = entry.Kind == ClipboardKind.Files ? string.Join(Environment.NewLine, entry.Content.Files!) : null,
         };
         System.Windows.Automation.AutomationProperties.SetName(row, $"{entry.Content.Describe()}, {Ago(entry.At)}");
+        if (entry.Kind == ClipboardKind.Link && _previews is not null && shown is null)
+        {
+            var link = entry.Content.Text!;
+            row.ToolTip = link;
+            row.MouseEnter += (_, _) =>
+            {
+                // A pointer passing over isn't a hover: wait 0.4 s, then fetch if it's still there.
+                var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+                wait.Tick += async (_, _) =>
+                {
+                    wait.Stop();
+                    if (row.IsMouseOver && !_closing && await _previews.GetAsync(link) is not null && !_closing)
+                    {
+                        Refresh();
+                    }
+                };
+                wait.Start();
+            };
+        }
         row.MouseLeftButtonDown += (_, e) => _dragStart = e.GetPosition(this);
         row.MouseLeftButtonUp += (_, e) =>
         {
