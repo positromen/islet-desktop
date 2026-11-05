@@ -153,6 +153,7 @@ public partial class App : Application, IShell
             }
 
             Services.GetRequiredService<TrayIconHost>().Create();
+            Services.GetRequiredService<Islet.App.Power.PowerSaver>().Start();
             Services.GetRequiredService<IslandController>().Start();
             Services.GetRequiredService<Islet.App.Pet.PetController>().Start();
             Services.GetRequiredService<Islet.App.Pet.PetReactions>().Start();
@@ -479,6 +480,40 @@ public partial class App : Application, IShell
         var data = Islet.App.Shelf.ShelfService.DataFor(shelf.Items.Take(2));
         Serilog.Log.Information("Shelf self-check: {Count} items, drag-out carries {Files} file paths", shelf.Items.Count, (data.GetData(System.Windows.DataFormats.FileDrop) as string[])?.Length ?? 0);
         Services.GetRequiredService<IslandController>().Open("shelf", pin: true);
+    }
+
+    public void DevPowerSaver(Islet.Core.Power.PowerSaverMode mode)
+    {
+        Services.GetRequiredService<ISettingsService>().Update(s => s with { General = s.General with { PowerSaver = mode } });
+        Dispatcher.BeginInvoke(() =>
+        {
+            var saver = Services.GetRequiredService<Islet.App.Power.PowerSaver>();
+            var loop = Services.GetRequiredService<Islet.App.Motion.RenderLoop>();
+            var probe = new FrameProbe(TimeSpan.FromSeconds(1), frames => Log.Information(
+                "Dev saver: mode {Mode}; active {Active} ({Reason}); frame cap {Cap}; {Frames} frames in 1 s",
+                mode, saver.Active, saver.State.Reason, loop.FrameCap, frames));
+            loop.Start(probe);
+        }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+    }
+
+    /// <summary>Counts render frames for a while (developer check of the battery-saver cap).</summary>
+    private sealed class FrameProbe(TimeSpan length, Action<int> done) : Islet.App.Motion.IAnimated
+    {
+        private double _elapsed;
+        private int _frames;
+
+        public bool Tick(double seconds)
+        {
+            _frames++;
+            _elapsed += seconds;
+            if (_elapsed < length.TotalSeconds)
+            {
+                return true;
+            }
+
+            done(_frames);
+            return false;
+        }
     }
 
     // Developer action (async void allowed).

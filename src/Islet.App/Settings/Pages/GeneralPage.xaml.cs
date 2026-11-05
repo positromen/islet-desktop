@@ -21,6 +21,8 @@ public sealed partial class GeneralPage : Page, IDisposable
 
 public sealed record DelayOption(int Seconds, string Label);
 
+public sealed record SaverOption(Islet.Core.Power.PowerSaverMode Mode, string Label);
+
 /// <summary>
 /// [ObservableProperty] generates the property, its change notification and an On…Changed hook
 /// (like Kotlin's observable delegates).
@@ -49,6 +51,13 @@ public sealed partial class GeneralViewModel : ObservableObject, IDisposable
         new(120, "2 minutes"),
     ];
 
+    public IReadOnlyList<SaverOption> SaverOptions { get; } =
+    [
+        new(Islet.Core.Power.PowerSaverMode.Auto, "Below 20% or Energy Saver"),
+        new(Islet.Core.Power.PowerSaverMode.Always, "Always"),
+        new(Islet.Core.Power.PowerSaverMode.Off, "Never"),
+    ];
+
     public bool SafeMode { get; }
 
     public string SafeModeMessage { get; }
@@ -62,6 +71,12 @@ public sealed partial class GeneralViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial int StartDelaySeconds { get; set; }
+
+    [ObservableProperty]
+    public partial Islet.Core.Power.PowerSaverMode PowerSaver { get; set; }
+
+    partial void OnPowerSaverChanged(Islet.Core.Power.PowerSaverMode value) =>
+        Save(s => s with { General = s.General with { PowerSaver = value } });
 
     public void Dispose() => _settings.Changed -= OnSettingsChanged;
 
@@ -86,6 +101,7 @@ public sealed partial class GeneralViewModel : ObservableObject, IDisposable
         _applying = true;
         StartWithWindows = settings.General.StartWithWindows;
         StartDelaySeconds = settings.General.StartDelaySeconds;
+        PowerSaver = settings.General.PowerSaver;
         _applying = false;
     }
 }

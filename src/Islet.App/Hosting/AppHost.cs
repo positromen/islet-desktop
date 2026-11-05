@@ -81,6 +81,7 @@ internal static class AppHost
         builder.Services.AddSingleton<MouseClickWatcher>();
         builder.Services.AddSingleton<ForegroundWatcher>();
         builder.Services.AddSingleton<RenderLoop>();
+        builder.Services.AddSingleton<Islet.App.Power.PowerSaver>();
         builder.Services.AddSingleton<IslandController>();
         builder.Services.AddSingleton<Islet.App.Pet.PetController>();
         builder.Services.AddSingleton<Islet.App.Pet.PetReactions>();

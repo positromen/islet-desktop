@@ -88,9 +88,19 @@ public sealed class PetController : IAnimated, IDisposable
     /// <summary>A press that moves less than this is a tap, not a drag (DIPs).</summary>
     private const double DragThreshold = 4;
 
-    public PetController(ISettingsService settings, RenderLoop renderLoop, IslandController island, ForegroundWatcher foreground, ILogger<PetController> logger)
+    private readonly Power.PowerSaver _saver;
+
+    public PetController(ISettingsService settings, RenderLoop renderLoop, IslandController island, ForegroundWatcher foreground, Power.PowerSaver saver, ILogger<PetController> logger)
     {
         _settings = settings;
+        _saver = saver;
+        _saver.Changed += (_, _) =>
+        {
+            if (_idle?.IsEnabled == true)
+            {
+                StartIdle();
+            }
+        };
         _renderLoop = renderLoop;
         _island = island;
         _foreground = foreground;
@@ -950,7 +960,7 @@ public sealed class PetController : IAnimated, IDisposable
 
     private void StartIdle()
     {
-        var fps = _pip.Expression == PipExpression.Asleep ? AsleepFps : AwakeIdleFps;
+        var fps = (_pip.Expression == PipExpression.Asleep ? AsleepFps : AwakeIdleFps) * (_saver.Active ? Islet.Core.Power.PowerSaverPolicy.PetPace : 1);
         _idle ??= UiTimers.Create(TimeSpan.FromSeconds(1 / fps), (_, _) => OnIdleTick(), Application.Current.Dispatcher);
         _idle.Interval = TimeSpan.FromSeconds(1 / fps);
         _lastIdleTick = _clock.Elapsed;

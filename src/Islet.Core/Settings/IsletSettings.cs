@@ -120,6 +120,9 @@ public sealed record GeneralSettings
 
     /// <summary>PLT-16: optional wait after sign-in before Islet starts its work.</summary>
     public int StartDelaySeconds { get; set; }
+
+    /// <summary>PLT-20: when Islet runs lighter (Auto: battery below 20% or Windows Energy Saver).</summary>
+    public Power.PowerSaverMode PowerSaver { get; set; } = Power.PowerSaverMode.Auto;
 }
 
 [JsonSourceGenerationOptions(

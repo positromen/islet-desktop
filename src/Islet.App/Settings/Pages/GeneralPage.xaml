@@ -64,5 +64,25 @@
                   MinWidth="160"
                   AutomationProperties.Name="Start delay" />
       </ui:CardControl>
+
+      <ui:TextBlock Text="Battery" FontTypography="BodyStrong" Margin="0,16,0,8" />
+
+      <ui:CardControl Icon="{ui:SymbolIcon BatterySaver24}">
+        <ui:CardControl.Header>
+          <StackPanel>
+            <ui:TextBlock Text="Battery saver" FontTypography="Body" />
+            <ui:TextBlock Text="Runs lighter: animation at 30 fps, no music bars or glow, a calmer pet, readings half as often."
+                          FontTypography="Caption"
+                          TextWrapping="Wrap"
+                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          </StackPanel>
+        </ui:CardControl.Header>
+        <ComboBox ItemsSource="{Binding SaverOptions}"
+                  DisplayMemberPath="Label"
+                  SelectedValuePath="Mode"
+                  SelectedValue="{Binding PowerSaver}"
+                  MinWidth="220"
+                  AutomationProperties.Name="Battery saver" />
+      </ui:CardControl>
     </StackPanel>
 </Page>

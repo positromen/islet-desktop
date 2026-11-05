@@ -19,6 +19,7 @@ public sealed class SystemSampler(SensorHelper sensors, ILogger<SystemSampler> l
     private Timer? _timer;
     private bool _logged;
     private int _reading;
+    private int _slowdown = 1;
 
     public event EventHandler<SystemSample>? Sampled;
 
@@ -40,13 +41,26 @@ public sealed class SystemSampler(SensorHelper sensors, ILogger<SystemSampler> l
             {
                 _readers ??= new SystemReaders();
                 _timer ??= new Timer(_ => Tick(), null, Timeout.Infinite, Timeout.Infinite);
-                _timer.Change(TimeSpan.Zero, every);
+                _timer.Change(TimeSpan.Zero, every * _slowdown);
                 logger.LogDebug("System sampler every {Interval} s", every.TotalSeconds);
             }
             else
             {
                 _timer?.Change(Timeout.Infinite, Timeout.Infinite);
                 logger.LogDebug("System sampler stopped (nothing shows a reading)");
+            }
+        }
+    }
+
+    /// <summary>PLT-20: battery saver reads <paramref name="factor"/> times less often.</summary>
+    public void SetSlowdown(int factor)
+    {
+        lock (_gate)
+        {
+            _slowdown = Math.Max(1, factor);
+            if (_timer is not null && _demand.Interval is { } every)
+            {
+                _timer.Change(every * _slowdown, every * _slowdown);
             }
         }
     }

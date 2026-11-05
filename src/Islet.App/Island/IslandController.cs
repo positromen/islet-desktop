@@ -79,10 +79,19 @@ public sealed class IslandController : IslandHost, IDisposable
     private IslandEdge _edge;
     private bool _clickHookOn;
     private ForegroundInfo? _lastForeground;
+    private readonly Power.PowerSaver _saver;
 
-    public IslandController(ISettingsService settings, RenderLoop renderLoop, AppInfo info, MouseClickWatcher clicks, ForegroundWatcher foreground, AccentResolver accents, IActivityEngine activities, IslandModuleCatalog catalog, Music.MusicService music, IShell shell, Agents.ClaudeUsageService usage, ILogger<IslandController> logger)
+    public IslandController(ISettingsService settings, RenderLoop renderLoop, AppInfo info, MouseClickWatcher clicks, ForegroundWatcher foreground, AccentResolver accents, IActivityEngine activities, IslandModuleCatalog catalog, Music.MusicService music, IShell shell, Agents.ClaudeUsageService usage, Power.PowerSaver saver, ILogger<IslandController> logger)
     {
         _catalog = catalog;
+        _saver = saver;
+        _saver.Changed += (_, _) =>
+        {
+            foreach (var instance in _instances.Values)
+            {
+                instance.UpdateGlow();
+            }
+        };
         _usage = usage;
         _usage.Changed += (_, _) =>
         {
@@ -286,8 +295,9 @@ public sealed class IslandController : IslandHost, IDisposable
         }
     }
 
+    // PLT-20: no ambient glow on battery saver; an activity's own colour still shows (it means something).
     public System.Windows.Media.Color? AmbientGlow =>
-        _music.Current is { IsPlaying: true } && _modules?.Modules.Any(m => m.Id == "music") == true ? _music.CurrentArtwork?.Accent : null;
+        !_saver.Active && _music.Current is { IsPlaying: true } && _modules?.Modules.Any(m => m.Id == "music") == true ? _music.CurrentArtwork?.Accent : null;
 
     Music.Artwork? IslandHost.Artwork => _music.CurrentArtwork;
 

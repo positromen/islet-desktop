@@ -25,6 +25,9 @@ public sealed class RenderLoop
 
     public long TotalCallbacks { get; private set; }
 
+    /// <summary>PLT-20: the most frames per second animations get (0 = the display's rate).</summary>
+    public double FrameCap { get; set; }
+
     public int ActiveAnimations => _active.Count;
 
     public void Start(IAnimated animated)
@@ -54,6 +57,12 @@ public sealed class RenderLoop
         // Rendering can fire more than once per frame; RenderingTime tells the frames apart.
         var now = e is RenderingEventArgs r ? r.RenderingTime : TimeSpan.FromTicks(Environment.TickCount64 * TimeSpan.TicksPerMillisecond);
         if (now == _lastFrame)
+        {
+            return;
+        }
+
+        // Within 10% of the cap's frame time counts as due, so a 60 Hz display gets every other frame.
+        if (FrameCap > 0 && _lastFrame != TimeSpan.Zero && (now - _lastFrame).TotalSeconds < 0.9 / FrameCap)
         {
             return;
         }

@@ -16,6 +16,7 @@ public static class SettingsSearch
         new("General", typeof(GeneralPage)),
         new("Start with Windows", typeof(GeneralPage)),
         new("Start delay", typeof(GeneralPage)),
+        new("Battery saver", typeof(GeneralPage)),
         new("Pet", typeof(PetPage)),
         new("Pet character: Shin-chan or Pip", typeof(PetPage)),
         new("Pet size", typeof(PetPage)),

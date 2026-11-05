@@ -11,9 +11,9 @@ namespace Islet.App.Music;
 
 /// <summary>
 /// MUS-07 / MUS-19: subscribes to the audio bands only while music plays, an island is on screen
-/// and battery saver is off. Unsubscribing stops the capture producer at once (≤2 s budget).
+/// and battery saver (Islet's, PLT-20, which includes Windows Energy Saver) is off. Unsubscribing stops the capture producer at once (≤2 s budget).
 /// </summary>
-public sealed class VisualizerController(ISignalBus bus, MusicService music, IslandController island, LoopbackBandsProducer producer, ILogger<VisualizerController> logger) : IDisposable
+public sealed class VisualizerController(ISignalBus bus, MusicService music, IslandController island, LoopbackBandsProducer producer, Power.PowerSaver saver, ILogger<VisualizerController> logger) : IDisposable
 {
     private static readonly TimeSpan Stale = TimeSpan.FromMilliseconds(150);
 
@@ -30,7 +30,7 @@ public sealed class VisualizerController(ISignalBus bus, MusicService music, Isl
         _registration = bus.RegisterProducer(producer);
         music.Changed += OnChanged;
         island.ShowingChanged += OnChanged;
-        PowerInfo.EnergySaverChanged += (_, _) => Application.Current?.Dispatcher.BeginInvoke(Evaluate);
+        saver.Changed += OnChanged;
         _decay = UiTimers.Create(TimeSpan.FromMilliseconds(50), (_, _) => DecayIfStale(), Application.Current.Dispatcher);
         Evaluate();
     }
@@ -48,7 +48,7 @@ public sealed class VisualizerController(ISignalBus bus, MusicService music, Isl
 
     private void Evaluate()
     {
-        var want = music.Current?.IsPlaying == true && island.IsShowing && island.MusicEnabled && !PowerInfo.EnergySaverOn;
+        var want = music.Current?.IsPlaying == true && island.IsShowing && island.MusicEnabled && !saver.Active;
         if (want && _subscription is null)
         {
             _subscription = bus.Subscribe<AudioBands>(new SignalSubscriptionOptions(Capacity: 4));
