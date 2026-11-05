@@ -36,8 +36,8 @@ Checked 2026-11-03.
 - [x] M10 Phone link (2026-11-05; owner confirmed browser transfer; LocalSend skipped by the owner)
 - [ ] M11 Agents v2 and analytics: built 2026-11-05 for Claude Code only (owner's choice); owner checks open
 - [ ] M12 Pet v2: skipped by the owner (2026-11-05); earlier pet work stands
-- [ ] M13 Customization and plugins
-- [ ] M14 Release hardening
+- [ ] M13 Customization and plugins: custom shortcuts, tab order and backups built in M14 (owner's choice); plugins, store, scripts and themes not built
+- [ ] M14 Release hardening: built 2026-11-05 (8 of 8 tasks); owner checks open (publishing a release, the GitHub About box, removing the pet sprites before going public)
 
 ## Current milestone tasks
 M0 (docs/plans/M0.md), all self-verified:
@@ -120,6 +120,23 @@ M3 (docs/plans/M3.md), self-verified with recorded hook events replayed through 
 - [x] 6. Alerts: done (green), errors by type (red), needs-input sound (amber); per-type mutes
 - [x] 7. History (SQLite, retention, search), Agents settings page, Connect/Disconnect, `isletctl agents`
 - [x] 8. Sandbox, replayed exit demo, latency numbers
+
+## M14 exit demo (Release hardening, plus M13's shortcuts, tabs and backups)
+Self-verified (dev actions, UI Automation and PrintWindow captures, no mouse or keyboard):
+- [x] Shortcuts: remapped and reset in Settings > Shortcuts; a chord another app holds is refused with the reason (0669c57)
+- [x] Tabs: reordered and hidden in Settings > Island; the island follows at once (01a38ee)
+- [x] Backups: the daily one appeared 30 s after start (47 ms, 5.2 MB); a restore chosen in Settings is applied at the next start, before anything opens the data (2bfcaa8)
+- [x] Battery saver: 32 frames a second with it on, 67 to 161 without; visualizer and glow off, the pet at half pace, readings half as often (18bacbe)
+- [x] Error report: a real export scanned for the owner's name, IPs, keys and source paths: none left (0ccc8c9)
+- [x] Wipe: steps tested on temp folders; the live preview found 2 hook connections and 4 saved keys and removed nothing (0ccc8c9)
+- [x] Installer: scripts/package.ps1 built 0.1.0 and 0.2.0 (109 MB full, 0.5 MB delta); the Release build starts in 1.1 s warm (6b5b4dd)
+- [x] Accessibility: the title bar buttons were unnamed in every window; named now (833aa0d)
+- [x] Repository: README with the demo, screenshots, LICENSE (MIT), NOTICE, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, issue and PR templates, CI
+- [x] Measured: 0.70% CPU over 60 s; 181 MB private (discrete-GPU mode)
+- [ ] Owner: record a shortcut in Settings > Shortcuts; restore a backup once
+- [ ] Owner: install Setup.exe from artifacts/releases when you want, and publish a release (docs/RELEASING.md)
+- [ ] Owner: set the GitHub About description and topics; remove the Shin-chan sprites and purge them from history before making the repository public
+- Found: Ctrl+Alt+L has been held by another app since this evening (error 1409); Islet reports it in Settings > Shortcuts. Pick another chord there or close that app.
 
 ## M11 exit demo (Agents v2 and analytics, Claude Code only)
 Self-verified (dev actions, a self-rendered window image, the owner's real transcripts read for numbers only):
@@ -304,6 +321,7 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 ## Performance log
 | Milestone | Idle CPU | Active CPU | RAM | Notes |
 |---|---|---|---|---|
+| M14 | 0.70% (60 s, owner idle, after the demo captures) | Release start 4.6 s cold, 1.1 s warm; battery saver caps animation at 30 fps | 180.7 MB private (discrete-GPU mode) | The package shares one .NET runtime between Islet and the sensor helper (144 → 109 MB) |
 | M11 | 0.319% (60 s, while this Claude Code session wrote its log; reads 3 s after each change) | first transcript read 6.6 s in the background | 156.6 MB private, 129.6 MB after a full collection (discrete-GPU mode) | Usage tracking is event-driven plus a 10-minute rollover |
 | M10 | 0.072% (60 s, no phone session) | 1 GB over loopback HTTPS in under 3 s | 149.3 MB private, 118.5 MB after a full collection (discrete-GPU mode) | Kestrel loads only when a session starts |
 | M9 | 0.229% (120 s, pet awake, after M9's tools; nothing open) | launcher: keyboard in 197 ms, first search 114 ms (icons loading) | 150.7 MB private at 3 min, 136.0 MB after a full collection | Discrete-GPU mode: the NVIDIA driver (nvgpucomp64 77 MB, nvd3dumx 35 MB) loads into every app; Islet's managed heap 9.7 MB. M8's 89 MB was on the AMD iGPU |

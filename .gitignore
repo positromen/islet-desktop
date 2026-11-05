@@ -20,3 +20,6 @@ sandbox/**/.codex/
 # A top-level folder for local secrets; anchored so source folders named Secrets stay tracked.
 /secrets/
 TestResults/
+
+# /brag working files (the finished demo is copied to docs/demo)
+brag-output/

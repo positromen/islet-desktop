@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Islet.sln --locked-mode
+      - run: dotnet build Islet.sln -c Release -warnaserror --no-restore
+      - run: dotnet build Islet.sln -c Debug -warnaserror --no-restore
+      # Core holds the rules and storage; Platform tests need real devices, so they run locally only.
+      - run: dotnet test tests/Islet.Core.Tests -c Debug --no-build

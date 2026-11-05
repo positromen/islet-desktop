@@ -93,3 +93,30 @@ Format: context → decision → consequences. New decisions get the next number
 ## 2026-11-05: M12 (Pet v2) skipped
 - The pet's personality, poses, reactions and bubbles were built earlier (the owner's "Pet v2" prototype). The rest of M12 (local AI chat through Ollama, personalities, voice, achievements, festival looks, outfits, gallery, stories, mini-games) was skipped by the owner after an honest comparison: it needs Ollama and model downloads, or new art for the Shin-chan sprites.
 - Revisit: if the owner installs Ollama or wants festival looks or achievements later.
+
+## 2026-11-05: Restore is applied at the next start (M14, PLT-15)
+- Restoring while Islet runs would let a service write its old in-memory state back over the restored data on shutdown. Restore writes a marker, takes a "before restore" backup and restarts; the next start copies settings.json and the database (SQLite online backup) before anything opens them.
+- Backups are settings.json plus a database copy, daily, newest 7 kept, in %LOCALAPPDATA%\Islet\backups\snapshots. Secrets stay in Credential Manager.
+
+## 2026-11-05: Battery saver rules (M14, PLT-20)
+- Auto (default): on battery below 20%, or while Windows Energy Saver is on. Also Always and Never.
+- What changes: animation capped at 30 fps (render callbacks skipped, measured 32 a second), no visualizer, no ambient glow (an activity's own colour still shows, because it means something), the pet's idle animation at half pace, system readings half as often, and an 8 s ambient note.
+
+## 2026-11-05: Wiping data uses a helper copy of Islet (M14, PLT-22)
+- Islet can't delete its own open database and logs, so the wipe removes what lives outside the data folder first (hooks put back, Credential Manager entries, the startup entry), starts `Islet.exe --wipe-data <pid>`, and quits. The helper waits for that process to exit, deletes the folder and says so. It refuses any folder that isn't Islet's.
+- Tested on temp folders only; it was never run on the owner's data.
+
+## 2026-11-05: Error reports drop folder names (M14, PLT-11)
+- A real export showed debug-build stack traces carry the source path, which contains the owner's name. The redactor now keeps only the file name for any drive or UNC path outside the profile, and also removes IP addresses (loopback kept), bearer tokens, key=value secrets, known key formats, JWTs and long random strings (agent session ids included).
+
+## 2026-11-05: Velopack packaging (M14, PLT-12)
+- Velopack 1.2.161 (MIT), vpk pinned as a local tool (dotnet-tools.json). packId Islet.App installs to %LOCALAPPDATA%\Islet.App, separate from the data folder, so updates and reinstalls keep everything.
+- Self-contained win-x64. The sensor helper is published into the same folder and shares Islet's runtime (Islet's copies of shared libraries are the same or newer), which cut the package from 144 MB to 109 MB.
+- The daily update check is a network feature and starts off; "Check for updates" in Settings > General works any time. While the repository is private, anonymous checks can't see its releases.
+- `AppInfo.IsDebugBuild` became a property: as a const it made Release builds fail with "unreachable code".
+
+## 2026-11-05: Open-source preparation (M14)
+- MIT for Islet's code (as Sarthi AI); NOTICE.md lists what keeps its own licence. The Shin-chan sprites are not covered and must be removed, and purged from history, before the repository goes public; Pip is Islet's own.
+- The pet tab reads "Pet" instead of "Shin" so no third-party name shows in the UI or screenshots. The pet character setting is unchanged.
+- The Ollama probe was removed: nothing uses it since M12 was skipped.
+- The README demo was made with /brag from real PrintWindow captures of the running app with fictional data (test track, test agent, sample shelf files); Controls, Calendar, Clipboard and the pet were left out because they show personal data or third-party characters.
