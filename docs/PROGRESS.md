@@ -1,7 +1,7 @@
 # Progress
 
-Current milestone: M9 — Tools II, built; owner checks open (M4, M5, M7, M8 checks open; M6 done)
-Current task: M9 owner checks, then plan M10 (Phone link)
+Current milestone: M10 — Phone link, built (browser transfer confirmed on the owner's phone); M4, M5, M7, M8, M9 owner checks open
+Current task: plan M11 (Agents v2 and analytics)
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit as Siddhesh Sakle with no Claude in commits. Since 2026-11-04 finished work is pushed to the private repo github.com/positromen/islet-desktop (main). Owner checks happen at milestone exits.
@@ -33,7 +33,7 @@ Checked 2026-11-03.
 - [ ] M7 Calendar and notifications: built 2026-11-04; owner checks open
 - [ ] M8 Tools I: built 2026-11-04; owner checks open
 - [ ] M9 Tools II: built 2026-11-05 (TLS-18, 20 to 26; TLS-17 and 27 not built, owner's choice); owner checks open
-- [ ] M10 Phone link
+- [x] M10 Phone link (2026-11-05; owner confirmed browser transfer; LocalSend skipped by the owner)
 - [ ] M11 Agents v2 and analytics
 - [ ] M12 Pet v2
 - [ ] M13 Customization and plugins
@@ -120,6 +120,16 @@ M3 (docs/plans/M3.md), self-verified with recorded hook events replayed through 
 - [x] 6. Alerts: done (green), errors by type (red), needs-input sound (amber); per-type mutes
 - [x] 7. History (SQLite, retention, search), Agents settings page, Connect/Disconnect, `isletctl agents`
 - [x] 8. Sandbox, replayed exit demo, latency numbers
+
+## M10 exit demo (Phone link)
+- [x] Owner: the phone uploaded to the PC through the QR, the certificate warning and the PIN (owner confirmed 2026-11-05)
+- [x] Sessions: one-time token, 6-digit PIN, 5 wrong PINs lock it (over HTTPS too), 10-minute expiry also for a phone that already has its key, closed → 410 (e8cbe6c, fcb0ce0)
+- [x] Server: listens only on the home-network address (192.168.1.6) of a network Windows marks Private, on a random port, only during a session; no token → 404; plain HTTP refused; nothing listening after Stop (fbce748)
+- [x] Files: traversal names land inside Downloads\Islet under a safe name; oversize and size-less uploads refused before writing; send sessions serve only offered files; 1 GB arrives whole over loopback in under 3 s (HTTPS)
+- [x] Certificate: ECDSA P-256 per install, DPAPI-sealed on disk, fingerprint shown on the PC (35229fe)
+- [x] Measured with no session: 0.072% CPU over 60 s; 149.3 MB private (118.5 MB after a full collection, discrete-GPU mode); Kestrel not loaded
+- [ ] Owner: Send to phone from the shelf and download on the phone
+- Not built (owner's choice): LocalSend (PHN-01's LocalSend part)
 
 ## M9 exit demo (Tools II)
 Self-verified (developer actions, idle-gated self-tests, window captures; no synthetic mouse or keyboard input; nothing recorded from the microphone):
@@ -282,6 +292,7 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 ## Performance log
 | Milestone | Idle CPU | Active CPU | RAM | Notes |
 |---|---|---|---|---|
+| M10 | 0.072% (60 s, no phone session) | 1 GB over loopback HTTPS in under 3 s | 149.3 MB private, 118.5 MB after a full collection (discrete-GPU mode) | Kestrel loads only when a session starts |
 | M9 | 0.229% (120 s, pet awake, after M9's tools; nothing open) | launcher: keyboard in 197 ms, first search 114 ms (icons loading) | 150.7 MB private at 3 min, 136.0 MB after a full collection | Discrete-GPU mode: the NVIDIA driver (nvgpucomp64 77 MB, nvd3dumx 35 MB) loads into every app; Islet's managed heap 9.7 MB. M8's 89 MB was on the AMD iGPU |
 | M8 | 0.683% (60 s, pet awake, clipboard listener on) | copy → history 138–156 ms | 89.4 MB private working set (21 clipboard items) | Clipboard listening is event-driven; overlays and the editor exist only while open |
 | Pet v2 | 0.228% (60 s, pet asleep with Z's, island idle) | dancing not re-measured (no music to play on this machine without the owner) | 92.2 MB private working set | 38 poses decoded once (~7 MB); the pet window is taller (jump and effect room) and the Z's redraw at the asleep 10 fps |

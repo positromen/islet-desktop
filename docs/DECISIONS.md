@@ -79,3 +79,7 @@ Format: context → decision → consequences. New decisions get the next number
 - LocalSend's own browser mode uses plain HTTP because phone browsers reject self-signed certificates. SPEC PHN-06 asks for HTTPS. The owner chose HTTPS everywhere: the phone shows a one-time "not private" warning, and the PC shows the certificate's SHA-256 fingerprint to compare.
 - LocalSend protocol v2.2 (read from localsend/protocol on 2026-11-05) on its default port 53317, only during a session the owner started. The same 6-digit PIN applies to LocalSend senders, and the owner accepts each LocalSend transfer on the PC.
 - Kestrel runs in-process (shared framework), only during a session, bound to the private LAN address of a network Windows marks Private.
+
+## 2026-11-05: LocalSend skipped (M10, PHN-01)
+- Browser transfer (QR + PIN, both directions) worked on the owner's phone. LocalSend would save about 15 s per transfer and needs the app on the phone; the owner chose to skip it. Tasks 5 and 6 of the M10 plan were not built.
+- Revisit: if the owner starts moving files often or installs LocalSend. The session, certificate and server already fit LocalSend's v2.2 API (HTTPS, a SHA-256 fingerprint, PIN on prepare-upload).

@@ -135,7 +135,104 @@ public sealed class PhoneServerTests : IAsyncLifetime
         await Should.ThrowAsync<HttpRequestException>(() => http.GetAsync(link, Cancel));
     }
 
+    [Fact]
+    public async Task After_ten_minutes_the_link_and_the_key_stop_working()
+    {
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(DateTimeOffset.UtcNow);
+        var session = new TransferSession(TransferDirection.Receive, clock);
+        await using var server = await Start(session);
+        using var http = Client(server, session.Token);
+        await Unlock(http, session);
+        clock.Advance(TransferSession.Lifetime);
+        (await http.GetAsync(server.Link, Cancel)).StatusCode.ShouldBe(HttpStatusCode.Gone);
+        (await Upload(http, "late.txt", "late")).StatusCode.ShouldBe(HttpStatusCode.Gone);
+        Directory.Exists(Inbox).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task An_upload_without_a_declared_size_is_refused()
+    {
+        var session = new TransferSession(TransferDirection.Receive, TimeProvider.System);
+        await using var server = await Start(session);
+        using var http = Client(server, session.Token);
+        await Unlock(http, session);
+        using var body = new StreamContent(new UnknownLength(new byte[100]));
+        body.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        (await http.PostAsync("/api/upload?name=x.bin", body, Cancel)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (Directory.Exists(Inbox) ? Directory.GetFiles(Inbox) : []).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_one_gigabyte_file_arrives_whole()
+    {
+        if (Environment.GetEnvironmentVariable("ISLET_LONG_TESTS") != "1")
+        {
+            Assert.Skip("Set ISLET_LONG_TESTS=1 to send 1 GB over loopback.");
+        }
+
+        const long size = 1024L * 1024 * 1024;
+        var session = new TransferSession(TransferDirection.Receive, TimeProvider.System);
+        await using var server = await Start(session);
+        using var http = Client(server, session.Token);
+        http.Timeout = TimeSpan.FromMinutes(5);
+        await Unlock(http, session);
+        using var body = new StreamContent(new Pattern(size), 1 << 20);
+        body.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        body.Headers.ContentLength = size;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        (await http.PostAsync("/api/upload?name=video.mp4", body, Cancel)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        watch.Stop();
+        new FileInfo(Path.Combine(Inbox, "video.mp4")).Length.ShouldBe(size);
+        TestContext.Current.SendDiagnosticMessage($"1 GB in {watch.Elapsed.TotalSeconds:0.0} s ({size / 1048576.0 / watch.Elapsed.TotalSeconds:0} MB/s)");
+        File.WriteAllText(Path.Combine(_folder, "speed.txt"), $"{watch.Elapsed.TotalSeconds:0.0}");
+        Console.WriteLine($"PHONE-1GB {watch.Elapsed.TotalSeconds:0.0} s, {size / 1048576.0 / watch.Elapsed.TotalSeconds:0} MB/s");
+    }
+
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    // A stream that won't say how long it is, so HttpClient sends it chunked (no Content-Length).
+    private sealed class UnknownLength(byte[] data) : MemoryStream(data)
+    {
+        public override bool CanSeek => false;
+    }
+
+    // 1 GB of bytes made on the fly, so the test needs no 1 GB buffer.
+    private sealed class Pattern(long length) : Stream
+    {
+        private long _position;
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => length;
+
+        public override long Position { get => _position; set => throw new NotSupportedException(); }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var n = (int)Math.Min(count, length - _position);
+            for (var i = 0; i < n; i++)
+            {
+                buffer[offset + i] = (byte)((_position + i) * 31);
+            }
+
+            _position += n;
+            return n;
+        }
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
 
     private Task<PhoneServer> Start(TransferSession session, IReadOnlyList<OfferedFile>? offered = null) =>
         PhoneServer.StartAsync(IPAddress.Loopback, 0, _certificate, session, Inbox, offered ?? [], _events, NullLogger.Instance);
