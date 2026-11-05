@@ -24,11 +24,23 @@
         </ui:CardControl.Header>
         <ui:ToggleSwitch IsChecked="{Binding LyricsEnabled}" AutomationProperties.Name="Synced lyrics" />
       </ui:CardControl>
+      <ui:CardControl Icon="{ui:SymbolIcon ArrowSync24}" Margin="0,4,0,0">
+        <ui:CardControl.Header>
+          <StackPanel>
+            <ui:TextBlock Text="Check for updates daily" FontTypography="Body" />
+            <ui:TextBlock TextWrapping="Wrap"
+                          FontTypography="Caption"
+                          Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                          Text="Asks GitHub once a day whether a new Islet release exists. Nothing about you is sent. Settings > General can check by hand at any time." />
+          </StackPanel>
+        </ui:CardControl.Header>
+        <ui:ToggleSwitch IsChecked="{Binding CheckForUpdates}" AutomationProperties.Name="Check for updates daily" />
+      </ui:CardControl>
 
       <ui:TextBlock Margin="0,12,0,0"
                     TextWrapping="Wrap"
                     FontTypography="Caption"
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="Currency rates, link previews, integrations and updates will appear here as they arrive." />
+                    Text="Also online, each with its own switch where it lives: link previews (Clipboard), calendar feeds you add (Calendar), Claude account limits (Agents) and the phone link, which stays on your Wi-Fi (Tools)." />
     </StackPanel>
 </Page>

@@ -34,6 +34,17 @@ public sealed partial class NetworkViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool LyricsEnabled { get; set; }
 
+    [ObservableProperty]
+    public partial bool CheckForUpdates { get; set; }
+
+    partial void OnCheckForUpdatesChanged(bool value)
+    {
+        if (!_applying)
+        {
+            _settings.Update(s => s with { General = s.General with { CheckForUpdates = value } });
+        }
+    }
+
     public void Dispose() => _settings.Changed -= OnChanged;
 
     partial void OnLyricsEnabledChanged(bool value)
@@ -51,6 +62,7 @@ public sealed partial class NetworkViewModel : ObservableObject, IDisposable
     {
         _applying = true;
         LyricsEnabled = s.Music.LyricsEnabled;
+        CheckForUpdates = s.General.CheckForUpdates;
         _applying = false;
     }
 }

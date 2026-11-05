@@ -84,5 +84,21 @@
                   MinWidth="220"
                   AutomationProperties.Name="Battery saver" />
       </ui:CardControl>
+
+      <ui:TextBlock Text="Updates" FontTypography="BodyStrong" Margin="0,16,0,8" />
+
+      <ui:CardControl Icon="{ui:SymbolIcon ArrowSync24}">
+        <ui:CardControl.Header>
+          <StackPanel>
+            <ui:TextBlock x:Name="VersionText" Text="Islet" FontTypography="Body" />
+            <ui:TextBlock x:Name="UpdateText"
+                          Text="New versions come from the project's GitHub Releases. Your settings and data are kept."
+                          FontTypography="Caption"
+                          TextWrapping="Wrap"
+                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          </StackPanel>
+        </ui:CardControl.Header>
+        <ui:Button x:Name="UpdateButton" Content="Check for updates" MinWidth="160" Click="OnUpdateClick" />
+      </ui:CardControl>
     </StackPanel>
 </Page>

@@ -8,12 +8,48 @@ namespace Islet.App.Settings.Pages;
 public sealed partial class GeneralPage : Page, IDisposable
 {
     private readonly GeneralViewModel _viewModel;
+    private readonly Updates.UpdateService _updates;
+    private string? _ready;
 
-    public GeneralPage(ISettingsService settings, AppInfo info)
+    public GeneralPage(ISettingsService settings, AppInfo info, Updates.UpdateService updates)
     {
+        _updates = updates;
         _viewModel = new GeneralViewModel(settings, info);
         DataContext = _viewModel;
         InitializeComponent();
+        VersionText.Text = $"Islet {updates.CurrentVersion}{(AppInfo.IsDebugBuild ? " (debug build)" : string.Empty)}";
+    }
+
+    // PLT-12: first press checks; when a version is found the same button installs it.
+    private async void OnUpdateClick(object sender, System.Windows.RoutedEventArgs e)
+    {
+        UpdateButton.IsEnabled = false;
+        try
+        {
+            if (_ready is null)
+            {
+                UpdateText.Text = "Checking…";
+                var check = await _updates.CheckAsync();
+                UpdateText.Text = check.Message;
+                _ready = check.NewVersion;
+                UpdateButton.Content = _ready is null ? "Check for updates" : $"Install {_ready}";
+            }
+            else
+            {
+                UpdateText.Text = "Downloading…";
+                await _updates.InstallAsync(new Progress<int>(p => UpdateText.Text = $"Downloading… {p}%"));
+            }
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or System.IO.IOException or InvalidOperationException)
+        {
+            UpdateText.Text = "The download didn't finish. Try again later.";
+            _ready = null;
+            UpdateButton.Content = "Check for updates";
+        }
+        finally
+        {
+            UpdateButton.IsEnabled = true;
+        }
     }
 
     public void Dispose() => _viewModel.Dispose();

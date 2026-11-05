@@ -15,10 +15,11 @@ public sealed record AppInfo(StartupOptions Options, bool SafeMode, string SafeM
 
     public static string OsDescription => $"{RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})";
 
+    // A property, not a const, so Release builds compile the developer-only branches without "unreachable code".
 #if DEBUG
-    public const bool IsDebugBuild = true;
+    public static bool IsDebugBuild => true;
 #else
-    public const bool IsDebugBuild = false;
+    public static bool IsDebugBuild => false;
 #endif
 
     public TimeSpan Uptime => DateTimeOffset.UtcNow - StartedAt;

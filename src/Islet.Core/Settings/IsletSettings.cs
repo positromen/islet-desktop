@@ -123,6 +123,9 @@ public sealed record GeneralSettings
 
     /// <summary>PLT-20: when Islet runs lighter (Auto: battery below 20% or Windows Energy Saver).</summary>
     public Power.PowerSaverMode PowerSaver { get; set; } = Power.PowerSaverMode.Auto;
+
+    /// <summary>PLT-12: look for a new release on GitHub once a day. Network feature, off until the owner turns it on.</summary>
+    public bool CheckForUpdates { get; set; }
 }
 
 [JsonSourceGenerationOptions(

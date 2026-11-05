@@ -102,10 +102,13 @@ public sealed class SensorHelper(ILogger<SensorHelper> logger) : IDisposable
 
     private static string? Locate()
     {
-        var beside = Path.Combine(AppContext.BaseDirectory, "SensorHelper", ExeName);
-        if (File.Exists(beside))
+        // The installed app: the helper shares Islet's folder and its .NET runtime (scripts/package.ps1).
+        foreach (var beside in new[] { Path.Combine(AppContext.BaseDirectory, ExeName), Path.Combine(AppContext.BaseDirectory, "SensorHelper", ExeName) })
         {
-            return beside;
+            if (File.Exists(beside))
+            {
+                return beside;
+            }
         }
 
         // Developer builds: the helper project's own output.

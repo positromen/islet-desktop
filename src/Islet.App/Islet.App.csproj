@@ -8,6 +8,8 @@
     <RootNamespace>Islet.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\islet.ico</ApplicationIcon>
+    <!-- PLT-12: Program.Main runs Velopack's hooks before the WPF app starts. -->
+    <StartupObject>Islet.App.Program</StartupObject>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
@@ -17,6 +19,7 @@
     <PackageReference Include="Serilog.Extensions.Hosting" />
     <PackageReference Include="Serilog.Sinks.File" />
     <PackageReference Include="WPF-UI" />
+    <PackageReference Include="Velopack" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
