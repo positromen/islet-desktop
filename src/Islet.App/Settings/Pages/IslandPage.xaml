@@ -142,23 +142,8 @@
         <ui:ToggleSwitch IsChecked="{Binding TakeFocus}" AutomationProperties.Name="Take keyboard focus when opened with Ctrl+Alt+I" />
       </ui:CardControl>
 
-      <ui:TextBlock Text="Modes" FontTypography="BodyStrong" Margin="0,16,0,8" />
-      <ui:TextBlock Text="A mode that's off isn't loaded and does no work." Style="{StaticResource Caption}" Margin="0,0,0,8" />
-      <ui:CardControl Icon="{ui:SymbolIcon MusicNote224}">
-        <ui:CardControl.Header><ui:TextBlock Text="Music" /></ui:CardControl.Header>
-        <ui:ToggleSwitch IsChecked="{Binding MusicOn}" AutomationProperties.Name="Music mode" />
-      </ui:CardControl>
-      <ui:CardControl Icon="{ui:SymbolIcon Options24}">
-        <ui:CardControl.Header><ui:TextBlock Text="Command center" /></ui:CardControl.Header>
-        <ui:ToggleSwitch IsChecked="{Binding ControlsOn}" AutomationProperties.Name="Command center mode" />
-      </ui:CardControl>
-      <ui:CardControl Icon="{ui:SymbolIcon Gauge24}">
-        <ui:CardControl.Header><ui:TextBlock Text="System status" /></ui:CardControl.Header>
-        <ui:ToggleSwitch IsChecked="{Binding StatusOn}" AutomationProperties.Name="System status mode" />
-      </ui:CardControl>
-      <ui:CardControl Icon="{ui:SymbolIcon CalendarLtr24}">
-        <ui:CardControl.Header><ui:TextBlock Text="Calendar" /></ui:CardControl.Header>
-        <ui:ToggleSwitch IsChecked="{Binding CalendarOn}" AutomationProperties.Name="Calendar mode" />
-      </ui:CardControl>
+      <ui:TextBlock Text="Tabs" FontTypography="BodyStrong" Margin="0,16,0,8" />
+      <ui:TextBlock Text="The island's tabs in your order. A hidden tab isn't loaded and does no work; one always stays." Style="{StaticResource Caption}" Margin="0,0,0,8" />
+      <StackPanel x:Name="TabRows" />
     </StackPanel>
 </Page>

@@ -9,11 +9,53 @@ public sealed partial class IslandPage : Page, IDisposable
 {
     private readonly IslandViewModel _viewModel;
 
+    private readonly ISettingsService _settings;
+
     public IslandPage(ISettingsService settings)
     {
+        _settings = settings;
         _viewModel = new IslandViewModel(settings);
         DataContext = _viewModel;
         InitializeComponent();
+        Loaded += (_, _) => BuildTabs();
+    }
+
+    // CUS-08 / CUS-09: every tab with show or hide and up or down; the island follows at once.
+    private void BuildTabs()
+    {
+        TabRows.Children.Clear();
+        var island = _settings.Current.Island;
+        var tabs = IslandTabs.Ordered(island.ModuleOrder);
+        for (var i = 0; i < tabs.Count; i++)
+        {
+            var tab = tabs[i];
+            var shown = !island.DisabledModules.Contains(tab.Id, StringComparer.OrdinalIgnoreCase);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            var up = new Wpf.Ui.Controls.Button { Content = "\u2191", IsEnabled = i > 0, Margin = new System.Windows.Thickness(0, 0, 4, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(up, $"Move {tab.Title} left");
+            up.Click += (_, _) => Change(s => s with { ModuleOrder = IslandTabs.Move(s.ModuleOrder, tab.Id, -1) });
+            var down = new Wpf.Ui.Controls.Button { Content = "\u2193", IsEnabled = i < tabs.Count - 1, Margin = new System.Windows.Thickness(0, 0, 12, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(down, $"Move {tab.Title} right");
+            down.Click += (_, _) => Change(s => s with { ModuleOrder = IslandTabs.Move(s.ModuleOrder, tab.Id, +1) });
+            var toggle = new Wpf.Ui.Controls.ToggleSwitch { IsChecked = shown };
+            System.Windows.Automation.AutomationProperties.SetName(toggle, $"Show the {tab.Title} tab");
+            toggle.Click += (_, _) => Change(s => s with { DisabledModules = IslandTabs.SetVisible(s.DisabledModules, tab.Id, toggle.IsChecked == true) });
+            buttons.Children.Add(up);
+            buttons.Children.Add(down);
+            buttons.Children.Add(toggle);
+            TabRows.Children.Add(new Wpf.Ui.Controls.CardControl
+            {
+                Header = new Wpf.Ui.Controls.TextBlock { Text = shown ? tab.Title : $"{tab.Title} (hidden)" },
+                Content = buttons,
+                Margin = new System.Windows.Thickness(0, 0, 0, 4),
+            });
+        }
+    }
+
+    private void Change(Func<IslandSettings, IslandSettings> change)
+    {
+        _settings.Update(s => s with { Island = change(s.Island) });
+        BuildTabs();
     }
 
     public void Dispose() => _viewModel.Dispose();
@@ -72,14 +114,6 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] public partial bool TakeFocus { get; set; }
 
-    [ObservableProperty] public partial bool MusicOn { get; set; }
-
-    [ObservableProperty] public partial bool ControlsOn { get; set; }
-
-    [ObservableProperty] public partial bool StatusOn { get; set; }
-
-    [ObservableProperty] public partial bool CalendarOn { get; set; }
-
     public bool IsCustomAccent => Accent == AccentSource.Custom;
 
     public void Dispose() => _settings.Changed -= OnChanged;
@@ -121,25 +155,6 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
     partial void OnTakeFocusChanged(bool value) => Save(i => i with { TakeFocusWithShortcut = value });
 
-    partial void OnMusicOnChanged(bool value) => SaveModule("music", value);
-
-    partial void OnControlsOnChanged(bool value) => SaveModule("controls", value);
-
-    partial void OnStatusOnChanged(bool value) => SaveModule("status", value);
-
-    partial void OnCalendarOnChanged(bool value) => SaveModule("calendar", value);
-
-    private void SaveModule(string id, bool on) => Save(i =>
-    {
-        var off = i.DisabledModules.Where(m => m != id).ToList();
-        if (!on)
-        {
-            off.Add(id);
-        }
-
-        return i with { DisabledModules = off };
-    });
-
     private void Save(Func<IslandSettings, IslandSettings> change)
     {
         if (!_applying)
@@ -167,10 +182,6 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         MinimalWhenMaximized = i.MinimalWhenMaximized;
         ReserveSpace = i.ReserveSpace;
         TakeFocus = i.TakeFocusWithShortcut;
-        MusicOn = !i.DisabledModules.Contains("music");
-        ControlsOn = !i.DisabledModules.Contains("controls");
-        StatusOn = !i.DisabledModules.Contains("status");
-        CalendarOn = !i.DisabledModules.Contains("calendar");
         _applying = false;
     }
 }

@@ -92,6 +92,9 @@ public sealed record IslandSettings
     /// <summary>Module ids that are switched off (CUS-09). Disabled modules aren't loaded.</summary>
     public IReadOnlyList<string> DisabledModules { get; set; } = [];
 
+    /// <summary>CUS-08: the owner's tab order (module ids); ids not listed keep their default place after these.</summary>
+    public IReadOnlyList<string> ModuleOrder { get; set; } = [];
+
     /// <summary>Per-display position, keyed by display device name.</summary>
     public IReadOnlyDictionary<string, IslandPosition> Positions { get; set; } = new Dictionary<string, IslandPosition>();
 
@@ -113,6 +116,7 @@ public sealed record IslandSettings
         && ReserveSpace == other.ReserveSpace && TakeFocusWithShortcut == other.TakeFocusWithShortcut
         && LastMode == other.LastMode
         && DisabledModules.SequenceEqual(other.DisabledModules)
+        && ModuleOrder.SequenceEqual(other.ModuleOrder)
         && Positions.Count == other.Positions.Count
         && Positions.All(p => other.Positions.TryGetValue(p.Key, out var o) && o == p.Value);
 

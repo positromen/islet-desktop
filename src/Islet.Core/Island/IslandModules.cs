@@ -38,13 +38,14 @@ public sealed class IslandModuleSet : IDisposable
     private readonly List<IIslandModule> _modules;
     private int _index;
 
-    public IslandModuleSet(IEnumerable<IslandModuleRegistration> registrations, IEnumerable<string> disabled, string? lastMode)
+    public IslandModuleSet(IEnumerable<IslandModuleRegistration> registrations, IEnumerable<string> disabled, string? lastMode, IReadOnlyList<string>? order = null)
     {
         ArgumentNullException.ThrowIfNull(registrations);
         var off = new HashSet<string>(disabled ?? [], StringComparer.OrdinalIgnoreCase);
         _modules = [.. registrations
             .Where(r => !off.Contains(r.Id))
-            .OrderBy(r => r.Order)
+            .OrderBy(r => IslandTabs.Rank(order, r.Id, r.Order))
+            .ThenBy(r => r.Order)
             .Select(r => r.Create())];
         _index = Math.Max(0, _modules.FindIndex(m => string.Equals(m.Id, lastMode, StringComparison.OrdinalIgnoreCase)));
         Current?.Activate();

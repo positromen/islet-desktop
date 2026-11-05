@@ -456,7 +456,7 @@ public sealed class IslandController : IslandHost, IDisposable
     /// <summary>CUS-09: modules are (re)built only when the disabled list changes; disabled ones aren't created.</summary>
     private void EnsureModules(IslandSettings island)
     {
-        var key = string.Join(',', island.DisabledModules.Order(StringComparer.Ordinal));
+        var key = string.Join(',', island.DisabledModules.Order(StringComparer.Ordinal)) + "|" + string.Join(',', island.ModuleOrder);
         if (_modules is not null && key == _modulesKey)
         {
             return;
@@ -464,7 +464,7 @@ public sealed class IslandController : IslandHost, IDisposable
 
         RemoveAll();
         _modules?.Dispose();
-        _modules = new IslandModuleSet(_catalog.Registrations, island.DisabledModules, island.LastMode);
+        _modules = new IslandModuleSet(_catalog.Registrations, island.DisabledModules, island.LastMode, island.ModuleOrder);
         foreach (var live in _modules.Modules.OfType<IIslandModuleUpdates>())
         {
             live.Updated += (_, _) =>

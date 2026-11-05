@@ -345,6 +345,11 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         all.Add(new("snip-cancel", "Capture", "Snip: cancel", () => ((App)System.Windows.Application.Current).StartSnip()?.Cancel()));
         all.Add(new("snip-rect", "Capture", "Snip: 300×200 px at 100,100 at once", () => ((App)System.Windows.Application.Current).StartSnip()?.FinishRegion(new Islet.Core.Island.PixelRect(100, 100, 400, 300))));
         all.Add(new("snip-freeform", "Capture", "Snip: a triangle at once", () => ((App)System.Windows.Application.Current).StartSnip(Islet.App.Capture.SnipMode.Freeform)?.FinishFreeform([new(100, 400), new(400, 400), new(250, 150)])));
+        all.Add(new("tabs-demo", "Settings", "Tabs: Tools first, Shelf hidden (tabs-reset undoes)", () =>
+            settings.Update(s => s with { Island = s.Island with { ModuleOrder = ["tools", "agents", "music"], DisabledModules = [.. s.Island.DisabledModules.Append("shelf").Distinct()] } })));
+        all.Add(new("tabs-reset", "Settings", "Tabs: default order, Shelf shown", () =>
+            settings.Update(s => s with { Island = s.Island with { ModuleOrder = [], DisabledModules = [.. s.Island.DisabledModules.Where(m => m != "shelf")] } })));
+        all.Add(new("island-settings", "Settings", "Open Settings → Island", () => ((App)System.Windows.Application.Current).ShowSettings(typeof(Islet.App.Settings.Pages.IslandPage))));
         all.Add(new("shortcuts-selftest", "Settings", "Shortcuts: move snip and back, check a taken chord", () => _ = ((App)System.Windows.Application.Current).ShortcutsSelfTestAsync()));
         all.Add(new("shortcuts-settings", "Settings", "Open Settings → Shortcuts", () => ((App)System.Windows.Application.Current).ShowSettings(typeof(Islet.App.Settings.Pages.ShortcutsPage))));
         all.Add(new("clipboard-settings", "Clipboard", "Open Settings → Clipboard", () => ((App)System.Windows.Application.Current).ShowSettings(typeof(Islet.App.Settings.Pages.ClipboardPage))));
