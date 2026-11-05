@@ -16,7 +16,7 @@ namespace Islet.App.Island.Modes;
 /// click opens one, a drag takes it out again, × removes it, and an image converts to another
 /// format (TLS-21). Send to phone comes with M10 (PHN-03).
 /// </summary>
-public sealed class ShelfModule(ShelfService shelf) : IIslandModule
+public sealed class ShelfModule(ShelfService shelf, Action<IReadOnlyList<string>> sendToPhone) : IIslandModule
 {
     public string Id => "shelf";
 
@@ -35,7 +35,7 @@ public sealed class ShelfModule(ShelfService shelf) : IIslandModule
         var n => string.Create(CultureInfo.CurrentCulture, $"{n} files on the shelf"),
     };
 
-    public object CreateExpandedView() => new ShelfView(shelf);
+    public object CreateExpandedView() => new ShelfView(shelf, sendToPhone);
 
     public void Activate()
     {
@@ -53,15 +53,17 @@ public sealed class ShelfView : DockPanel, IPaletteAware
     private static readonly FontFamily TextFont = new("Segoe UI Variable Text, Segoe UI");
 
     private readonly ShelfService _shelf;
+    private readonly Action<IReadOnlyList<string>> _sendToPhone;
     private readonly WrapPanel _tiles = new();
     private IslandPalette? _palette;
     private Point _dragStart;
     private ShelfItem? _converting;
     private string? _status;
 
-    public ShelfView(ShelfService shelf)
+    public ShelfView(ShelfService shelf, Action<IReadOnlyList<string>> sendToPhone)
     {
         _shelf = shelf;
+        _sendToPhone = sendToPhone;
         Margin = new Thickness(0, 10, 0, 0);
         LastChildFill = true;
         Loaded += (_, _) =>
@@ -164,6 +166,16 @@ public sealed class ShelfView : DockPanel, IPaletteAware
             var clear = Chip(p, "Clear", () => _shelf.Clear());
             DockPanel.SetDock(clear, Dock.Right);
             header.Children.Add(clear);
+
+            // PHN-03: every file on the shelf (folders stay) goes into one Send session.
+            var files = items.Where(i => System.IO.File.Exists(i.Path)).Select(i => i.Path).ToList();
+            if (files.Count > 0)
+            {
+                var send = Chip(p, "Send to phone", () => _sendToPhone(files));
+                send.Margin = new Thickness(0, 0, 6, 0);
+                DockPanel.SetDock(send, Dock.Right);
+                header.Children.Add(send);
+            }
         }
 
         header.Children.Add(new TextBlock

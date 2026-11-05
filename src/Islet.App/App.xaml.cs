@@ -496,7 +496,22 @@ public partial class App : Application, IShell
         () => _ = Services.GetRequiredService<Islet.App.Tools.VoiceMemoService>().ToggleAsync(),
         () => Services.GetRequiredService<Islet.App.Tools.VoiceMemoService>().Recording,
         () => FromIsland(ToggleMemos),
-        () => FromIsland(ToggleWallpaper));
+        () => FromIsland(ToggleWallpaper),
+        () => FromIsland(ReceiveFromPhone));
+
+    /// <summary>PHN-02: a session for the phone to send files to the PC.</summary>
+    public void ReceiveFromPhone() =>
+        Islet.App.Phone.PhoneWindow.Open(Services.GetRequiredService<Islet.App.Phone.PhoneService>(), Services.GetRequiredService<Islet.App.Island.IslandController>().Palette, Islet.Core.Phone.TransferDirection.Receive, []);
+
+    /// <summary>PHN-03: a session offering these files (from the shelf) for the phone to download.</summary>
+    public void SendToPhone(IReadOnlyList<string> paths)
+    {
+        var offered = paths
+            .Where(System.IO.File.Exists)
+            .Select((p, i) => new Islet.Platform.Phone.OfferedFile($"f{i}", p, System.IO.Path.GetFileName(p), new System.IO.FileInfo(p).Length))
+            .ToList();
+        Islet.App.Phone.PhoneWindow.Open(Services.GetRequiredService<Islet.App.Phone.PhoneService>(), Services.GetRequiredService<Islet.App.Island.IslandController>().Palette, Islet.Core.Phone.TransferDirection.Send, offered);
+    }
 
     /// <summary>TLS-20: the wallpaper picker.</summary>
     public void ToggleWallpaper() =>

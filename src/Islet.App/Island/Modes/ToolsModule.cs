@@ -17,7 +17,7 @@ using Islet.Core.Tools;
 namespace Islet.App.Island.Modes;
 
 /// <summary>What the Tools tiles start (App owns the overlays).</summary>
-public sealed record ToolsActions(Action Snip, Action Ocr, Action Colour, Action Draw, Action Clipboard, Action KeepAwake, Func<bool> KeepingAwake, Action Close, Action Memo, Func<bool> MemoRecording, Action Memos, Action Wallpaper);
+public sealed record ToolsActions(Action Snip, Action Ocr, Action Colour, Action Draw, Action Clipboard, Action KeepAwake, Func<bool> KeepingAwake, Action Close, Action Memo, Func<bool> MemoRecording, Action Memos, Action Wallpaper, Action Phone);
 
 /// <summary>
 /// TLS-13 to 16 and 23 to 25: the Tools mode. One box: an app or Settings page to open (Ctrl+Alt+L
@@ -333,6 +333,7 @@ public sealed class ToolsView : StackPanel, IPaletteAware
             ("\uE720", _actions.MemoRecording() ? "Stop memo" : "Memo", _actions.Memo),
             ("\uE768", "Memos", _actions.Memos),
             ("\uEB9F", "Wallpaper", _actions.Wallpaper),
+            ("\uE772", "Phone", _actions.Phone),
         })
         {
             _tiles.Children.Add(Tile(p, glyph, label, act));
