@@ -305,6 +305,18 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         }));
         all.Add(new("phone-receive", "Phone", "Phone: start a receive session (window, QR, PIN)", () => ((App)System.Windows.Application.Current).ReceiveFromPhone()));
         all.Add(new("phone-stop", "Phone", "Phone: stop the session", () => Islet.App.Phone.PhoneWindow.Shown?.Close()));
+        all.Add(new("usage-snapshot", "Agents", "Open the Claude usage window and save it as islet-usage.png in TEMP", () =>
+        {
+            ((App)System.Windows.Application.Current).OpenUsage();
+            var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
+            wait.Tick += (_, _) =>
+            {
+                wait.Stop();
+                Islet.App.Agents.ClaudeUsageWindow.Shown?.SaveImage(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "islet-usage.png"));
+            };
+            wait.Start();
+        }));
+        all.Add(new("usage-open", "Agents", "Open the Claude usage window", () => ((App)System.Windows.Application.Current).OpenUsage()));
         all.Add(new("usage-report", "Agents", "Log Claude Code usage today and 7 days (totals only)", () => ((App)System.Windows.Application.Current).UsageReport()));
         all.Add(new("memory-report", null, "Log a memory report (private, managed, largest modules)", () => MemoryReport(logger)));
         all.Add(new("link-preview-selftest", "Clipboard", "Link previews: fetch two public pages, refuse a router address", () => _ = ((App)System.Windows.Application.Current).LinkPreviewSelfTestAsync()));

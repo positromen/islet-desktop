@@ -27,6 +27,12 @@ public sealed record UsageDay(DateOnly Day, UsageTotals Totals);
 /// </summary>
 public sealed record UsageSummary(UsageTotals Today, UsageTotals Week, IReadOnlyList<UsageDay> Days, IReadOnlyList<(string Model, UsageTotals Totals)> ByModel, IReadOnlyList<(string Project, UsageTotals Totals)> ByProject)
 {
+    /// <summary>The split by model over the last seven days only.</summary>
+    public IReadOnlyList<(string Model, UsageTotals Totals)> WeekByModel { get; init; } = [];
+
+    /// <summary>The split by project over the last seven days only.</summary>
+    public IReadOnlyList<(string Project, UsageTotals Totals)> WeekByProject { get; init; } = [];
+
     public static UsageSummary Build(IEnumerable<UsageReply> replies, PriceTable prices, DateTimeOffset now, TimeZoneInfo zone, int days = 30)
     {
         ArgumentNullException.ThrowIfNull(replies);
@@ -38,6 +44,8 @@ public sealed record UsageSummary(UsageTotals Today, UsageTotals Week, IReadOnly
         var byDay = new Dictionary<DateOnly, UsageTotals>();
         var byModel = new Dictionary<string, UsageTotals>(StringComparer.Ordinal);
         var byProject = new Dictionary<string, UsageTotals>(StringComparer.OrdinalIgnoreCase);
+        var weekByModel = new Dictionary<string, UsageTotals>(StringComparer.Ordinal);
+        var weekByProject = new Dictionary<string, UsageTotals>(StringComparer.OrdinalIgnoreCase);
         var todayTotals = UsageTotals.Empty;
         var week = UsageTotals.Empty;
         foreach (var reply in replies)
@@ -55,6 +63,8 @@ public sealed record UsageSummary(UsageTotals Today, UsageTotals Week, IReadOnly
             if (day >= weekStart)
             {
                 week = week.Add(reply, cost);
+                weekByModel[reply.Model] = weekByModel.GetValueOrDefault(reply.Model, UsageTotals.Empty).Add(reply, cost);
+                weekByProject[reply.Project] = weekByProject.GetValueOrDefault(reply.Project, UsageTotals.Empty).Add(reply, cost);
             }
 
             if (day == today)
@@ -67,9 +77,17 @@ public sealed record UsageSummary(UsageTotals Today, UsageTotals Week, IReadOnly
             todayTotals,
             week,
             [.. Enumerable.Range(0, days).Select(i => first.AddDays(i)).Select(d => new UsageDay(d, byDay.GetValueOrDefault(d, UsageTotals.Empty)))],
-            [.. byModel.OrderByDescending(m => m.Value.Cost).ThenByDescending(m => m.Value.Tokens).Select(m => (m.Key, m.Value))],
-            [.. byProject.OrderByDescending(m => m.Value.Tokens).Select(m => (m.Key, m.Value))]);
+            Ranked(byModel),
+            Ranked(byProject))
+        {
+            WeekByModel = Ranked(weekByModel),
+            WeekByProject = Ranked(weekByProject),
+        };
     }
+
+    // Most costly first; tokens break ties (and order unpriced models).
+    private static List<(string, UsageTotals)> Ranked(Dictionary<string, UsageTotals> totals) =>
+        [.. totals.OrderByDescending(t => t.Value.Cost).ThenByDescending(t => t.Value.Tokens).Select(t => (t.Key, t.Value))];
 
     /// <summary>"48.2M", "512K", "900".</summary>
     public static string Tokens(long n) => n switch

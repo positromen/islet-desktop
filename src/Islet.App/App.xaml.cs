@@ -590,6 +590,9 @@ public partial class App : Application, IShell
             plain?.Preview.Title ?? "none", plainMs, rich?.Preview.Title is null ? "none" : "found", rich?.Image is not null, local is null);
     }
 
+    /// <summary>ANL-01: the Claude usage window (from the Agents tab's usage line).</summary>
+    public void OpenUsage() => Islet.App.Agents.ClaudeUsageWindow.Open(Services.GetRequiredService<Islet.App.Agents.UsageTracker>());
+
     /// <summary>Dev: logs today's and the week's Claude Code totals (numbers only).</summary>
     public void UsageReport()
     {

@@ -172,15 +172,22 @@ public sealed class AgentsView : StackPanel, IPaletteAware
         // AGT-20/21/22: Claude Code tokens and their API-equivalent value (not money spent on a subscription).
         if (_tokens.Summary is { } summary)
         {
-            block.Children.Add(new TextBlock
+            var line = new TextBlock
             {
                 Text = $"Today {UsageSummary.Tokens(summary.Today.Tokens)} tokens · {UsageSummary.Money(summary.Today.Cost)}   ·   7 days {UsageSummary.Money(summary.Week.Cost)}",
                 FontFamily = TextFont,
                 FontSize = 12,
                 Foreground = p.TextSecondary,
                 Margin = new Thickness(0, block.Children.Count == 0 ? 0 : 10, 0, 0),
-                ToolTip = $"API-equivalent at list prices as of {_tokens.Prices.AsOf}, from Claude Code's own logs on this PC. On a subscription this isn't money spent.",
-            });
+                ToolTip = $"API-equivalent at list prices as of {_tokens.Prices.AsOf}, from Claude Code's own logs on this PC. On a subscription this isn't money spent. Click for charts.",
+                Cursor = Cursors.Hand,
+            };
+            line.MouseLeftButtonDown += (_, e) =>
+            {
+                e.Handled = true; // Not a click on the island itself.
+                ((App)Application.Current).OpenUsage();
+            };
+            block.Children.Add(line);
         }
 
         if (block.Children.Count == 0)
