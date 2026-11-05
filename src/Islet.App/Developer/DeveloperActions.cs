@@ -248,6 +248,8 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         }
 
         // Pet v2: each event in the trigger table, without the pointer or a real agent.
+        all.Add(new("pet-pip", "Pet character", "Pip (for screenshots)", () => settings.Update(s => s with { Pet = s.Pet with { Character = Islet.Core.Pet.SpriteClips.Pip } })));
+        all.Add(new("pet-shinchan", "Pet character", "Shin-chan", () => settings.Update(s => s with { Pet = s.Pet with { Character = Islet.Core.Pet.SpriteClips.ShinChan } })));
         all.Add(new("pet-click", "Pet event", "Click", () => pet.FakeTap(false)));
         all.Add(new("pet-double-click", "Pet event", "Double-click", () => pet.FakeTap(true)));
         all.Add(new("pet-sleep", "Pet event", "Fall asleep", () => pet.FakeSleep(true)));

@@ -15,7 +15,7 @@ using Islet.Core.Pet;
 namespace Islet.App.Island.Modes;
 
 /// <summary>
-/// The prototype's "Shin" tab: the moods Shin-chan shows for what the island announces, as tiles.
+/// The Pet tab (the prototype called it "Shin"): the moods the pet shows for what the island announces, as tiles.
 /// Tap one and the real pet on the taskbar wears it for a few seconds; the tile of the pose he
 /// shows now is ringed.
 /// </summary>
@@ -23,7 +23,7 @@ public sealed class PetModule(Func<PetController> pet) : IIslandModule
 {
     public string Id => "pet";
 
-    public string Title => "Shin";
+    public string Title => "Pet";
 
     public string Glyph => "";
 
