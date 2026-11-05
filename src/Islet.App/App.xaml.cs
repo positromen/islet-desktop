@@ -495,7 +495,12 @@ public partial class App : Application, IShell
         () => Services.GetRequiredService<Islet.App.Island.IslandController>().CloseAll(),
         () => _ = Services.GetRequiredService<Islet.App.Tools.VoiceMemoService>().ToggleAsync(),
         () => Services.GetRequiredService<Islet.App.Tools.VoiceMemoService>().Recording,
-        () => FromIsland(ToggleMemos));
+        () => FromIsland(ToggleMemos),
+        () => FromIsland(ToggleWallpaper));
+
+    /// <summary>TLS-20: the wallpaper picker.</summary>
+    public void ToggleWallpaper() =>
+        Islet.App.Tools.WallpaperWindow.Toggle(Services.GetRequiredService<Islet.App.Island.IslandController>().Palette);
 
     /// <summary>Dev: a 2 s tone encoded to a memo (no microphone), so the list has a real M4A.</summary>
     public static async Task MemoSampleAsync()

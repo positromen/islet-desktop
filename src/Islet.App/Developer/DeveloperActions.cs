@@ -273,6 +273,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         }));
         all.Add(new("memo-sample", "Tools", "Voice memos: add a 2 s tone as a memo (no microphone)", () => _ = App.MemoSampleAsync()));
         all.Add(new("memo-selftest", "Tools", "Voice memos: rename and delete the sample", () => ((App)System.Windows.Application.Current).MemoSelfTest()));
+        all.Add(new("wallpaper-open", "Tools", "Wallpaper: open or close the picker", () => ((App)System.Windows.Application.Current).ToggleWallpaper()));
         all.Add(new("memos-open", "Tools", "Voice memos: open or close the window", () => ((App)System.Windows.Application.Current).ToggleMemos()));
         all.Add(new("shelf-clear", "Shelf", "Clear the shelf", () => ((App)System.Windows.Application.Current).ShelfClear()));
         all.Add(new("launcher-demo", "Tools", "Launcher: show the results for \"note\" (no keyboard taken)", () =>
