@@ -12,6 +12,9 @@
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Launcher\settings-catalog.json" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Islet.Core.Tests" />
   </ItemGroup>
 </Project>

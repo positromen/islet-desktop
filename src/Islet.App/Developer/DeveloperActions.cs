@@ -257,6 +257,19 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         all.Add(new("awake-30", "Tools", "Keep awake for 30 minutes", () => ((App)System.Windows.Application.Current).KeepAwakeFor(TimeSpan.FromMinutes(30))));
         all.Add(new("awake-off", "Tools", "Keep awake: off", () => ((App)System.Windows.Application.Current).KeepAwakeFor(null)));
         all.Add(new("draw-selftest", "Tools", "Draw: open, one stroke, close", () => _ = ((App)System.Windows.Application.Current).DrawSelfTestAsync()));
+        all.Add(new("launcher-selftest", "Tools", "Launcher: Ctrl+Alt+L path, find and open Notepad, close it (after 20 s idle)", () => _ = ((App)System.Windows.Application.Current).LauncherSelfTestAsync()));
+        all.Add(new("launcher-demo", "Tools", "Launcher: show the results for \"note\" (no keyboard taken)", () =>
+        {
+            island.Open("tools", pin: true);
+            var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+            wait.Tick += (_, _) =>
+            {
+                wait.Stop();
+                Islet.App.Island.Modes.ToolsView.Shown?.SearchFor("note");
+            };
+            wait.Start();
+        }));
+        all.Add(new("launcher-open", "Tools", "Launcher: open it like Ctrl+Alt+L", () => ((App)System.Windows.Application.Current).OpenLauncher()));
         all.Add(new("tools-keyboard-selftest", "Tools", "Tools box: take the keyboard and give it back (after 20 s idle)", () => _ = ((App)System.Windows.Application.Current).ToolsKeyboardSelfTestAsync()));
         all.Add(new("pick-50-50", "Tools", "Colour picker: the pixel at 50,50", () => ((App)System.Windows.Application.Current).PickColorAt(50, 50)));
         all.Add(new("ocr-selftest", "Capture", "OCR: read a rendered line (logs match or not)", () => _ = App.OcrSelfTestAsync()));

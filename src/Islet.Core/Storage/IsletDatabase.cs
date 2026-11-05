@@ -42,6 +42,7 @@ public sealed class IsletDatabase(
         Islet.Core.History.ActivityHistory.Migration,
         Islet.Core.Clipboard.ClipboardStore.Migration,
         Islet.Core.Launcher.LaunchHistory.Migration,
+        Islet.Core.Shelf.ShelfStore.Migration,
     ];
 
     private readonly List<StorageMigration> _migrations = Validate(migrations ?? BuiltIn);

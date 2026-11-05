@@ -37,6 +37,9 @@ public sealed record KeyChord(KeyModifiers Modifiers, int Key)
     /// <summary>TLS-12: draw on screen.</summary>
     public static KeyChord Draw { get; } = Parse("Ctrl+Alt+D");
 
+    /// <summary>TLS-23: the launcher (the Tools box with the keyboard). Ctrl+Alt+Space is taken on the owner's PC.</summary>
+    public static KeyChord Launcher { get; } = Parse("Ctrl+Alt+L");
+
     /// <summary>TLS-19: keep-awake on or off.</summary>
     public static KeyChord KeepAwake { get; } = Parse("Ctrl+Alt+K");
 

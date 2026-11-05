@@ -151,6 +151,7 @@ public partial class App : Application, IShell
             Services.GetRequiredService<IslandController>().Start();
             Services.GetRequiredService<Islet.App.Pet.PetController>().Start();
             Services.GetRequiredService<Islet.App.Pet.PetReactions>().Start();
+            Services.GetRequiredService<Islet.App.Launcher.LauncherService>().Start();
             Services.GetRequiredService<Islet.App.Controls.AudioControls>().Start();
             Services.GetRequiredService<Islet.App.Controls.BrightnessControls>().Start();
             Services.GetRequiredService<Islet.App.Controls.PowerControls>().Start();
@@ -343,6 +344,76 @@ public partial class App : Application, IShell
         Log.Information("Tools keyboard self-test: view {View}, took {Took}, kept {Kept}, focus back {Back}", view is not null, took, kept, back);
     }
 
+    /// <summary>
+    /// TLS-23: Ctrl+Alt+L opens the island on Tools with the box holding the keyboard; pressed again
+    /// it closes. Not pinned, so a click elsewhere closes it too.
+    /// </summary>
+    public void OpenLauncher()
+    {
+        var island = Services.GetRequiredService<Islet.App.Island.IslandController>();
+        if (Islet.App.Island.Modes.ToolsView.Shown is { HasKeyboard: true })
+        {
+            island.CloseAll();
+            return;
+        }
+
+        island.Open("tools");
+
+        // The view appears with the expand animation; give it the keyboard once it's on screen.
+        var tries = 0;
+        var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        wait.Tick += (_, _) =>
+        {
+            if ((Islet.App.Island.Modes.ToolsView.Shown is { IsVisible: true } view && view.FocusForSearch()) || ++tries > 30)
+            {
+                wait.Stop();
+            }
+        };
+        wait.Start();
+    }
+
+    /// <summary>
+    /// The launcher end to end: Ctrl+Alt+L's path, "notepad" ranks Notepad first, it opens, and the
+    /// Notepad it opened is closed again (never one the owner had open). Runs only after 20 s idle.
+    /// </summary>
+    public async Task LauncherSelfTestAsync()
+    {
+        if (Islet.Platform.Input.UserInput.IdleFor() < TimeSpan.FromSeconds(20))
+        {
+            Log.Information("Launcher self-test skipped: the owner is active");
+            return;
+        }
+
+        var launcher = Services.GetRequiredService<Islet.App.Launcher.LauncherService>();
+        var started = DateTime.Now;
+        var opened = System.Diagnostics.Stopwatch.StartNew();
+        OpenLauncher();
+        while (Islet.App.Island.Modes.ToolsView.Shown is not { HasKeyboard: true } && opened.ElapsedMilliseconds < 2000)
+        {
+            await Task.Delay(20);
+        }
+
+        var focusMs = opened.ElapsedMilliseconds;
+        var view = Islet.App.Island.Modes.ToolsView.Shown;
+        var focused = view?.HasKeyboard ?? false;
+        var search = System.Diagnostics.Stopwatch.StartNew();
+        var names = view?.SearchFor("notepad") ?? [];
+        var searchMs = search.Elapsed.TotalMilliseconds;
+        var top = names.Count > 0 ? names[0] : null;
+        var launched = top == "Notepad" && launcher.Search("notepad", 1) is [var first] && launcher.Launch(first.Entry);
+        Services.GetRequiredService<Islet.App.Island.IslandController>().CloseAll();
+        System.Diagnostics.Process? notepad = null;
+        for (var i = 0; i < 40 && notepad is null && launched; i++)
+        {
+            await Task.Delay(100);
+            notepad = System.Diagnostics.Process.GetProcessesByName("Notepad").FirstOrDefault(p => { try { return p.StartTime >= started; } catch (InvalidOperationException) { return false; } catch (System.ComponentModel.Win32Exception) { return false; } });
+        }
+
+        notepad?.Kill();
+        Log.Information("Launcher self-test: {Apps} apps indexed, keyboard {Focused} after {FocusMs} ms, search {SearchMs:0.0} ms, top result {Top}, Notepad started {Started}",
+            launcher.AppCount, focused, focusMs, searchMs, top == "Notepad" ? "Notepad" : "something else", notepad is not null);
+    }
+
     /// <summary>The Tools mode's tiles: the island closes first so it isn't in the frozen screen.</summary>
     public Islet.App.Island.Modes.ToolsActions ToolsActions() => new(
         () => FromIsland(() => StartSnip()),
@@ -351,7 +422,8 @@ public partial class App : Application, IShell
         () => FromIsland(() => Services.GetRequiredService<Islet.App.Tools.DrawSession>().Toggle()),
         () => FromIsland(ToggleClipboard),
         () => Services.GetRequiredService<Islet.App.Tools.KeepAwakeService>().Toggle(),
-        () => Services.GetRequiredService<Islet.App.Tools.KeepAwakeService>().On);
+        () => Services.GetRequiredService<Islet.App.Tools.KeepAwakeService>().On,
+        () => Services.GetRequiredService<Islet.App.Island.IslandController>().CloseAll());
 
     private void FromIsland(Action action)
     {
@@ -673,6 +745,7 @@ public partial class App : Application, IShell
             ("shortcut.color", "Shortcut: colour picker", KeyChord.ColorPicker, () => Services.GetRequiredService<Islet.App.Tools.ColorPickerService>().Start()),
             ("shortcut.draw", "Shortcut: draw on screen", KeyChord.Draw, () => Services.GetRequiredService<Islet.App.Tools.DrawSession>().Toggle()),
             ("shortcut.keep-awake", "Shortcut: keep-awake", KeyChord.KeepAwake, () => Services.GetRequiredService<Islet.App.Tools.KeepAwakeService>().Toggle()),
+            ("shortcut.launcher", "Shortcut: launcher", KeyChord.Launcher, OpenLauncher),
         };
         if (AppInfo.IsDebugBuild)
         {

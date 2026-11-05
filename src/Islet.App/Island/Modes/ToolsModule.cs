@@ -6,23 +6,26 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Islet.App.Launcher;
 using Islet.App.Themes;
 using Islet.App.Tools;
 using Islet.Core.Color;
 using Islet.Core.Island;
+using Islet.Core.Launcher;
 using Islet.Core.Tools;
 
 namespace Islet.App.Island.Modes;
 
 /// <summary>What the Tools tiles start (App owns the overlays).</summary>
-public sealed record ToolsActions(Action Snip, Action Ocr, Action Colour, Action Draw, Action Clipboard, Action KeepAwake, Func<bool> KeepingAwake);
+public sealed record ToolsActions(Action Snip, Action Ocr, Action Colour, Action Draw, Action Clipboard, Action KeepAwake, Func<bool> KeepingAwake, Action Close);
 
 /// <summary>
-/// TLS-13 to 16: the Tools mode. One box: a sum, a conversion ("5 km in mi", "100 usd in inr")
-/// or any text for a QR code; the answer copies with a click. Tiles start the screen tools, and
-/// the last picked colours copy in any format.
+/// TLS-13 to 16 and 23 to 25: the Tools mode. One box: an app or Settings page to open (Ctrl+Alt+L
+/// opens it with the keyboard), a sum, a conversion ("5 km in mi", "100 usd in inr") or any text
+/// for a QR code; the answer copies with a click. Tiles start the screen tools, and the last
+/// picked colours copy in any format.
 /// </summary>
-public sealed class ToolsModule(ToolsActions actions, CurrencyService currency, ColorPickerService colours) : IIslandModule
+public sealed class ToolsModule(ToolsActions actions, CurrencyService currency, ColorPickerService colours, LauncherService launcher) : IIslandModule
 {
     public string Id => "tools";
 
@@ -35,9 +38,9 @@ public sealed class ToolsModule(ToolsActions actions, CurrencyService currency, 
     // Room for two rows of tiles at the owner's narrowest island.
     public double ExpandedHeight => 310;
 
-    public string PeekSummary => "Calculate, convert, snip, OCR, pick a colour";
+    public string PeekSummary => "Open apps, calculate, convert, snip, OCR";
 
-    public object CreateExpandedView() => new ToolsView(actions, currency, colours);
+    public object CreateExpandedView() => new ToolsView(actions, currency, colours, launcher);
 
     public void Activate()
     {
@@ -58,6 +61,7 @@ public sealed class ToolsView : StackPanel, IPaletteAware
     private readonly ToolsActions _actions;
     private readonly CurrencyService _currency;
     private readonly ColorPickerService _colours;
+    private readonly LauncherService _launcher;
     private readonly TextBox _input = new();
     private readonly TextBlock _answer = new() { FontFamily = DisplayFont, FontSize = 20, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _note = new() { FontFamily = TextFont, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
@@ -65,17 +69,22 @@ public sealed class ToolsView : StackPanel, IPaletteAware
     private readonly Image _qr = new() { Width = 96, Height = 96, Visibility = Visibility.Collapsed };
     private readonly WrapPanel _tiles = new();
     private readonly StackPanel _swatches = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+    private readonly StackPanel _results = new() { Margin = new Thickness(0, 4, 0, 0), Visibility = Visibility.Collapsed };
+    private readonly Border _qrChip = new();
+    private List<RankedEntry> _matches = [];
+    private int _selected;
     private IslandPalette? _palette;
     private string? _result;
     private int _version;
     private Window? _focusWindow;
     private nint _returnTo;
 
-    public ToolsView(ToolsActions actions, CurrencyService currency, ColorPickerService colours)
+    public ToolsView(ToolsActions actions, CurrencyService currency, ColorPickerService colours, LauncherService launcher)
     {
         _actions = actions;
         _currency = currency;
         _colours = colours;
+        _launcher = launcher;
         Margin = new Thickness(0, 10, 0, 0);
         _input.TextChanged += (_, _) => _ = UpdateAsync();
 
@@ -84,9 +93,26 @@ public sealed class ToolsView : StackPanel, IPaletteAware
         _input.PreviewMouseLeftButtonDown += (_, _) => TakeKeyboard();
         _input.PreviewKeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape)
+            switch (e.Key)
             {
-                GiveBackKeyboard(returnFocus: true, "Esc");
+                case Key.Escape:
+                    GiveBackKeyboard(returnFocus: true, "Esc");
+                    break;
+                case Key.Down or Key.Up when _matches.Count > 0:
+                    _selected = (_selected + (e.Key == Key.Down ? 1 : _matches.Count - 1)) % _matches.Count;
+                    BuildResults();
+                    e.Handled = true;
+                    break;
+                case Key.Enter when _matches.Count > 0:
+                    Launch(_matches[_selected].Entry);
+                    e.Handled = true;
+                    break;
+                case Key.Enter when _result is { } answer:
+                    _note.Text = ColorPickerService.Copy(answer) ? "Copied" : _note.Text;
+                    e.Handled = true;
+                    break;
+                default:
+                    break;
             }
         };
         IsVisibleChanged += (_, e) =>
@@ -96,7 +122,7 @@ public sealed class ToolsView : StackPanel, IPaletteAware
                 GiveBackKeyboard(returnFocus: true, "hidden");
             }
         };
-        System.Windows.Automation.AutomationProperties.SetName(_input, "Calculate or convert");
+        System.Windows.Automation.AutomationProperties.SetName(_input, "Search apps, calculate or convert");
         Loaded += (_, _) =>
         {
             _colours.Changed += OnColours;
@@ -115,6 +141,22 @@ public sealed class ToolsView : StackPanel, IPaletteAware
 
     /// <summary>The Tools view on screen, if any (the dev self-test).</summary>
     public static ToolsView? Shown { get; private set; }
+
+    /// <summary>Ctrl+Alt+L: the box takes the keyboard, its old text selected so typing replaces it.</summary>
+    public bool FocusForSearch()
+    {
+        _launcher.Opened();
+        var taken = TakeKeyboard();
+        _input.SelectAll();
+        return taken;
+    }
+
+    /// <summary>For the dev self-test: types <paramref name="text"/> and returns the results' names.</summary>
+    public IReadOnlyList<string> SearchFor(string text)
+    {
+        _input.Text = text;
+        return [.. _matches.Select(m => m.Entry.Name)];
+    }
 
     /// <summary>For the dev self-test: whether the box has the keyboard.</summary>
     public bool HasKeyboard => _input.IsKeyboardFocused && _focusWindow is { } w && Islet.Platform.Windows.Focus.Foreground() == new WindowInteropHelper(w).Handle;
@@ -229,13 +271,27 @@ public sealed class ToolsView : StackPanel, IPaletteAware
         };
         DockPanel.SetDock(_copy, Dock.Right);
         DockPanel.SetDock(_qr, Dock.Right);
+        _qrChip.Child = new TextBlock { Text = "QR code", FontFamily = TextFont, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = p.TextPrimary, VerticalAlignment = VerticalAlignment.Center };
+        _qrChip.Background = p.Raised;
+        _qrChip.CornerRadius = new CornerRadius(13);
+        _qrChip.Padding = new Thickness(12, 4, 12, 4);
+        _qrChip.Cursor = Cursors.Hand;
+        _qrChip.Visibility = Visibility.Collapsed;
+        _qrChip.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            ShowQr();
+        };
+        DockPanel.SetDock(_qrChip, Dock.Right);
         answer.Children.Add(_copy);
+        answer.Children.Add(_qrChip);
         answer.Children.Add(_qr);
         var line = new StackPanel { Orientation = Orientation.Horizontal };
         line.Children.Add(_answer);
         line.Children.Add(_note);
         answer.Children.Add(line);
         Children.Add(answer);
+        Children.Add(_results);
 
         _tiles.Margin = new Thickness(0, 10, 0, 0);
         _tiles.Children.Clear();
@@ -314,6 +370,9 @@ public sealed class ToolsView : StackPanel, IPaletteAware
         _qr.Visibility = Visibility.Collapsed;
         _note.Text = string.Empty;
         _result = null;
+        _matches = text.Length == 0 || Calculator.LooksLikeMath(text) ? [] : _launcher.Search(text, max: 4); // Four rows fit the island.
+        _selected = 0;
+        BuildResults();
         if (text.Length == 0)
         {
             Show(null, null);
@@ -364,7 +423,77 @@ public sealed class ToolsView : StackPanel, IPaletteAware
             return;
         }
 
-        Show(null, "Press QR for a code of this text");
+        Show(null, _matches.Count == 0 ? "No app by that name" : null);
+    }
+
+    // TLS-23: the matching apps replace the tiles; the selected one opens with Enter, any with a click.
+    private void BuildResults()
+    {
+        _results.Children.Clear();
+        var any = _matches.Count > 0;
+        _results.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        _tiles.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
+        _swatches.Visibility = _tiles.Visibility;
+        if (!any || _palette is not { } p)
+        {
+            return;
+        }
+
+        for (var i = 0; i < _matches.Count; i++)
+        {
+            var entry = _matches[i].Entry;
+            var row = new DockPanel { LastChildFill = true };
+            var kind = new TextBlock
+            {
+                Text = entry.Kind switch { AppKind.Packaged => "Store app", AppKind.Setting => "Settings", _ => "App" },
+                FontFamily = TextFont,
+                FontSize = 11,
+                Foreground = p.TextSecondary,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(8, 0, 0, 0),
+            };
+            DockPanel.SetDock(kind, Dock.Right);
+            row.Children.Add(kind);
+            FrameworkElement icon = _launcher.Icon(entry) is { } image
+                ? new Image { Source = image, Width = 22, Height = 22 }
+                : new TextBlock { Text = "\uE9E9", FontFamily = IslandFonts.Icons, FontSize = 17, Foreground = p.TextPrimary, Width = 22, TextAlignment = TextAlignment.Center };
+            icon.VerticalAlignment = VerticalAlignment.Center;
+            icon.Margin = new Thickness(0, 0, 10, 0);
+            DockPanel.SetDock(icon, Dock.Left);
+            row.Children.Add(icon);
+            row.Children.Add(new TextBlock { Text = entry.Name, FontFamily = TextFont, FontSize = 13.5, Foreground = p.TextPrimary, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+            var item = new Border
+            {
+                Child = row,
+                Height = 36,
+                Padding = new Thickness(10, 0, 10, 0),
+                CornerRadius = new CornerRadius(12),
+                Background = i == _selected ? p.Raised : Brushes.Transparent,
+                Cursor = Cursors.Hand,
+            };
+            System.Windows.Automation.AutomationProperties.SetName(item, entry.Name);
+            item.MouseLeftButtonDown += (_, e) =>
+            {
+                e.Handled = true;
+                Launch(entry);
+            };
+            _results.Children.Add(item);
+        }
+    }
+
+    // The started app takes the foreground, so the keyboard isn't handed back to the old one.
+    private void Launch(AppEntry entry)
+    {
+        GiveBackKeyboard(returnFocus: false, "launched");
+        if (_launcher.Launch(entry))
+        {
+            _input.Text = string.Empty;
+            _actions.Close();
+        }
+        else
+        {
+            _note.Text = "Couldn't open that";
+        }
     }
 
     private void Show(string? answer, string? note)
@@ -373,6 +502,7 @@ public sealed class ToolsView : StackPanel, IPaletteAware
         _answer.Text = answer ?? string.Empty;
         _note.Text = note ?? string.Empty;
         _copy.Visibility = answer is null ? Visibility.Collapsed : Visibility.Visible;
+        _qrChip.Visibility = answer is null && _input.Text.Trim().Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // TLS-16: a QR of the box's text, or of the clipboard's when the box is empty; the PNG is copied.
@@ -414,7 +544,7 @@ public sealed class ToolsView : StackPanel, IPaletteAware
         border.SetValue(Border.CornerRadiusProperty, new CornerRadius(14));
         var grid = new FrameworkElementFactory(typeof(Grid));
         var hint = new FrameworkElementFactory(typeof(TextBlock), "Hint");
-        hint.SetValue(TextBlock.TextProperty, "2+2, 5 km in mi, 100 usd in inr, or text for a QR");
+        hint.SetValue(TextBlock.TextProperty, "Search apps, or 2+2, 5 km in mi, 100 usd in inr");
         hint.SetValue(TextBlock.ForegroundProperty, p.TextSecondary);
         hint.SetValue(MarginProperty, new Thickness(14, 0, 0, 0));
         hint.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);

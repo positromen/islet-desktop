@@ -135,3 +135,6 @@ IEnumShellItems
 BHID_EnumItems
 SIGDN
 AllowSetForegroundWindow
+IShellItemImageFactory
+GetObject
+BITMAP
