@@ -14,7 +14,6 @@ using Islet.App.Tray;
 using Islet.Core;
 using Islet.Core.Capabilities;
 using Islet.Core.Diagnostics;
-using Islet.Core.Input;
 using Islet.Core.Settings;
 using Islet.Core.Startup;
 using Islet.Core.Storage;
@@ -590,6 +589,24 @@ public partial class App : Application, IShell
             plain?.Preview.Title ?? "none", plainMs, rich?.Preview.Title is null ? "none" : "found", rich?.Image is not null, local is null);
     }
 
+    /// <summary>Dev: moves snip to Ctrl+Alt+Shift+X and back, and checks that HP's Ctrl+Alt+S reads as taken.</summary>
+    public async Task ShortcutsSelfTestAsync()
+    {
+        var settings = Services.GetRequiredService<ISettingsService>();
+        var hotkeys = Services.GetRequiredService<GlobalHotkeys>();
+        var registry = Services.GetRequiredService<ICapabilityRegistry>();
+        var before = settings.Current.Shortcuts;
+        settings.Update(s => s with { Shortcuts = new Islet.Core.Settings.ShortcutSettings { Chords = new Dictionary<string, string>(s.Shortcuts.Chords) { ["shortcut.snip"] = "Ctrl+Alt+Shift+X" } } });
+        await RegisterShortcutsAsync();
+        var moved = registry.Get("shortcut.snip")?.Reason;
+        var oldFree = await hotkeys.IsFreeAsync(Islet.Core.Input.KeyChord.Parse("Ctrl+Alt+X"));
+        var hpFree = await hotkeys.IsFreeAsync(Islet.Core.Input.KeyChord.Parse("Ctrl+Alt+S"));
+        settings.Update(s => s with { Shortcuts = before });
+        await RegisterShortcutsAsync();
+        Log.Information("Shortcuts self-test: moved -> {Moved}; old chord free while moved {OldFree}; Ctrl+Alt+S free {HpFree}; restored -> {Restored}",
+            moved, oldFree, hpFree, registry.Get("shortcut.snip")?.Reason);
+    }
+
     /// <summary>ANL-01: the Claude usage window (from the Agents tab's usage line).</summary>
     public void OpenUsage() => Islet.App.Agents.ClaudeUsageWindow.Open(Services.GetRequiredService<Islet.App.Agents.UsageTracker>());
 
@@ -904,7 +921,6 @@ public partial class App : Application, IShell
         }
     }
 
-    /// <summary>ISL-17: default shortcuts. A conflict becomes a capability row with the fix, never a crash.</summary>
     private void PruneAgentHistory(int days)
     {
         try
@@ -919,34 +935,48 @@ public partial class App : Application, IShell
         }
     }
 
-    private async Task RegisterShortcutsAsync()
+    /// <summary>
+    /// ISL-17 / CUS-11: the global shortcuts with the owner's chords (Settings → Shortcuts). A conflict
+    /// becomes a capability row with the fix, never a crash. Called again whenever the owner changes one.
+    /// </summary>
+    public async Task RegisterShortcutsAsync()
     {
         var hotkeys = Services.GetRequiredService<GlobalHotkeys>();
         var registry = Services.GetRequiredService<ICapabilityRegistry>();
-        var shortcuts = new List<(string Id, string Name, KeyChord Chord, Action Action)>
+        var actions = new Dictionary<string, Action>(StringComparer.Ordinal)
         {
-            ("shortcut.toggle-island", "Shortcut: show or hide the island", KeyChord.ToggleIsland, ToggleIsland),
-            ("shortcut.find-pet", "Shortcut: Find My Pet", KeyChord.FindPet, FindPet),
-            ("shortcut.clipboard", "Shortcut: clipboard history", KeyChord.ClipboardHistory, ToggleClipboard),
-            ("shortcut.snip", "Shortcut: snip or screenshot", KeyChord.Snip, () => StartSnip()),
-            ("shortcut.ocr", "Shortcut: read the text in a region", KeyChord.Ocr, StartOcr),
-            ("shortcut.color", "Shortcut: colour picker", KeyChord.ColorPicker, () => Services.GetRequiredService<Islet.App.Tools.ColorPickerService>().Start()),
-            ("shortcut.draw", "Shortcut: draw on screen", KeyChord.Draw, () => Services.GetRequiredService<Islet.App.Tools.DrawSession>().Toggle()),
-            ("shortcut.keep-awake", "Shortcut: keep-awake", KeyChord.KeepAwake, () => Services.GetRequiredService<Islet.App.Tools.KeepAwakeService>().Toggle()),
-            ("shortcut.launcher", "Shortcut: launcher", KeyChord.Launcher, OpenLauncher),
+            ["shortcut.toggle-island"] = ToggleIsland,
+            ["shortcut.find-pet"] = FindPet,
+            ["shortcut.clipboard"] = ToggleClipboard,
+            ["shortcut.snip"] = () => StartSnip(),
+            ["shortcut.ocr"] = StartOcr,
+            ["shortcut.color"] = () => Services.GetRequiredService<Islet.App.Tools.ColorPickerService>().Start(),
+            ["shortcut.draw"] = () => Services.GetRequiredService<Islet.App.Tools.DrawSession>().Toggle(),
+            ["shortcut.keep-awake"] = () => Services.GetRequiredService<Islet.App.Tools.KeepAwakeService>().Toggle(),
+            ["shortcut.launcher"] = OpenLauncher,
+            ["shortcut.hud"] = ToggleHud,
         };
-        if (AppInfo.IsDebugBuild)
+        await hotkeys.UnregisterAllAsync();
+        var chosen = Services.GetRequiredService<ISettingsService>().Current.Shortcuts.Chords;
+        foreach (var shortcut in Islet.Core.Input.Shortcuts.All)
         {
-            shortcuts.Add(("shortcut.hud", "Shortcut: developer HUD", KeyChord.DeveloperHud, ToggleHud));
-        }
+            if ((shortcut.DeveloperOnly && !AppInfo.IsDebugBuild) || !actions.TryGetValue(shortcut.Id, out var action))
+            {
+                continue;
+            }
 
-        foreach (var (id, name, chord, action) in shortcuts)
-        {
+            var name = $"Shortcut: {shortcut.Label}";
+            if (Islet.Core.Input.Shortcuts.Effective(shortcut, chosen) is not { } chord)
+            {
+                registry.Set(new Capability(shortcut.Id, name, CapabilityState.Unavailable, "Turned off in Settings → Shortcuts"));
+                continue;
+            }
+
             // Hotkeys fire on the hook thread; hand the work to the UI thread and return at once.
-            var result = await hotkeys.RegisterAsync(id, chord, () => Dispatcher.BeginInvoke(action));
+            var result = await hotkeys.RegisterAsync(shortcut.Id, chord, () => Dispatcher.BeginInvoke(action));
             registry.Set(result.Registered
-                ? new Capability(id, name, CapabilityState.Available, $"{chord} is ready")
-                : new Capability(id, name, CapabilityState.Unavailable, result.Problem));
+                ? new Capability(shortcut.Id, name, CapabilityState.Available, $"{chord} is ready")
+                : new Capability(shortcut.Id, name, CapabilityState.Unavailable, result.Problem));
         }
     }
 

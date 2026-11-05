@@ -32,30 +32,7 @@ public sealed class GlobalHotkeys : IDisposable
         ArgumentNullException.ThrowIfNull(chord);
         var id = Interlocked.Increment(ref _nextId);
         var error = await _thread.InvokeAsync(() =>
-        {
-            var modifiers = HOT_KEY_MODIFIERS.MOD_NOREPEAT;
-            if (chord.Modifiers.HasFlag(KeyModifiers.Alt))
-            {
-                modifiers |= HOT_KEY_MODIFIERS.MOD_ALT;
-            }
-
-            if (chord.Modifiers.HasFlag(KeyModifiers.Control))
-            {
-                modifiers |= HOT_KEY_MODIFIERS.MOD_CONTROL;
-            }
-
-            if (chord.Modifiers.HasFlag(KeyModifiers.Shift))
-            {
-                modifiers |= HOT_KEY_MODIFIERS.MOD_SHIFT;
-            }
-
-            if (chord.Modifiers.HasFlag(KeyModifiers.Windows))
-            {
-                modifiers |= HOT_KEY_MODIFIERS.MOD_WIN;
-            }
-
-            return PInvoke.RegisterHotKey(_thread.Window, id, modifiers, (uint)chord.Key) ? 0 : Marshal.GetLastPInvokeError();
-        });
+            PInvoke.RegisterHotKey(_thread.Window, id, Modifiers(chord), (uint)chord.Key) ? 0 : Marshal.GetLastPInvokeError());
 
         if (error == 0)
         {
@@ -76,6 +53,39 @@ public sealed class GlobalHotkeys : IDisposable
         return new HotkeyRegistration(name, chord, false, problem);
     }
 
+    /// <summary>CUS-11: drops every shortcut (before re-registering the owner's changes, or while a chord is recorded).</summary>
+    public Task UnregisterAllAsync()
+    {
+        var ids = _handlers.Keys.ToArray();
+        _handlers.Clear();
+        return _thread.InvokeAsync(() =>
+        {
+            foreach (var id in ids)
+            {
+                PInvoke.UnregisterHotKey(_thread.Window, id);
+            }
+
+            return true;
+        });
+    }
+
+    /// <summary>CUS-11: whether another app holds <paramref name="chord"/> (registers it for a moment, then lets go).</summary>
+    public async Task<bool> IsFreeAsync(KeyChord chord)
+    {
+        ArgumentNullException.ThrowIfNull(chord);
+        var id = Interlocked.Increment(ref _nextId);
+        return await _thread.InvokeAsync(() =>
+        {
+            if (!PInvoke.RegisterHotKey(_thread.Window, id, Modifiers(chord), (uint)chord.Key))
+            {
+                return false;
+            }
+
+            PInvoke.UnregisterHotKey(_thread.Window, id);
+            return true;
+        });
+    }
+
     public void Dispose()
     {
         _thread.HotkeyPressed -= OnHotkey;
@@ -90,6 +100,32 @@ public sealed class GlobalHotkeys : IDisposable
 
             return true;
         });
+    }
+
+    private static HOT_KEY_MODIFIERS Modifiers(KeyChord chord)
+    {
+        var modifiers = HOT_KEY_MODIFIERS.MOD_NOREPEAT;
+        if (chord.Modifiers.HasFlag(KeyModifiers.Alt))
+        {
+            modifiers |= HOT_KEY_MODIFIERS.MOD_ALT;
+        }
+
+        if (chord.Modifiers.HasFlag(KeyModifiers.Control))
+        {
+            modifiers |= HOT_KEY_MODIFIERS.MOD_CONTROL;
+        }
+
+        if (chord.Modifiers.HasFlag(KeyModifiers.Shift))
+        {
+            modifiers |= HOT_KEY_MODIFIERS.MOD_SHIFT;
+        }
+
+        if (chord.Modifiers.HasFlag(KeyModifiers.Windows))
+        {
+            modifiers |= HOT_KEY_MODIFIERS.MOD_WIN;
+        }
+
+        return modifiers;
     }
 
     private void OnHotkey(int id)

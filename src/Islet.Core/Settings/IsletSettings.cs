@@ -23,6 +23,8 @@ public sealed record IsletSettings
 
     public AgentSettings Agents { get; set; } = new();
 
+    public ShortcutSettings Shortcuts { get; set; } = new();
+
     public Pet.PetSettings Pet { get; set; } = new();
 
     public Controls.ControlsSettings Controls { get; set; } = new();
@@ -88,6 +90,19 @@ public sealed record AgentSettings
         DailyBudgetUsd = Math.Clamp(DailyBudgetUsd, 0, 100_000),
         WeeklyBudgetUsd = Math.Clamp(WeeklyBudgetUsd, 0, 100_000),
     };
+}
+
+/// <summary>CUS-11: the owner's shortcut chords by id ("" = off); missing ids use the defaults.</summary>
+public sealed record ShortcutSettings
+{
+    public IReadOnlyDictionary<string, string> Chords { get; set; } = new Dictionary<string, string>();
+
+    // Records compare collections by reference; compare contents so "no change" is detected.
+    public bool Equals(ShortcutSettings? other) =>
+        other is not null && Chords.Count == other.Chords.Count
+        && Chords.All(c => other.Chords.TryGetValue(c.Key, out var o) && o == c.Value);
+
+    public override int GetHashCode() => Chords.Count;
 }
 
 public sealed record MusicSettings

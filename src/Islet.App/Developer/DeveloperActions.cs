@@ -345,6 +345,8 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         all.Add(new("snip-cancel", "Capture", "Snip: cancel", () => ((App)System.Windows.Application.Current).StartSnip()?.Cancel()));
         all.Add(new("snip-rect", "Capture", "Snip: 300×200 px at 100,100 at once", () => ((App)System.Windows.Application.Current).StartSnip()?.FinishRegion(new Islet.Core.Island.PixelRect(100, 100, 400, 300))));
         all.Add(new("snip-freeform", "Capture", "Snip: a triangle at once", () => ((App)System.Windows.Application.Current).StartSnip(Islet.App.Capture.SnipMode.Freeform)?.FinishFreeform([new(100, 400), new(400, 400), new(250, 150)])));
+        all.Add(new("shortcuts-selftest", "Settings", "Shortcuts: move snip and back, check a taken chord", () => _ = ((App)System.Windows.Application.Current).ShortcutsSelfTestAsync()));
+        all.Add(new("shortcuts-settings", "Settings", "Open Settings → Shortcuts", () => ((App)System.Windows.Application.Current).ShowSettings(typeof(Islet.App.Settings.Pages.ShortcutsPage))));
         all.Add(new("clipboard-settings", "Clipboard", "Open Settings → Clipboard", () => ((App)System.Windows.Application.Current).ShowSettings(typeof(Islet.App.Settings.Pages.ClipboardPage))));
         for (var n = 0; n < 5; n++)
         {

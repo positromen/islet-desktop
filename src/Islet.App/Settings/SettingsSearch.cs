@@ -35,6 +35,8 @@ public static class SettingsSearch
         new("Add a Google or Outlook calendar", typeof(CalendarPage)),
         new("Add a meeting link", typeof(CalendarPage)),
         new("Meeting countdown", typeof(CalendarPage)),
+        new("Shortcuts", typeof(ShortcutsPage)),
+        new("Change a keyboard shortcut", typeof(ShortcutsPage)),
         new("Clipboard history", typeof(ClipboardPage)),
         new("Incognito clipboard", typeof(ClipboardPage)),
         new("Notifications", typeof(NotificationsPage)),
