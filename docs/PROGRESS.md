@@ -1,7 +1,7 @@
 # Progress
 
-Current milestone: M10 — Phone link, built (browser transfer confirmed on the owner's phone); M4, M5, M7, M8, M9 owner checks open
-Current task: plan M11 (Agents v2 and analytics)
+Current milestone: M11 — Agents v2 and analytics (Claude Code only), built; owner checks open (M4, M5, M7, M8, M9 too)
+Current task: M11 owner checks, then explain and plan M12
 MVP = M0 to M4
 
 Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit as Siddhesh Sakle with no Claude in commits. Since 2026-11-04 finished work is pushed to the private repo github.com/positromen/islet-desktop (main). Owner checks happen at milestone exits.
@@ -34,7 +34,7 @@ Checked 2026-11-03.
 - [ ] M8 Tools I: built 2026-11-04; owner checks open
 - [ ] M9 Tools II: built 2026-11-05 (TLS-18, 20 to 26; TLS-17 and 27 not built, owner's choice); owner checks open
 - [x] M10 Phone link (2026-11-05; owner confirmed browser transfer; LocalSend skipped by the owner)
-- [ ] M11 Agents v2 and analytics
+- [ ] M11 Agents v2 and analytics: built 2026-11-05 for Claude Code only (owner's choice); owner checks open
 - [ ] M12 Pet v2
 - [ ] M13 Customization and plugins
 - [ ] M14 Release hardening
@@ -120,6 +120,18 @@ M3 (docs/plans/M3.md), self-verified with recorded hook events replayed through 
 - [x] 6. Alerts: done (green), errors by type (red), needs-input sound (amber); per-type mutes
 - [x] 7. History (SQLite, retention, search), Agents settings page, Connect/Disconnect, `isletctl agents`
 - [x] 8. Sandbox, replayed exit demo, latency numbers
+
+## M11 exit demo (Agents v2 and analytics, Claude Code only)
+Self-verified (dev actions, a self-rendered window image, the owner's real transcripts read for numbers only):
+- [x] Usage from Claude Code's transcripts: 19,793 replies from 75 files on first read (6.6 s, background), then only new lines; replies split over lines counted once (1,690 of them on this PC, all identical) (7f70e33)
+- [x] API-equivalent cost at list prices as of 2026-10-06 (Opus 5.5 fully stated: $4 / $20 / $5 / $8 / $0.20); derived prices marked; override file (96f352c)
+- [x] Agents tab: "Today 121.3M tokens · $40.27 · 7 days $436.24" under the limit bars (c192f88)
+- [x] Warnings: the owner's weekly limit at 97% raised one "Weekly limit: 90% used" alert; none after a restart; budgets in Settings → Agents (fd4afef)
+- [x] Usage window: tiles, daily bars (7 or 30 days, cost or tokens, hover for the day), by model and by project (50eefdb)
+- [x] Measured: 0.319% CPU over 60 s while a Claude Code session keeps writing (0.072% with nothing happening, M10); 156.6 MB private, 129.6 MB after a full collection (discrete-GPU mode)
+- [ ] Owner: click the usage line in the Agents tab; switch 7 / 30 days and Cost / Tokens; hover a bar
+- [ ] Owner: optionally set a daily or weekly budget in Settings → Agents
+- Not built (owner's choice): Codex, Cursor, Antigravity, website and revenue widgets, custom providers
 
 ## M10 exit demo (Phone link)
 - [x] Owner: the phone uploaded to the PC through the QR, the certificate warning and the PIN (owner confirmed 2026-11-05)
@@ -292,6 +304,7 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 ## Performance log
 | Milestone | Idle CPU | Active CPU | RAM | Notes |
 |---|---|---|---|---|
+| M11 | 0.319% (60 s, while this Claude Code session wrote its log; reads 3 s after each change) | first transcript read 6.6 s in the background | 156.6 MB private, 129.6 MB after a full collection (discrete-GPU mode) | Usage tracking is event-driven plus a 10-minute rollover |
 | M10 | 0.072% (60 s, no phone session) | 1 GB over loopback HTTPS in under 3 s | 149.3 MB private, 118.5 MB after a full collection (discrete-GPU mode) | Kestrel loads only when a session starts |
 | M9 | 0.229% (120 s, pet awake, after M9's tools; nothing open) | launcher: keyboard in 197 ms, first search 114 ms (icons loading) | 150.7 MB private at 3 min, 136.0 MB after a full collection | Discrete-GPU mode: the NVIDIA driver (nvgpucomp64 77 MB, nvd3dumx 35 MB) loads into every app; Islet's managed heap 9.7 MB. M8's 89 MB was on the AMD iGPU |
 | M8 | 0.683% (60 s, pet awake, clipboard listener on) | copy → history 138–156 ms | 89.4 MB private working set (21 clipboard items) | Clipboard listening is event-driven; overlays and the editor exist only while open |
