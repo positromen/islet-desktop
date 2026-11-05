@@ -118,5 +118,28 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </ui:Card>
+      <!-- PLT-11 / PLT-22 -->
+      <ui:TextBlock Text="Your data" FontTypography="BodyStrong" Margin="0,20,0,8" />
+      <ui:CardControl Icon="{ui:SymbolIcon DocumentArrowDown24}">
+        <ui:CardControl.Header>
+          <StackPanel>
+            <ui:TextBlock Text="Export an error report" FontTypography="Body" />
+            <TextBlock Text="A zip of the summary, the newest logs and crash reports, with your name, PC name, folders, emails, IP addresses and keys removed. It stays on this PC until you share it."
+                       TextWrapping="Wrap" Style="{StaticResource Secondary}" FontSize="12" />
+          </StackPanel>
+        </ui:CardControl.Header>
+        <ui:Button Content="{Binding ExportButtonText}" Command="{Binding ExportReportCommand}" MinWidth="120" />
+      </ui:CardControl>
+      <ui:CardControl Icon="{ui:SymbolIcon Delete24}" Margin="0,4,0,0">
+        <ui:CardControl.Header>
+          <StackPanel>
+            <ui:TextBlock Text="Wipe all Islet data" FontTypography="Body" />
+            <TextBlock Text="Removes Islet's settings, history, clipboard, shelf, backups and logs, its saved keys in Credential Manager, the Start with Windows entry and the Claude Code hooks (your settings file is put back). Your snips, memos and received files stay."
+                       TextWrapping="Wrap" Style="{StaticResource Secondary}" FontSize="12" />
+          </StackPanel>
+        </ui:CardControl.Header>
+        <ui:Button Content="Wipe…" Appearance="Danger" Command="{Binding WipeCommand}" MinWidth="120"
+                   AutomationProperties.Name="Wipe all Islet data" />
+      </ui:CardControl>
     </StackPanel>
 </Page>

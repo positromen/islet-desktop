@@ -92,6 +92,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
     private readonly ICapabilityRegistry _capabilities;
     private readonly IRecentLog _recentLog;
     private readonly Redactor _redactor;
+    private readonly IsletPaths _paths;
     private readonly AppInfo _info;
     private readonly Dispatcher _dispatcher;
     private readonly Process _process = Process.GetCurrentProcess();
@@ -103,6 +104,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
         _capabilities = capabilities;
         _recentLog = recentLog;
         _redactor = redactor;
+        _paths = paths;
         _info = info;
         _dispatcher = dispatcher;
         _lastCpu = _process.TotalProcessorTime;
@@ -134,6 +136,9 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial string CopyButtonText { get; set; } = CopyText;
+
+    [ObservableProperty]
+    public partial string ExportButtonText { get; set; } = "Export…";
 
     public void Dispose()
     {
@@ -184,6 +189,66 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
         CopyButtonText = "Copied";
         await Task.Delay(TimeSpan.FromSeconds(2));
         CopyButtonText = CopyText;
+    }
+
+    // PLT-11: the owner picks the folder; Explorer opens on the new zip.
+    [RelayCommand]
+    private async Task ExportReportAsync()
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "Save the error report in",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        ExportButtonText = "Saving…";
+        try
+        {
+            var summary = BuildReport();
+            var file = await Task.Run(() => ReportBundle.Export(_paths, _redactor, summary, dialog.FolderName, DateTimeOffset.Now));
+            Log.Information("Redacted error report exported");
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{file}\"") { UseShellExecute = false })?.Dispose();
+            ExportButtonText = "Saved";
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            Log.Warning(ex, "Error report export failed");
+            ExportButtonText = "Couldn't save";
+        }
+
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        ExportButtonText = "Export…";
+    }
+
+    // PLT-22: asks twice; the second question names what goes and what stays.
+    [RelayCommand]
+    private static async Task WipeAsync()
+    {
+        var first = System.Windows.MessageBox.Show(
+            "Wipe all of Islet's data from this PC?\n\nSettings, history, clipboard history, the shelf, usage, backups and logs are deleted, and Islet closes.",
+            "Wipe all Islet data",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Warning,
+            System.Windows.MessageBoxResult.No);
+        if (first != System.Windows.MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        var second = System.Windows.MessageBox.Show(
+            "Are you sure? This can't be undone, not even from a backup.\n\nAlso removed: Islet's keys in Credential Manager, the Start with Windows entry and the Claude Code hooks (your Claude settings are put back).\nKept: your snips, voice memos and files received from your phone.",
+            "Wipe all Islet data",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Stop,
+            System.Windows.MessageBoxResult.No);
+        if (second == System.Windows.MessageBoxResult.Yes)
+        {
+            await ((App)System.Windows.Application.Current).WipeAllDataAsync();
+        }
     }
 
     [RelayCommand]

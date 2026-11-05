@@ -10,6 +10,7 @@ public sealed record StartupOptions
     public const string OpenSettingsSwitch = "--open-settings";
     public const string QuitSwitch = "--quit";
     public const string WaitForPidSwitch = "--wait-for-pid";
+    public const string WipeDataSwitch = "--wipe-data";
     public const string DevCrashSwitch = "--dev-crash";
     public const string DevPipSheetSwitch = "--dev-pip-sheet";
     public const string DevPetSheetSwitch = "--dev-pet-sheet";
@@ -53,6 +54,9 @@ public sealed record StartupOptions
 
     /// <summary>After a crash restart: wait for the old process to exit before taking the single-instance lock.</summary>
     public int? WaitForPid { get; init; }
+
+    /// <summary>PLT-22: the helper started by "Wipe all Islet data": wait for this Islet to exit, then delete the data folder.</summary>
+    public int? WipeDataAfterPid { get; init; }
 
     /// <summary>DEBUG builds only: asks the running instance to crash, so scripts can test the crash handler.</summary>
     public bool DevCrash { get; init; }
@@ -138,6 +142,11 @@ public sealed record StartupOptions
                     break;
                 case DevPipSheetSwitch when i + 1 < args.Count:
                     options = options with { DevPipSheet = args[i + 1] };
+                    i++;
+                    break;
+                case WipeDataSwitch when i + 1 < args.Count
+                    && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out var wipeAfter):
+                    options = options with { WipeDataAfterPid = wipeAfter };
                     i++;
                     break;
                 case WaitForPidSwitch when i + 1 < args.Count

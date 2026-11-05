@@ -39,6 +39,8 @@ public static class SettingsSearch
         new("Shortcuts", typeof(ShortcutsPage)),
         new("Change a keyboard shortcut", typeof(ShortcutsPage)),
         new("Backups", typeof(BackupsPage)),
+        new("Export an error report", typeof(DiagnosticsPage)),
+        new("Wipe all Islet data", typeof(DiagnosticsPage)),
         new("Restore a backup", typeof(BackupsPage)),
         new("Back up now", typeof(BackupsPage)),
         new("Clipboard history", typeof(ClipboardPage)),

@@ -10,4 +10,10 @@ public interface ISecretStore
 
     /// <summary>Returns false when there was nothing to delete.</summary>
     bool Delete(string name);
+
+    /// <summary>The names of every secret Islet stored (never their values).</summary>
+    IReadOnlyList<string> List();
+
+    /// <summary>PLT-22: deletes every secret Islet stored; returns how many.</summary>
+    int DeleteAll();
 }

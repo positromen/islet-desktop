@@ -63,6 +63,12 @@ public partial class App : Application, IShell
 #endif
 
 
+        if (options.WipeDataAfterPid is { } wipeAfter)
+        {
+            FinishWipe(wipeAfter);
+            return;
+        }
+
         _instance = SingleInstance.Acquire(options.WaitForPid is null ? TimeSpan.Zero : TimeSpan.FromSeconds(10));
         if (!_instance.IsFirst)
         {
@@ -480,6 +486,72 @@ public partial class App : Application, IShell
         var data = Islet.App.Shelf.ShelfService.DataFor(shelf.Items.Take(2));
         Serilog.Log.Information("Shelf self-check: {Count} items, drag-out carries {Files} file paths", shelf.Items.Count, (data.GetData(System.Windows.DataFormats.FileDrop) as string[])?.Length ?? 0);
         Services.GetRequiredService<IslandController>().Open("shelf", pin: true);
+    }
+
+    /// <summary>
+    /// PLT-22, first half: everything outside the data folder goes now (hooks put back, saved keys,
+    /// the startup entry); then a helper copy of Islet waits for this one to exit and deletes the folder.
+    /// </summary>
+    public async Task WipeAllDataAsync()
+    {
+        var steps = Islet.Core.Storage.DataWipe.RemoveOutsideData(
+            Services.GetRequiredService<Islet.Core.Agents.Hooks.HookConnector>(),
+            Services.GetRequiredService<Islet.Core.Secrets.ISecretStore>(),
+            Services.GetRequiredService<IStartupRegistration>());
+        Log.Information("Wipe: {Hooks} hook connections removed, {Secrets} saved keys deleted, startup entry {Startup}", steps.HooksRemoved, steps.SecretsRemoved, steps.StartupEntryRemoved ? "removed" : "absent");
+        if (Environment.ProcessPath is { } exe)
+        {
+            var start = new ProcessStartInfo(exe) { UseShellExecute = false };
+            start.ArgumentList.Add(StartupOptions.WipeDataSwitch);
+            start.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Process.Start(start)?.Dispose();
+        }
+
+        await QuitAsync();
+    }
+
+    public void DevWipePreview()
+    {
+        var paths = Services.GetRequiredService<IsletPaths>();
+        var hooks = Services.GetRequiredService<Islet.Core.Agents.Hooks.HookConnector>().Connections;
+        var secrets = Services.GetRequiredService<Islet.Core.Secrets.ISecretStore>().List();
+        var startup = Services.GetRequiredService<IStartupRegistration>().ReadCommand() is not null;
+        var files = System.IO.Directory.EnumerateFiles(paths.Root, "*", System.IO.SearchOption.AllDirectories).ToList();
+        Log.Information(
+            "Wipe preview: {Hooks} hook connections, {Secrets} saved keys [{Names}], startup entry {Startup}, data folder {Files} files / {Bytes} bytes",
+            hooks.Count, secrets.Count, string.Join(",", secrets), startup ? "present" : "absent", files.Count, files.Sum(f => new System.IO.FileInfo(f).Length));
+    }
+
+    public void DevExportReport()
+    {
+        var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "islet-report-check");
+        var file = Islet.Core.Diagnostics.ReportBundle.Export(
+            Services.GetRequiredService<IsletPaths>(), Services.GetRequiredService<Islet.Core.Diagnostics.Redactor>(), "dev summary", folder, DateTimeOffset.Now);
+        Log.Information("Dev report exported: {File}", file);
+    }
+
+    // PLT-22, second half, in the helper: nothing here may create files under the data folder (no logging).
+    private void FinishWipe(int pid)
+    {
+        try
+        {
+            using var old = Process.GetProcessById(pid);
+            old.WaitForExit(TimeSpan.FromSeconds(30));
+        }
+        catch (ArgumentException)
+        {
+            // Already gone.
+        }
+
+        var left = Islet.Core.Storage.DataWipe.DeleteDataFolder(IsletPaths.ForCurrentUser());
+        System.Windows.MessageBox.Show(
+            left == 0
+                ? $"{Branding.AppName}'s data is removed from this PC. You can uninstall {Branding.AppName} now, or start it again for a fresh setup."
+                : $"{Branding.AppName}'s data is removed, except {left} file(s) another program still had open in {IsletPaths.ForCurrentUser().Root}. You can delete that folder yourself.",
+            Branding.AppName,
+            System.Windows.MessageBoxButton.OK,
+            System.Windows.MessageBoxImage.Information);
+        Shutdown();
     }
 
     public void DevPowerSaver(Islet.Core.Power.PowerSaverMode mode)

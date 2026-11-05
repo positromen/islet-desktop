@@ -58,6 +58,7 @@ CredWrite
 CredRead
 CredDelete
 CredFree
+CredEnumerate
 CREDENTIALW
 IsWindowVisible
 GetLastInputInfo

@@ -73,5 +73,43 @@ public sealed class CredentialStore : ISecretStore
         return error == ErrorNotFound ? false : throw new Win32Exception(error, "Couldn't delete the secret from Credential Manager");
     }
 
+    public int DeleteAll() => List().Count(Delete);
+
+    public unsafe IReadOnlyList<string> List()
+    {
+        uint count;
+        CREDENTIALW** list;
+        bool listed;
+        fixed (char* filter = Target("*"))
+        {
+            listed = PInvoke.CredEnumerate(filter, 0, &count, &list);
+        }
+
+        if (!listed)
+        {
+            var error = Marshal.GetLastPInvokeError();
+            return error == ErrorNotFound ? [] : throw new Win32Exception(error, "Couldn't list Islet's secrets in Credential Manager");
+        }
+
+        var targets = new List<string>();
+        try
+        {
+            for (var i = 0; i < count; i++)
+            {
+                if (list[i]->Type == CRED_TYPE.CRED_TYPE_GENERIC && list[i]->TargetName.ToString() is { } name
+                    && name.StartsWith(Target(string.Empty), StringComparison.Ordinal))
+                {
+                    targets.Add(name[Target(string.Empty).Length..]);
+                }
+            }
+        }
+        finally
+        {
+            PInvoke.CredFree(list);
+        }
+
+        return targets;
+    }
+
     private static string Target(string name) => $"Islet/{name}";
 }

@@ -109,6 +109,36 @@ public class RedactorTests
     {
         _redactor.Redact("siddhartha").ShouldBe("siddhartha");
     }
+
+    [Theory]
+    [InlineData("Phone link on https://192.168.1.6:53111/", "Phone link on https://<ip>:53111/")]
+    [InlineData("peer fe80::1c2b:3a4d:5e6f:7a8b%12", "peer <ip>%12")]
+    [InlineData("Listening on 127.0.0.1:8080", "Listening on 127.0.0.1:8080")]
+    [InlineData("Authorization: Bearer abcdEFGH12345678xyz", "Authorization: Bearer <token>")]
+    [InlineData("calendar url ?key=s3cr3tValue&x=1", "calendar url ?key=<token>&x=1")]
+    [InlineData("\"password\": \"hunter22\"", "\"password\": \"<token>\"")]
+    [InlineData("used sk-ant-api03-AbCdEfGhIjKlMnOpQrSt", "used <token>")]
+    [InlineData("jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N", "jwt <token>")]
+    [InlineData("id 3f2b8c1d9e7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c", "id <token>")]
+    public void IPs_and_tokens_are_removed(string text, string expected)
+    {
+        _redactor.Redact(text).ShouldBe(expected);
+    }
+
+    [Fact]
+    public void Folders_outside_the_profile_keep_only_the_file_name()
+    {
+        _redactor.Redact(@"   at Islet.App.Timers.TimerService.Tick() in D:\@ SIDDHESH SAKLE PERSONAL\PROGRAMING\islet\src\Islet.App\Timers\TimerService.cs:line 129")
+            .ShouldBe(@"   at Islet.App.Timers.TimerService.Tick() in <path>\TimerService.cs:line 129");
+        _redactor.Redact(@"shelf added \\NAS-HOME\photos\Siddhesh\trip.png").ShouldBe(@"shelf added <path>\trip.png");
+    }
+
+    [Fact]
+    public void Ordinary_log_lines_survive()
+    {
+        const string line = "2026-11-05 21:57:54.871 +05:30 [INF] Islet.App.Backups.BackupService Backup (daily) taken in 47 ms, 5163862 bytes";
+        _redactor.Redact(line).ShouldBe(line);
+    }
 }
 
 public class RingBufferTests
@@ -152,6 +182,7 @@ public class StartupOptionsTests
     public void Wait_for_pid_without_a_number_is_ignored()
     {
         StartupOptions.Parse(["--wait-for-pid", "abc"]).WaitForPid.ShouldBeNull();
+        StartupOptions.Parse(["--wipe-data", "4321"]).WipeDataAfterPid.ShouldBe(4321);
     }
 
     [Fact]

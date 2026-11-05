@@ -353,8 +353,11 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         all.Add(new("shortcuts-selftest", "Settings", "Shortcuts: move snip and back, check a taken chord", () => _ = ((App)System.Windows.Application.Current).ShortcutsSelfTestAsync()));
         all.Add(new("saver-always", "Power", "Battery saver: always on", () => ((App)System.Windows.Application.Current).DevPowerSaver(Islet.Core.Power.PowerSaverMode.Always)));
         all.Add(new("saver-auto", "Power", "Battery saver: auto", () => ((App)System.Windows.Application.Current).DevPowerSaver(Islet.Core.Power.PowerSaverMode.Auto)));
+        all.Add(new("wipe-preview", "Data", "Log what a wipe would remove (removes nothing)", () => ((App)System.Windows.Application.Current).DevWipePreview()));
+        all.Add(new("export-report", "Data", "Export a redacted error report to the temp folder", () => ((App)System.Windows.Application.Current).DevExportReport()));
         all.Add(new("backup-now", "Backups", "Take a manual backup and list them", () => ((App)System.Windows.Application.Current).DevBackupNow()));
         all.Add(new("general-settings", "Settings", "Open Settings → General", () => ((App)System.Windows.Application.Current).ShowSettings(typeof(Islet.App.Settings.Pages.GeneralPage))));
+        all.Add(new("diagnostics-settings", "Settings", "Open Settings → Diagnostics", () => ((App)System.Windows.Application.Current).ShowSettings(typeof(Islet.App.Settings.Pages.DiagnosticsPage))));
         all.Add(new("backups-settings", "Settings", "Open Settings → Backups", () => ((App)System.Windows.Application.Current).ShowSettings(typeof(Islet.App.Settings.Pages.BackupsPage))));
         all.Add(new("shortcuts-settings", "Settings", "Open Settings → Shortcuts", () => ((App)System.Windows.Application.Current).ShowSettings(typeof(Islet.App.Settings.Pages.ShortcutsPage))));
         all.Add(new("clipboard-settings", "Clipboard", "Open Settings → Clipboard", () => ((App)System.Windows.Application.Current).ShowSettings(typeof(Islet.App.Settings.Pages.ClipboardPage))));
