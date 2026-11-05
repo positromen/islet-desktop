@@ -83,3 +83,9 @@ Format: context → decision → consequences. New decisions get the next number
 ## 2026-11-05: LocalSend skipped (M10, PHN-01)
 - Browser transfer (QR + PIN, both directions) worked on the owner's phone. LocalSend would save about 15 s per transfer and needs the app on the phone; the owner chose to skip it. Tasks 5 and 6 of the M10 plan were not built.
 - Revisit: if the owner starts moving files often or installs LocalSend. The session, certificate and server already fit LocalSend's v2.2 API (HTTPS, a SHA-256 fingerprint, PIN on prepare-upload).
+
+## 2026-11-05: M11 is Claude Code only; usage from transcripts; API-equivalent cost (M11)
+- The owner uses Claude Code (and Antigravity, last used May 2026). Codex, Cursor, Antigravity, website and revenue widgets are not built.
+- Usage comes from Claude Code's transcripts, reading only timestamp, model, message and request ids, usage and cwd; replies split across lines are counted once. No conversation text is read into Islet.
+- Cost is shown as "API-equivalent" at list prices (the owner may be on a subscription). Prices as of 2026-10-06 from the Claude API docs; cache prices not stated for a model are derived (1.25×, 2×, 0.1× of input) and marked so; an override file can replace them.
+- Warnings also cover the account's own 5-hour and 7-day limits (already read for the usage ring), with no setup.
