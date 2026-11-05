@@ -93,6 +93,23 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
             before / 1048576.0, after / 1048576.0, (after - before) / 1048576.0, (managedAfter - managedBefore) / 1048576.0, windows.Count(w => w.IsAlive));
     }
 
+    // NFR memory budget: private bytes before and after a full collection, the managed heap, and the
+    // biggest native modules (names only), so a jump can be traced to what was loaded.
+    private static void MemoryReport(ILogger logger)
+    {
+        using var self = System.Diagnostics.Process.GetCurrentProcess();
+        var before = self.PrivateMemorySize64;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        self.Refresh();
+        var modules = self.Modules.Cast<System.Diagnostics.ProcessModule>().ToList();
+        var top = string.Join(", ", modules.OrderByDescending(m => m.ModuleMemorySize).Take(10).Select(m => $"{m.ModuleName} {m.ModuleMemorySize / 1048576.0:0.0}"));
+        logger.LogInformation(
+            "Memory: private {Before:0.0} MB, {After:0.0} MB after a full collection; managed heap {Managed:0.0} MB; {Count} modules, {Images:0.0} MB of images; largest: {Top}",
+            before / 1048576.0, self.PrivateMemorySize64 / 1048576.0, GC.GetTotalMemory(false) / 1048576.0, modules.Count, modules.Sum(m => (long)m.ModuleMemorySize) / 1048576.0, top);
+    }
+
     private static List<DeveloperAction> Build(IShell shell, PetController pet, PetReactions reactions, PowerControls power, IActivityEngine activities, Islet.App.Island.IslandController island, Islet.App.SystemStatus.SystemSampler sampler, Islet.Core.Settings.ISettingsService settings, Islet.App.SystemStatus.DashboardService dashboard, Islet.App.SystemStatus.SensorHelper sensors, Islet.App.Calendar.CalendarService calendar, Islet.App.Timers.TimerService timers, Islet.App.Notifications.NotificationSounds sounds, ILogger<DeveloperActions> logger)
     {
         var all = new List<DeveloperAction> { new(HudId, null, "Show HUD", shell.ToggleHud) };
@@ -273,6 +290,7 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         }));
         all.Add(new("memo-sample", "Tools", "Voice memos: add a 2 s tone as a memo (no microphone)", () => _ = App.MemoSampleAsync()));
         all.Add(new("memo-selftest", "Tools", "Voice memos: rename and delete the sample", () => ((App)System.Windows.Application.Current).MemoSelfTest()));
+        all.Add(new("memory-report", null, "Log a memory report (private, managed, largest modules)", () => MemoryReport(logger)));
         all.Add(new("link-preview-selftest", "Clipboard", "Link previews: fetch two public pages, refuse a router address", () => _ = ((App)System.Windows.Application.Current).LinkPreviewSelfTestAsync()));
         all.Add(new("wallpaper-open", "Tools", "Wallpaper: open or close the picker", () => ((App)System.Windows.Application.Current).ToggleWallpaper()));
         all.Add(new("memos-open", "Tools", "Voice memos: open or close the window", () => ((App)System.Windows.Application.Current).ToggleMemos()));

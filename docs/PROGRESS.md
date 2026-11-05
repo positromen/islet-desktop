@@ -1,10 +1,10 @@
 # Progress
 
-Current milestone: M7 — Calendar and notifications, built; owner checks open (M4 and M5 checks open; M6 done)
-Current task: M7 owner checks, then plan M8
+Current milestone: M9 — Tools II, built; owner checks open (M4, M5, M7, M8 checks open; M6 done)
+Current task: M9 owner checks, then plan M10 (Phone link)
 MVP = M0 to M4
 
-Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit locally, never push. Owner checks happen at milestone exits.
+Working mode (owner, 2026-11-03): build on my own, verify each task myself (build, tests, screenshots), commit as Siddhesh Sakle with no Claude in commits. Since 2026-11-04 finished work is pushed to the private repo github.com/positromen/islet-desktop (main). Owner checks happen at milestone exits.
 
 ## Dev machine
 Checked 2026-11-03.
@@ -29,10 +29,10 @@ Checked 2026-11-03.
 - [x] M3 Agent hub v1 (Claude Code) (2026-11-03; owner confirmed live in the sandbox)
 - [ ] M4 Pet v1 (Shin-chan; Pip selectable): 8 of 8 tasks done; owner's live checks pending
 - [ ] M5 Command center: 8 of 8 tasks done; owner's live checks pending
-- [ ] M6 System status
-- [ ] M7 Calendar and notifications
-- [ ] M8 Tools I
-- [ ] M9 Tools II
+- [x] M6 System status (2026-11-04; owner confirmed)
+- [ ] M7 Calendar and notifications: built 2026-11-04; owner checks open
+- [ ] M8 Tools I: built 2026-11-04; owner checks open
+- [ ] M9 Tools II: built 2026-11-05 (TLS-18, 20 to 26; TLS-17 and 27 not built, owner's choice); owner checks open
 - [ ] M10 Phone link
 - [ ] M11 Agents v2 and analytics
 - [ ] M12 Pet v2
@@ -120,6 +120,24 @@ M3 (docs/plans/M3.md), self-verified with recorded hook events replayed through 
 - [x] 6. Alerts: done (green), errors by type (red), needs-input sound (amber); per-type mutes
 - [x] 7. History (SQLite, retention, search), Agents settings page, Connect/Disconnect, `isletctl agents`
 - [x] 8. Sandbox, replayed exit demo, latency numbers
+
+## M9 exit demo (Tools II)
+Self-verified (developer actions, idle-gated self-tests, window captures; no synthetic mouse or keyboard input; nothing recorded from the microphone):
+- [x] Launcher (Ctrl+Alt+L; Ctrl+Alt+Space is taken here): 264 apps indexed (57 Store apps) in about 1.1 s off the UI thread; the box has the keyboard 197 ms after the shortcut; "notepad" ranks Notepad first and opens it (the self-test closed only the Notepad it opened); four results with the shell's icons; sums still answer inline (e3410d1, 80a1bb7)
+- [x] Settings search: 59 ms-settings: pages; "bluetooth", "wifi", "display", "sound", "wallpaper", "uninstall" each rank the right page first (80a1bb7)
+- [x] Shelf: a folder, a text file, a PNG and a WAV on the shelf with Explorer's thumbnails; the drag-out data carries the real paths (199cd42)
+- [x] PNG → WebP in the app in 363 ms, saved next to the original and put on the shelf; PNG, JPG, WebP, AVIF and ICO all decode back at their size (8f65e1f)
+- [x] FFmpeg on request: the pinned 9.0.2 build's SHA-256 matched the publisher's on a full download; a wrong hash is deleted before unpacking (479f82c)
+- [x] Voice memos: list, rename (a bad name refused) and delete to the Recycle Bin on a memo encoded from a tone without the microphone (7d42142)
+- [x] Wallpaper: every display listed; display 1 set to its own wallpaper round-trips; the picker shows Pictures as thumbnails (dff3cbf)
+- [x] Link previews: example.com's title in 271 ms, github.com's title and picture in the clipboard history, a router address refused (66b088e)
+- [x] Measured: idle 0.229% CPU over 120 s; private memory 150.7 MB at 3 min (136.0 MB after a full collection; managed heap 10.3 MB), at the 150 MB budget because the laptop is in discrete-GPU mode and the NVIDIA driver loads into Islet; 811 tests (809 pass, 2 skip: one online-only, one needs an ffmpeg.exe)
+- [ ] Owner: Ctrl+Alt+L, type a few letters of an app, Enter; type "bluetooth"
+- [ ] Owner: drag files onto the island (the Shelf tab opens), then drag one back out into Explorer
+- [ ] Owner: on the shelf, Download FFmpeg once, then convert tone.wav to MP3
+- [ ] Owner: Tools → Memo, say something, Stop; play it in Memos (note: Documents is in your OneDrive, so memos sync there)
+- [ ] Owner: Tools → Wallpaper, click a picture
+- [ ] Owner: hover a copied link in Ctrl+Alt+V
 
 ## M8 exit demo (Tools I)
 Self-verified (developer actions, UI Automation, window captures; no synthetic mouse or keyboard input):
@@ -264,6 +282,7 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 ## Performance log
 | Milestone | Idle CPU | Active CPU | RAM | Notes |
 |---|---|---|---|---|
+| M9 | 0.229% (120 s, pet awake, after M9's tools; nothing open) | launcher: keyboard in 197 ms, first search 114 ms (icons loading) | 150.7 MB private at 3 min, 136.0 MB after a full collection | Discrete-GPU mode: the NVIDIA driver (nvgpucomp64 77 MB, nvd3dumx 35 MB) loads into every app; Islet's managed heap 9.7 MB. M8's 89 MB was on the AMD iGPU |
 | M8 | 0.683% (60 s, pet awake, clipboard listener on) | copy → history 138–156 ms | 89.4 MB private working set (21 clipboard items) | Clipboard listening is event-driven; overlays and the editor exist only while open |
 | Pet v2 | 0.228% (60 s, pet asleep with Z's, island idle) | dancing not re-measured (no music to play on this machine without the owner) | 92.2 MB private working set | 38 poses decoded once (~7 MB); the pet window is taller (jump and effect room) and the Z's redraw at the asleep 10 fps |
 | M5 | 0.153% (60 s, pet asleep, an agent working, after the sprout-pulse fix; was 0.75%) | walking 0.52% (M4) | 74.6 MB | The render loop had run at 165 fps for as long as an agent worked (the pet's sprout pulse counted as motion); it now idles |
@@ -274,6 +293,7 @@ Seen in the real app (screenshots in artifacts/screens/m1-*):
 | M0 | 0.002% (60 s, tray only) | n/a (no island yet) | 27.7 MB private working set idle; settings window open 47 MB, 7.5 MB above baseline 35 s after closing | Warm start 233–249 ms to "Started". Wake-ups: no timers while idle (HUD and Diagnostics tick only while visible). Measured with Win32_PerfFormattedData_PerfProc_Process |
 
 ## Known issues and follow-ups
+- Memory in discrete-GPU mode: 150.7 MB private at 3 min (budget 150), of which NVIDIA driver libraries are most; Islet's managed heap is about 10 MB. Re-measure in hybrid (iGPU) mode, and consider asking Windows to prefer the power-saving GPU for Islet (M14).
 - Seek position: the Windows MediaPlayer test harness reported its post-seek position ~12 s off; check with Spotify/YouTube whether GSMTC positions after a seek need a correction.
 - MUS-09 (24-band spectrum, P2) not built; ask before starting. MUS-15 VLC 3 connector deferred (FEASIBILITY.md).
 - With "Use Minimal when a window is maximized" on, the idle island is the thin bar, so the visualizer bars don't show over a maximized window (banners still do).
