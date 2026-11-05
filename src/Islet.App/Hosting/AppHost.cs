@@ -160,6 +160,8 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.Platform.Launcher.AppIndex>();
         builder.Services.AddSingleton<Islet.Core.Launcher.LaunchHistory>();
         builder.Services.AddSingleton<Islet.App.Launcher.LauncherService>();
+        builder.Services.AddSingleton<Islet.Core.Shelf.ShelfStore>();
+        builder.Services.AddSingleton<Islet.App.Shelf.ShelfService>();
         builder.Services.AddSingleton(sp => new Islet.Core.Agents.AgentAlertPolicy(sp.GetRequiredService<TimeProvider>()));
         builder.Services.AddSingleton<Islet.App.Agents.AgentAlerts>();
         builder.Services.AddSingleton<Islet.Core.Agents.AgentHistory>();

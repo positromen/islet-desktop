@@ -83,6 +83,38 @@ public partial class IslandWindow : Window, IAnimated
         IsKeyboardFocusWithinChanged += (_, e) => KeyboardFocusChanged?.Invoke(this, (bool)e.NewValue);
         DpiChanged += (_, _) => DisplayChanged?.Invoke(this, EventArgs.Empty);
 
+        // TLS-22: files dragged over the island open the shelf; dropped, they stay there.
+        Root.AllowDrop = true;
+        Root.DragEnter += (_, e) =>
+        {
+            e.Effects = Welcome(e) ? DragDropEffects.Copy : DragDropEffects.None;
+            if (e.Effects != DragDropEffects.None)
+            {
+                FilesDragEntered?.Invoke(this, EventArgs.Empty);
+            }
+
+            e.Handled = true;
+        };
+        Root.DragOver += (_, e) =>
+        {
+            e.Effects = Welcome(e) ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        };
+        Root.DragLeave += (_, e) =>
+        {
+            FilesDragLeft?.Invoke(this, EventArgs.Empty);
+            e.Handled = true;
+        };
+        Root.Drop += (_, e) =>
+        {
+            if (Welcome(e) && e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths)
+            {
+                FilesDropped?.Invoke(this, paths);
+            }
+
+            e.Handled = true;
+        };
+
         // Alt+drag moves the island along its edge (ISL-04).
         Root.PreviewMouseLeftButtonDown += (_, e) =>
         {
@@ -164,6 +196,15 @@ public partial class IslandWindow : Window, IAnimated
 
     public event EventHandler<KeyEventArgs>? KeyPressed;
 
+    public event EventHandler? FilesDragEntered;
+
+    public event EventHandler? FilesDragLeft;
+
+    public event EventHandler<string[]>? FilesDropped;
+
+    /// <summary>Whether a file drop would be kept (the shelf is on and the drag isn't its own).</summary>
+    public Func<bool> AcceptsFiles { get; set; } = () => false;
+
     public string? DisplayName { get; set; }
 
     public IslandEdge Edge => _edge;
@@ -175,6 +216,8 @@ public partial class IslandWindow : Window, IAnimated
 
     /// <summary>The shape's bounds in this window's DIPs.</summary>
     public Rect ShapeBounds => Surface.ShapeBounds;
+
+    private bool Welcome(DragEventArgs e) => e.Data.GetDataPresent(DataFormats.FileDrop) && AcceptsFiles();
 
     public void SetEdge(IslandEdge edge)
     {

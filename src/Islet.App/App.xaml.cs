@@ -152,6 +152,10 @@ public partial class App : Application, IShell
             Services.GetRequiredService<Islet.App.Pet.PetController>().Start();
             Services.GetRequiredService<Islet.App.Pet.PetReactions>().Start();
             Services.GetRequiredService<Islet.App.Launcher.LauncherService>().Start();
+            var shelf = Services.GetRequiredService<Islet.App.Shelf.ShelfService>();
+            var islands = Services.GetRequiredService<IslandController>();
+            islands.FilesWelcome = () => !shelf.Dragging;
+            islands.FilesDropped += (_, paths) => shelf.Add([.. paths]);
             Services.GetRequiredService<Islet.App.Controls.AudioControls>().Start();
             Services.GetRequiredService<Islet.App.Controls.BrightnessControls>().Start();
             Services.GetRequiredService<Islet.App.Controls.PowerControls>().Start();
@@ -413,6 +417,41 @@ public partial class App : Application, IShell
         Log.Information("Launcher self-test: {Apps} apps indexed, keyboard {Focused} after {FocusMs} ms, search {SearchMs:0.0} ms, top result {Top}, Notepad started {Started}",
             launcher.AppCount, focused, focusMs, searchMs, top == "Notepad" ? "Notepad" : "something else", notepad is not null);
     }
+
+    /// <summary>Dev: three sample files (a folder, a text file, a PNG) on the shelf, which opens; logs what a drag out carries.</summary>
+    public void ShelfSamples()
+    {
+        var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Islet shelf samples");
+        System.IO.Directory.CreateDirectory(folder);
+        var note = System.IO.Path.Combine(folder, "notes.txt");
+        System.IO.File.WriteAllText(note, "Islet shelf sample");
+        var picture = System.IO.Path.Combine(folder, "gradient.png");
+        var bitmap = new System.Windows.Media.Imaging.WriteableBitmap(160, 120, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null);
+        var pixels = new byte[160 * 120 * 4];
+        for (var i = 0; i < 160 * 120; i++)
+        {
+            pixels[(i * 4) + 0] = (byte)(i % 160 * 255 / 160);
+            pixels[(i * 4) + 1] = (byte)(i / 160 * 255 / 120);
+            pixels[(i * 4) + 2] = 200;
+            pixels[(i * 4) + 3] = 255;
+        }
+
+        bitmap.WritePixels(new System.Windows.Int32Rect(0, 0, 160, 120), pixels, 160 * 4, 0);
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+        using (var file = System.IO.File.Create(picture))
+        {
+            encoder.Save(file);
+        }
+
+        var shelf = Services.GetRequiredService<Islet.App.Shelf.ShelfService>();
+        shelf.Add([folder, note, picture]);
+        var data = Islet.App.Shelf.ShelfService.DataFor(shelf.Items.Take(2));
+        Serilog.Log.Information("Shelf self-check: {Count} items, drag-out carries {Files} file paths", shelf.Items.Count, (data.GetData(System.Windows.DataFormats.FileDrop) as string[])?.Length ?? 0);
+        Services.GetRequiredService<IslandController>().Open("shelf", pin: true);
+    }
+
+    public void ShelfClear() => Services.GetRequiredService<Islet.App.Shelf.ShelfService>().Clear();
 
     /// <summary>The Tools mode's tiles: the island closes first so it isn't in the frozen screen.</summary>
     public Islet.App.Island.Modes.ToolsActions ToolsActions() => new(

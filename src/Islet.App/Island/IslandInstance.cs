@@ -348,6 +348,27 @@ internal sealed class IslandInstance : IDisposable
         Window.MiddleClicked += (_, _) => _host.OnMiddleClick();
         Window.RightClicked += (_, _) => _host.ShowMenu(this, _machine.Pinned, () => _machine.DoubleClick());
         Window.KeyboardFocusChanged += (_, focused) => _machine.KeyboardFocused = focused;
+
+        // TLS-22: a drag counts as the pointer being inside (no mouse events arrive during one).
+        Window.AcceptsFiles = () => _host.AcceptsFiles;
+        Window.FilesDragEntered += (_, _) =>
+        {
+            _machine.PointerEntered();
+            if (_machine.State != IslandState.Expanded || _host.Modules.Current?.Id != "shelf")
+            {
+                _host.Modules.Select("shelf");
+                if (_machine.State != IslandState.Expanded)
+                {
+                    _machine.Click();
+                }
+            }
+        };
+        Window.FilesDragLeft += (_, _) => _machine.PointerExited();
+        Window.FilesDropped += (_, paths) =>
+        {
+            _machine.PointerExited();
+            _host.OnFilesDropped(paths);
+        };
         Window.DisplayChanged += (_, _) => Place();
         Window.MoveDragged += (_, screen) =>
         {

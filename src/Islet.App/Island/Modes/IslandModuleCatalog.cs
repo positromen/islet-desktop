@@ -18,6 +18,7 @@ public sealed class IslandModuleCatalog(MusicService music, RenderLoop renderLoo
         new("pet", 4, () => new PetModule(() => Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Pet.PetController>(services))),
         new("calendar", 5, () => new CalendarModule(calendar, timers, shell)),
         new("tools", 6, () => new ToolsModule(((App)System.Windows.Application.Current).ToolsActions(), Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Tools.CurrencyService>(services), Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Tools.ColorPickerService>(services), Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Launcher.LauncherService>(services))),
+        new("shelf", 7, () => new ShelfModule(Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Shelf.ShelfService>(services))),
         .. PlaceholderModule.Registrations.Where(r => r.Id is not ("music" or "controls" or "status" or "calendar")),
     ];
 }

@@ -48,6 +48,11 @@ internal interface IslandHost
 
     void OnMiddleClick();
 
+    /// <summary>TLS-22: whether the island takes a file drop now.</summary>
+    bool AcceptsFiles { get; }
+
+    void OnFilesDropped(IReadOnlyList<string> paths);
+
     void OnVolumeWheel(int delta, bool currentPlayerOnly);
 }
 
@@ -134,6 +139,16 @@ public sealed class IslandController : IslandHost, IDisposable
 
     /// <summary>Raised on the UI thread when an island springs to a new state, so a decision card can move clear of it.</summary>
     public event EventHandler? StateChanged;
+
+    /// <summary>TLS-22: files dropped on an island (the App puts them on the shelf).</summary>
+    public event EventHandler<IReadOnlyList<string>>? FilesDropped;
+
+    /// <summary>Set by the App: false while the shelf's own drag is under way.</summary>
+    public Func<bool> FilesWelcome { get; set; } = () => false;
+
+    bool IslandHost.AcceptsFiles => _modules?.Modules.Any(m => m.Id == "shelf") == true && FilesWelcome();
+
+    void IslandHost.OnFilesDropped(IReadOnlyList<string> paths) => FilesDropped?.Invoke(this, paths);
 
     /// <summary>MUS-07: visualizer levels for every island; null hides the bars.</summary>
     public void SetBars(float[]? levels)
