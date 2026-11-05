@@ -129,3 +129,9 @@ SetThreadExecutionState
 AttachThreadInput
 GetCurrentThreadId
 BringWindowToTop
+SHCreateItemFromParsingName
+IShellItem
+IEnumShellItems
+BHID_EnumItems
+SIGDN
+AllowSetForegroundWindow
