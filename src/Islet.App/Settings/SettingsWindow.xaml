@@ -77,6 +77,9 @@
         <ui:NavigationViewItem Content="Shortcuts"
                                TargetPageType="{x:Type pages:ShortcutsPage}"
                                Icon="{ui:SymbolIcon Keyboard24}" />
+        <ui:NavigationViewItem Content="Backups"
+                               TargetPageType="{x:Type pages:BackupsPage}"
+                               Icon="{ui:SymbolIcon ArrowCounterclockwise24}" />
         <ui:NavigationViewItem Content="Network use"
                                TargetPageType="{x:Type pages:NetworkPage}"
                                Icon="{ui:SymbolIcon Globe24}" />

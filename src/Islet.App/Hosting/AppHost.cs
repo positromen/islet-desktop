@@ -162,6 +162,8 @@ internal static class AppHost
         builder.Services.AddSingleton<Islet.Core.Launcher.LaunchHistory>();
         builder.Services.AddSingleton<Islet.App.Launcher.LauncherService>();
         builder.Services.AddSingleton<Islet.Core.Shelf.ShelfStore>();
+        builder.Services.AddSingleton<Islet.Core.Storage.BackupStore>();
+        builder.Services.AddSingleton<Islet.App.Backups.BackupService>();
         builder.Services.AddSingleton<Islet.App.Tools.FfmpegService>();
         builder.Services.AddSingleton<Islet.App.Tools.VoiceMemoService>();
         builder.Services.AddSingleton<Islet.App.Phone.PhoneService>();

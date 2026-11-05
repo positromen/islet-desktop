@@ -126,6 +126,12 @@ public partial class App : Application, IShell
                 safeMode ? WindowBackdropType.None : WindowBackdropType.Mica,
                 updateAccent: true);
 
+            // PLT-15: a restore chosen last run is applied before anything reads settings or data.
+            if (Islet.Core.Storage.BackupStore.ApplyPendingRestore(paths) is { } restored)
+            {
+                Log.Information("Restored backup {Backup}", System.IO.Path.GetFileName(restored.Folder));
+            }
+
             _host = AppHost.Build(e.Args, this, paths, info, recentLog, crashPolicy);
             await _host.StartAsync(_lifetime.Token);
 
@@ -153,6 +159,7 @@ public partial class App : Application, IShell
             Services.GetRequiredService<Islet.App.Launcher.LauncherService>().Start();
             Services.GetRequiredService<Islet.App.Agents.UsageTracker>().Start();
             Services.GetRequiredService<Islet.App.Agents.UsageAlerts>().Start();
+            Services.GetRequiredService<Islet.App.Backups.BackupService>().Start();
             var shelf = Services.GetRequiredService<Islet.App.Shelf.ShelfService>();
             var islands = Services.GetRequiredService<IslandController>();
             islands.FilesWelcome = () => !shelf.Dragging;
@@ -472,6 +479,16 @@ public partial class App : Application, IShell
         var data = Islet.App.Shelf.ShelfService.DataFor(shelf.Items.Take(2));
         Serilog.Log.Information("Shelf self-check: {Count} items, drag-out carries {Files} file paths", shelf.Items.Count, (data.GetData(System.Windows.DataFormats.FileDrop) as string[])?.Length ?? 0);
         Services.GetRequiredService<IslandController>().Open("shelf", pin: true);
+    }
+
+    // Developer action (async void allowed).
+    public async void DevBackupNow()
+    {
+        var service = Services.GetRequiredService<Islet.App.Backups.BackupService>();
+        var backup = await service.CreateAsync("manual");
+        Log.Information(
+            "Dev backup: {Folder}; {Count} kept; differs in [{Differs}]",
+            System.IO.Path.GetFileName(backup.Folder), service.Store.List().Count, string.Join(",", service.Store.SettingsDifferences(backup)));
     }
 
     public void ShelfClear() => Services.GetRequiredService<Islet.App.Shelf.ShelfService>().Clear();
