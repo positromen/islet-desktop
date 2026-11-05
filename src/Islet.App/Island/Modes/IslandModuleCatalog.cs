@@ -10,7 +10,7 @@ public sealed class IslandModuleCatalog(MusicService music, RenderLoop renderLoo
     public IReadOnlyList<IslandModuleRegistration> Registrations =>
     [
         new("music", 1, () => new MusicModule(music, renderLoop)),
-        new("agents", 2, () => new AgentsModule(agents, usage)),
+        new("agents", 2, () => new AgentsModule(agents, usage, Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Agents.UsageTracker>(services))),
         new("controls", 3, () => new ControlsModule(controls)),
         new("status", 4, () => new StatusModule(sampler, settings, dashboard)),
 

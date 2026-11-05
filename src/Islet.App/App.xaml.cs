@@ -152,6 +152,7 @@ public partial class App : Application, IShell
             Services.GetRequiredService<Islet.App.Pet.PetController>().Start();
             Services.GetRequiredService<Islet.App.Pet.PetReactions>().Start();
             Services.GetRequiredService<Islet.App.Launcher.LauncherService>().Start();
+            Services.GetRequiredService<Islet.App.Agents.UsageTracker>().Start();
             var shelf = Services.GetRequiredService<Islet.App.Shelf.ShelfService>();
             var islands = Services.GetRequiredService<IslandController>();
             islands.FilesWelcome = () => !shelf.Dragging;
@@ -586,6 +587,21 @@ public partial class App : Application, IShell
         var local = await previews.GetAsync("http://192.168.1.1/");
         Log.Information("Link preview self-test: example.com title {Plain} ({Ms} ms), github.com title {Rich} with picture {Picture}, router address refused {Refused}",
             plain?.Preview.Title ?? "none", plainMs, rich?.Preview.Title is null ? "none" : "found", rich?.Image is not null, local is null);
+    }
+
+    /// <summary>Dev: logs today's and the week's Claude Code totals (numbers only).</summary>
+    public void UsageReport()
+    {
+        var tracker = Services.GetRequiredService<Islet.App.Agents.UsageTracker>();
+        if (tracker.Summary is not { } s)
+        {
+            Log.Information("Usage report: not read yet");
+            return;
+        }
+
+        Log.Information("Usage report: today {Today} tokens {TodayCost}; 7 days {Week} tokens {WeekCost}; {Models} model(s), {Projects} project(s); unpriced today {Unpriced}",
+            Islet.Core.Agents.Usage.UsageSummary.Tokens(s.Today.Tokens), Islet.Core.Agents.Usage.UsageSummary.Money(s.Today.Cost),
+            Islet.Core.Agents.Usage.UsageSummary.Tokens(s.Week.Tokens), Islet.Core.Agents.Usage.UsageSummary.Money(s.Week.Cost), s.ByModel.Count, s.ByProject.Count, s.Today.Unpriced);
     }
 
     /// <summary>TLS-18: the voice memos window (record, play, rename, delete).</summary>

@@ -9,6 +9,7 @@ using Islet.App.Agents;
 using Islet.App.Motion;
 using Islet.App.Themes;
 using Islet.Core.Agents;
+using Islet.Core.Agents.Usage;
 using Islet.Core.Island;
 
 namespace Islet.App.Island.Modes;
@@ -18,11 +19,13 @@ public sealed class AgentsModule : IIslandModule, IIslandModuleUpdates, IDisposa
 {
     private readonly AgentHub _hub;
     private readonly ClaudeUsageService _usage;
+    private readonly UsageTracker _tokens;
 
-    public AgentsModule(AgentHub hub, ClaudeUsageService usage)
+    public AgentsModule(AgentHub hub, ClaudeUsageService usage, UsageTracker tokens)
     {
         _hub = hub;
         _usage = usage;
+        _tokens = tokens;
         _hub.Changed += OnChanged;
     }
 
@@ -37,7 +40,7 @@ public sealed class AgentsModule : IIslandModule, IIslandModuleUpdates, IDisposa
     public int Order => 2;
 
     // The prototype's limits block adds a row under the sessions.
-    public double ExpandedHeight => _usage.Current?.Ring is null ? 220 : 256;
+    public double ExpandedHeight => (_usage.Current?.Ring is null ? 220 : 256) + (_tokens.Summary is null ? 0 : 24);
 
     public string PeekSummary => _hub.Sessions.Count switch
     {
@@ -46,7 +49,7 @@ public sealed class AgentsModule : IIslandModule, IIslandModuleUpdates, IDisposa
         var n => $"{n} sessions",
     };
 
-    public object CreateExpandedView() => new AgentsView(_hub, _usage);
+    public object CreateExpandedView() => new AgentsView(_hub, _usage, _tokens);
 
     public void Activate()
     {
@@ -72,13 +75,15 @@ public sealed class AgentsView : StackPanel, IPaletteAware
 
     private readonly AgentHub _hub;
     private readonly ClaudeUsageService _usage;
+    private readonly UsageTracker _tokens;
     private readonly DispatcherTimer _timer;
     private IslandPalette? _palette;
 
-    public AgentsView(AgentHub hub, ClaudeUsageService usage)
+    public AgentsView(AgentHub hub, ClaudeUsageService usage, UsageTracker tokens)
     {
         _hub = hub;
         _usage = usage;
+        _tokens = tokens;
         Margin = new Thickness(4, 10, 4, 0);
         _timer = UiTimers.Create(TimeSpan.FromSeconds(1), (_, _) => Rebuild(), Dispatcher);
         Loaded += (_, _) =>
@@ -162,6 +167,20 @@ public sealed class AgentsView : StackPanel, IPaletteAware
             bar.Children.Add(new Border { CornerRadius = new CornerRadius(2.5), Background = window.UsedPercent >= 90 ? Frozen(0xFF, 0x4D, 0x4F) : window.UsedPercent >= 75 ? Frozen(0xFF, 0xB0, 0x20) : p.TextPrimary, HorizontalAlignment = HorizontalAlignment.Left, Width = double.NaN });
             bar.SizeChanged += (_, e) => ((Border)bar.Children[1]).Width = e.NewSize.Width * Math.Clamp(window.UsedPercent / 100, 0, 1);
             block.Children.Add(bar);
+        }
+
+        // AGT-20/21/22: Claude Code tokens and their API-equivalent value (not money spent on a subscription).
+        if (_tokens.Summary is { } summary)
+        {
+            block.Children.Add(new TextBlock
+            {
+                Text = $"Today {UsageSummary.Tokens(summary.Today.Tokens)} tokens · {UsageSummary.Money(summary.Today.Cost)}   ·   7 days {UsageSummary.Money(summary.Week.Cost)}",
+                FontFamily = TextFont,
+                FontSize = 12,
+                Foreground = p.TextSecondary,
+                Margin = new Thickness(0, block.Children.Count == 0 ? 0 : 10, 0, 0),
+                ToolTip = $"API-equivalent at list prices as of {_tokens.Prices.AsOf}, from Claude Code's own logs on this PC. On a subscription this isn't money spent.",
+            });
         }
 
         if (block.Children.Count == 0)
