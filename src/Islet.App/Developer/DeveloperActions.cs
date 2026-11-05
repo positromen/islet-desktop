@@ -290,6 +290,19 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         }));
         all.Add(new("memo-sample", "Tools", "Voice memos: add a 2 s tone as a memo (no microphone)", () => _ = App.MemoSampleAsync()));
         all.Add(new("memo-selftest", "Tools", "Voice memos: rename and delete the sample", () => ((App)System.Windows.Application.Current).MemoSelfTest()));
+        all.Add(new("tools-rebuild-selftest", "Tools", "Tools tab: rebuild it as the Memo and Keep-awake tiles do", () =>
+        {
+            island.Open("tools", pin: true);
+            var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+            wait.Tick += (_, _) =>
+            {
+                wait.Stop();
+                var view = Islet.App.Island.Modes.ToolsView.Shown;
+                logger.LogInformation("Tools rebuild self-test: view {View}, {Children} parts after 3 full and 3 tile rebuilds", view is not null, view?.RebuildForTest() ?? 0);
+                island.CloseAll();
+            };
+            wait.Start();
+        }));
         all.Add(new("memory-report", null, "Log a memory report (private, managed, largest modules)", () => MemoryReport(logger)));
         all.Add(new("link-preview-selftest", "Clipboard", "Link previews: fetch two public pages, refuse a router address", () => _ = ((App)System.Windows.Application.Current).LinkPreviewSelfTestAsync()));
         all.Add(new("wallpaper-open", "Tools", "Wallpaper: open or close the picker", () => ((App)System.Windows.Application.Current).ToggleWallpaper()));

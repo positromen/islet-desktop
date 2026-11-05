@@ -71,6 +71,7 @@ public sealed class ToolsView : StackPanel, IPaletteAware
     private readonly StackPanel _swatches = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
     private readonly StackPanel _results = new() { Margin = new Thickness(0, 4, 0, 0), Visibility = Visibility.Collapsed };
     private readonly Border _qrChip = new();
+    private readonly DockPanel _answerRow = new() { Margin = new Thickness(4, 8, 0, 0), LastChildFill = true, MinHeight = 30 };
     private List<RankedEntry> _matches = [];
     private int _selected;
     private IslandPalette? _palette;
@@ -85,6 +86,33 @@ public sealed class ToolsView : StackPanel, IPaletteAware
         _currency = currency;
         _colours = colours;
         _launcher = launcher;
+        _copy.Visibility = Visibility.Collapsed;
+        _copy.Cursor = Cursors.Hand;
+        _copy.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            if (_result is { } text && ColorPickerService.Copy(text))
+            {
+                _note.Text = "Copied";
+            }
+        };
+        _qrChip.Visibility = Visibility.Collapsed;
+        _qrChip.Cursor = Cursors.Hand;
+        _qrChip.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            ShowQr();
+        };
+        DockPanel.SetDock(_copy, Dock.Right);
+        DockPanel.SetDock(_qrChip, Dock.Right);
+        DockPanel.SetDock(_qr, Dock.Right);
+        _answerRow.Children.Add(_copy);
+        _answerRow.Children.Add(_qrChip);
+        _answerRow.Children.Add(_qr);
+        var line = new StackPanel { Orientation = Orientation.Horizontal };
+        line.Children.Add(_answer);
+        line.Children.Add(_note);
+        _answerRow.Children.Add(line);
         Margin = new Thickness(0, 10, 0, 0);
         _input.TextChanged += (_, _) => _ = UpdateAsync();
 
@@ -156,6 +184,18 @@ public sealed class ToolsView : StackPanel, IPaletteAware
     {
         _input.Text = text;
         return [.. _matches.Select(m => m.Entry.Name)];
+    }
+
+    /// <summary>For the dev self-test: rebuilds as a palette change and the toggle tiles do; returns the box's children.</summary>
+    public int RebuildForTest()
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            Build();
+            BuildTiles();
+        }
+
+        return Children.Count;
     }
 
     /// <summary>For the dev self-test: whether the box has the keyboard.</summary>
@@ -252,48 +292,34 @@ public sealed class ToolsView : StackPanel, IPaletteAware
         _input.Template = Box(p);
         Children.Add(_input);
 
-        var answer = new DockPanel { Margin = new Thickness(4, 8, 0, 0), LastChildFill = true, MinHeight = 30 };
         _answer.Foreground = p.TextPrimary;
         _note.Foreground = p.TextSecondary;
         _copy.Child = new TextBlock { Text = "Copy", FontFamily = TextFont, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = p.OnAccent, VerticalAlignment = VerticalAlignment.Center };
         _copy.Background = new SolidColorBrush(p.Accent);
         _copy.CornerRadius = new CornerRadius(13);
         _copy.Padding = new Thickness(12, 4, 12, 4);
-        _copy.Cursor = Cursors.Hand;
-        _copy.Visibility = Visibility.Collapsed;
-        _copy.MouseLeftButtonDown += (_, e) =>
-        {
-            e.Handled = true;
-            if (_result is { } text && ColorPickerService.Copy(text))
-            {
-                _note.Text = "Copied";
-            }
-        };
-        DockPanel.SetDock(_copy, Dock.Right);
-        DockPanel.SetDock(_qr, Dock.Right);
         _qrChip.Child = new TextBlock { Text = "QR code", FontFamily = TextFont, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = p.TextPrimary, VerticalAlignment = VerticalAlignment.Center };
         _qrChip.Background = p.Raised;
         _qrChip.CornerRadius = new CornerRadius(13);
         _qrChip.Padding = new Thickness(12, 4, 12, 4);
-        _qrChip.Cursor = Cursors.Hand;
-        _qrChip.Visibility = Visibility.Collapsed;
-        _qrChip.MouseLeftButtonDown += (_, e) =>
-        {
-            e.Handled = true;
-            ShowQr();
-        };
-        DockPanel.SetDock(_qrChip, Dock.Right);
-        answer.Children.Add(_copy);
-        answer.Children.Add(_qrChip);
-        answer.Children.Add(_qr);
-        var line = new StackPanel { Orientation = Orientation.Horizontal };
-        line.Children.Add(_answer);
-        line.Children.Add(_note);
-        answer.Children.Add(line);
-        Children.Add(answer);
+        Children.Add(_answerRow);
         Children.Add(_results);
 
         _tiles.Margin = new Thickness(0, 10, 0, 0);
+        Children.Add(_tiles);
+        Children.Add(_swatches);
+        BuildTiles();
+        BuildSwatches();
+    }
+
+    // The tiles alone: a toggle (keep-awake, memo) relabels its tile without touching the box.
+    private void BuildTiles()
+    {
+        if (_palette is not { } p)
+        {
+            return;
+        }
+
         _tiles.Children.Clear();
         foreach (var (glyph, label, act) in new (string, string, Action)[]
         {
@@ -311,10 +337,6 @@ public sealed class ToolsView : StackPanel, IPaletteAware
         {
             _tiles.Children.Add(Tile(p, glyph, label, act));
         }
-
-        Children.Add(_tiles);
-        Children.Add(_swatches);
-        BuildSwatches();
     }
 
     private Border Tile(IslandPalette p, string glyph, string label, Action act)
@@ -330,7 +352,7 @@ public sealed class ToolsView : StackPanel, IPaletteAware
             act();
             if (label is "Keep awake" or "Awake on")
             {
-                Build();
+                BuildTiles();
             }
             else if (label is "Memo" or "Stop memo")
             {
@@ -339,7 +361,7 @@ public sealed class ToolsView : StackPanel, IPaletteAware
                 later.Tick += (_, _) =>
                 {
                     later.Stop();
-                    Build();
+                    BuildTiles();
                 };
                 later.Start();
             }
