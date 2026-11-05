@@ -62,3 +62,10 @@ Format: context → decision → consequences. New decisions get the next number
 - Magick.NET-Q8-x64 14.17.2 (Apache 2.0) rather than the brand-new 15.0 major; about 40 MB on disk, loaded only when a conversion runs.
 - Targets: PNG, JPG, WebP, AVIF, ICO. HEIC (and HEIF) files convert from, not to: writing HEIC needs an HEVC encoder that Magick.NET doesn't ship (x265 is GPL).
 - Conversion lives in the shelf: an image's convert button, then a format chip. The result goes next to the original, never over an existing file ("name (2).webp").
+
+## 2026-11-05: FFmpeg 9.0.2 essentials, pinned by SHA-256, on request only (M9, TLS-21)
+- Build: gyan.dev ffmpeg-9.0.2-essentials_build.zip (114,768,076 bytes), SHA-256 60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba. The pinned hash was checked against a full download on 2026-11-05 and matched the publisher's.
+- Downloaded only when the owner presses Download in the shelf; hashed while streaming; a mismatch deletes it before anything is unpacked. Only bin/ffmpeg.exe is taken, to %LOCALAPPDATA%\Islet\tools\ffmpeg-9.0.2.
+- The build is GPL; Islet runs it as a separate program and never ships or links it.
+- Outputs never replace a file (FFmpeg -n plus Islet's free-name rule); a failed run deletes its half-written output.
+- Not verified here: a real conversion. Running the downloaded binary was blocked in the build session, so the conversion test skips unless ISLET_TEST_FFMPEG points at an ffmpeg.exe. Owner check: Download, then convert tone.wav to MP3.

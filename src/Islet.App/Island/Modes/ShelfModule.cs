@@ -64,8 +64,30 @@ public sealed class ShelfView : DockPanel, IPaletteAware
         _shelf = shelf;
         Margin = new Thickness(0, 10, 0, 0);
         LastChildFill = true;
-        Loaded += (_, _) => _shelf.Changed += OnChanged;
-        Unloaded += (_, _) => _shelf.Changed -= OnChanged;
+        Loaded += (_, _) =>
+        {
+            _shelf.Changed += OnChanged;
+            Shown = this;
+        };
+        Unloaded += (_, _) =>
+        {
+            _shelf.Changed -= OnChanged;
+            if (Shown == this)
+            {
+                Shown = null;
+            }
+        };
+    }
+
+    /// <summary>The Shelf view on screen, if any (dev checks).</summary>
+    public static ShelfView? Shown { get; private set; }
+
+    /// <summary>Dev: opens the convert row for the newest item of this kind, as its button would.</summary>
+    public void PromptConvert(Func<ShelfItem, bool> kind)
+    {
+        _converting = _shelf.Items.FirstOrDefault(i => ShelfService.CanConvert(i) && kind(i));
+        _status = null;
+        Build();
     }
 
     public void ApplyPalette(IslandPalette palette)
@@ -103,10 +125,34 @@ public sealed class ShelfView : DockPanel, IPaletteAware
             DockPanel.SetDock(cancel, Dock.Right);
             header.Children.Add(cancel);
             var chips = new StackPanel { Orientation = Orientation.Horizontal };
-            chips.Children.Add(new TextBlock { Text = "Convert to", FontFamily = TextFont, FontSize = 12, Foreground = p.TextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
-            foreach (var target in ImageConverter.Targets.Where(t => !string.Equals(t.Extension, System.IO.Path.GetExtension(converting.Path), StringComparison.OrdinalIgnoreCase)))
+            var extension = System.IO.Path.GetExtension(converting.Path);
+            var options = new List<(string Name, Action Act)>();
+            string label;
+            if (ImageConverter.CanConvert(converting.Path))
             {
-                var chip = Chip(p, target.Name, () => _ = ConvertAsync(converting, target));
+                label = "Convert to";
+                options.AddRange(ImageConverter.Targets
+                    .Where(t => !string.Equals(t.Extension, extension, StringComparison.OrdinalIgnoreCase))
+                    .Select(t => (t.Name, (Action)(() => _ = ConvertAsync(converting, t)))));
+            }
+            else if (!_shelf.Ffmpeg.Installed)
+            {
+                // Audio and video need FFmpeg, which is only downloaded when asked for here.
+                label = string.Create(CultureInfo.CurrentCulture, $"Needs FFmpeg ({Ffmpeg.DownloadBytes / 1_000_000} MB, once)");
+                options.Add(("Download", () => _ = DownloadFfmpegAsync()));
+            }
+            else
+            {
+                label = "Convert to";
+                options.AddRange(Ffmpeg.TargetsFor(converting.Path)
+                    .Where(t => !string.Equals(t.Extension, extension, StringComparison.OrdinalIgnoreCase))
+                    .Select(t => (t.Name, (Action)(() => _ = ConvertMediaAsync(converting, t)))));
+            }
+
+            chips.Children.Add(new TextBlock { Text = label, FontFamily = TextFont, FontSize = 12, Foreground = p.TextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+            foreach (var (name, act) in options)
+            {
+                var chip = Chip(p, name, act);
                 chip.Margin = new Thickness(0, 0, 4, 0);
                 chips.Children.Add(chip);
             }
@@ -183,7 +229,7 @@ public sealed class ShelfView : DockPanel, IPaletteAware
         };
         content.Children.Add(remove);
         Border? convert = null;
-        if (exists && ImageConverter.CanConvert(item.Path))
+        if (exists && ShelfService.CanConvert(item))
         {
             convert = new Border
             {
@@ -272,6 +318,53 @@ public sealed class ShelfView : DockPanel, IPaletteAware
         _status = $"Converting to {target.Name}…";
         Build();
         var output = await _shelf.ConvertAsync(item, target);
+        _status = output is null ? "Couldn't convert that one" : $"Saved {System.IO.Path.GetFileName(output)} next to the original";
+        Build();
+    }
+
+    private async Task DownloadFfmpegAsync()
+    {
+        var item = _converting;
+        _converting = null;
+        _status = "Downloading FFmpeg…";
+        Build();
+        var shown = -1;
+        var ok = await _shelf.Ffmpeg.InstallAsync(
+            new Progress<double>(f =>
+            {
+                var percent = (int)(f * 100);
+                if (percent != shown)
+                {
+                    shown = percent;
+                    _status = string.Create(CultureInfo.CurrentCulture, $"Downloading FFmpeg {percent}%");
+                    Build();
+                }
+            }),
+            CancellationToken.None);
+        _status = ok ? "FFmpeg is ready" : "FFmpeg didn't download (offline, or it didn't match its checksum)";
+        _converting = ok ? item : null;
+        Build();
+    }
+
+    private async Task ConvertMediaAsync(ShelfItem item, MediaTarget target)
+    {
+        _converting = null;
+        _status = $"Converting to {target.Name}…";
+        Build();
+        var shown = -1;
+        var output = await _shelf.ConvertMediaAsync(
+            item,
+            target,
+            new Progress<double>(f =>
+            {
+                var percent = (int)(f * 100);
+                if (percent != shown)
+                {
+                    shown = percent;
+                    _status = string.Create(CultureInfo.CurrentCulture, $"Converting to {target.Name} {percent}%");
+                    Build();
+                }
+            }));
         _status = output is null ? "Couldn't convert that one" : $"Saved {System.IO.Path.GetFileName(output)} next to the original";
         Build();
     }

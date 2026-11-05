@@ -260,6 +260,17 @@ public sealed class DeveloperActions(IShell shell, PetController pet, PetReactio
         all.Add(new("launcher-selftest", "Tools", "Launcher: Ctrl+Alt+L path, find and open Notepad, close it (after 20 s idle)", () => _ = ((App)System.Windows.Application.Current).LauncherSelfTestAsync()));
         all.Add(new("shelf-samples", "Shelf", "Put three sample files on the shelf and open it", () => ((App)System.Windows.Application.Current).ShelfSamples()));
         all.Add(new("shelf-convert", "Shelf", "Convert the newest shelf image to WebP", () => _ = ((App)System.Windows.Application.Current).ShelfConvertAsync()));
+        all.Add(new("shelf-media-prompt", "Shelf", "Open the convert row for the newest audio or video", () =>
+        {
+            island.Open("shelf", pin: true);
+            var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+            wait.Tick += (_, _) =>
+            {
+                wait.Stop();
+                Islet.App.Island.Modes.ShelfView.Shown?.PromptConvert(i => Islet.Platform.Media.Ffmpeg.TargetsFor(i.Path).Any());
+            };
+            wait.Start();
+        }));
         all.Add(new("shelf-clear", "Shelf", "Clear the shelf", () => ((App)System.Windows.Application.Current).ShelfClear()));
         all.Add(new("launcher-demo", "Tools", "Launcher: show the results for \"note\" (no keyboard taken)", () =>
         {

@@ -444,8 +444,30 @@ public partial class App : Application, IShell
             encoder.Save(file);
         }
 
+        var tone = System.IO.Path.Combine(folder, "tone.wav");
+        using (var writer = new System.IO.BinaryWriter(System.IO.File.Create(tone)))
+        {
+            const int rate = 22050;
+            writer.Write("RIFF"u8);
+            writer.Write(36 + (rate * 2));
+            writer.Write("WAVEfmt "u8);
+            writer.Write(16);
+            writer.Write((short)1);
+            writer.Write((short)1);
+            writer.Write(rate);
+            writer.Write(rate * 2);
+            writer.Write((short)2);
+            writer.Write((short)16);
+            writer.Write("data"u8);
+            writer.Write(rate * 2);
+            for (var i = 0; i < rate; i++)
+            {
+                writer.Write((short)(Math.Sin(2 * Math.PI * 440 * i / rate) * 8000));
+            }
+        }
+
         var shelf = Services.GetRequiredService<Islet.App.Shelf.ShelfService>();
-        shelf.Add([folder, note, picture]);
+        shelf.Add([folder, note, picture, tone]);
         var data = Islet.App.Shelf.ShelfService.DataFor(shelf.Items.Take(2));
         Serilog.Log.Information("Shelf self-check: {Count} items, drag-out carries {Files} file paths", shelf.Items.Count, (data.GetData(System.Windows.DataFormats.FileDrop) as string[])?.Length ?? 0);
         Services.GetRequiredService<IslandController>().Open("shelf", pin: true);

@@ -14,7 +14,7 @@ namespace Islet.App.Shelf;
 /// TLS-22: the file shelf. Files dropped on the island are kept by reference; they open with a
 /// click and drag back out as files. Logs counts only, never names or paths. Calls run on the UI thread.
 /// </summary>
-public sealed class ShelfService(ShelfStore store, TimeProvider time, ILogger<ShelfService> logger)
+public sealed class ShelfService(ShelfStore store, Tools.FfmpegService ffmpeg, TimeProvider time, ILogger<ShelfService> logger)
 {
     private readonly Dictionary<string, ImageSource?> _thumbnails = new(StringComparer.OrdinalIgnoreCase);
     private List<ShelfItem>? _items;
@@ -28,6 +28,13 @@ public sealed class ShelfService(ShelfStore store, TimeProvider time, ILogger<Sh
     public bool Dragging { get; private set; }
 
     public static bool Exists(ShelfItem item) => File.Exists(item.Path) || Directory.Exists(item.Path);
+
+    /// <summary>TLS-21: FFmpeg for audio and video, downloaded on request.</summary>
+    public Tools.FfmpegService Ffmpeg => ffmpeg;
+
+    /// <summary>An image (Magick) or an audio or video file (FFmpeg).</summary>
+    public static bool CanConvert(ShelfItem item) =>
+        File.Exists(item.Path) && (ImageConverter.CanConvert(item.Path) || Platform.Media.Ffmpeg.TargetsFor(item.Path).Any());
 
     public int Add(IReadOnlyCollection<string> paths)
     {
@@ -88,6 +95,30 @@ public sealed class ShelfService(ShelfStore store, TimeProvider time, ILogger<Sh
         catch (Exception ex) when (ex is ImageMagick.MagickException or IOException or UnauthorizedAccessException)
         {
             logger.LogInformation("Shelf: an image didn't convert to {Format} ({Error})", target.Name, ex.GetType().Name);
+            return null;
+        }
+    }
+
+    /// <summary>Converts audio or video with FFmpeg (installed first); the result goes on the shelf.</summary>
+    public async Task<string?> ConvertMediaAsync(ShelfItem item, MediaTarget target, IProgress<double>? progress)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(target);
+        var watch = Stopwatch.StartNew();
+        try
+        {
+            var output = await ffmpeg.ConvertAsync(item.Path, target, progress, CancellationToken.None);
+            logger.LogInformation("Shelf: a media file {Result} to {Format} in {Ms} ms", output is null ? "didn't convert" : "converted", target.Name, watch.ElapsedMilliseconds);
+            if (output is not null)
+            {
+                Add([output]);
+            }
+
+            return output;
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
+        {
+            logger.LogInformation("Shelf: FFmpeg didn't run ({Error})", ex.GetType().Name);
             return null;
         }
     }
