@@ -89,3 +89,7 @@ Format: context → decision → consequences. New decisions get the next number
 - Usage comes from Claude Code's transcripts, reading only timestamp, model, message and request ids, usage and cwd; replies split across lines are counted once. No conversation text is read into Islet.
 - Cost is shown as "API-equivalent" at list prices (the owner may be on a subscription). Prices as of 2026-10-06 from the Claude API docs; cache prices not stated for a model are derived (1.25×, 2×, 0.1× of input) and marked so; an override file can replace them.
 - Warnings also cover the account's own 5-hour and 7-day limits (already read for the usage ring), with no setup.
+
+## 2026-11-05: M12 (Pet v2) skipped
+- The pet's personality, poses, reactions and bubbles were built earlier (the owner's "Pet v2" prototype). The rest of M12 (local AI chat through Ollama, personalities, voice, achievements, festival looks, outfits, gallery, stories, mini-games) was skipped by the owner after an honest comparison: it needs Ollama and model downloads, or new art for the Shin-chan sprites.
+- Revisit: if the owner installs Ollama or wants festival looks or achievements later.

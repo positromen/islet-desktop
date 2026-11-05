@@ -35,7 +35,7 @@ Checked 2026-11-03.
 - [ ] M9 Tools II: built 2026-11-05 (TLS-18, 20 to 26; TLS-17 and 27 not built, owner's choice); owner checks open
 - [x] M10 Phone link (2026-11-05; owner confirmed browser transfer; LocalSend skipped by the owner)
 - [ ] M11 Agents v2 and analytics: built 2026-11-05 for Claude Code only (owner's choice); owner checks open
-- [ ] M12 Pet v2
+- [ ] M12 Pet v2: skipped by the owner (2026-11-05); earlier pet work stands
 - [ ] M13 Customization and plugins
 - [ ] M14 Release hardening
 
