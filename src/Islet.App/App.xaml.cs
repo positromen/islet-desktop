@@ -562,6 +562,12 @@ public partial class App : Application, IShell
         var plain = await previews.GetAsync("https://example.com/");
         var plainMs = watch.ElapsedMilliseconds;
         var rich = await previews.GetAsync("https://github.com/");
+        foreach (var site in new[] { "https://www.youtube.com/", "https://www.amazon.in/", "https://en.wikipedia.org/wiki/Island", "https://www.instagram.com/", "https://x.com/" })
+        {
+            var result = await previews.GetAsync(site);
+            Log.Information("Link preview self-test: {Site} title {Title}, picture {Picture}, otherwise {Why}", new Uri(site).Host, result?.Preview.Title is null ? "none" : "found", result?.Image is not null, previews.Why(site) ?? "-");
+        }
+
         var local = await previews.GetAsync("http://192.168.1.1/");
         Log.Information("Link preview self-test: example.com title {Plain} ({Ms} ms), github.com title {Rich} with picture {Picture}, router address refused {Refused}",
             plain?.Preview.Title ?? "none", plainMs, rich?.Preview.Title is null ? "none" : "found", rich?.Image is not null, local is null);

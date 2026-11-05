@@ -29,6 +29,7 @@ public sealed class LinkPreviewService : IDisposable
     private readonly Dictionary<string, ShownPreview?> _cache = new(StringComparer.Ordinal);
     private readonly Queue<string> _order = new();
     private readonly Dictionary<string, Task<ShownPreview?>> _pending = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _why = new(StringComparer.Ordinal);
 
     public LinkPreviewService(ILogger<LinkPreviewService> logger)
     {
@@ -43,9 +44,13 @@ public sealed class LinkPreviewService : IDisposable
             ConnectCallback = ConnectPublicAsync,
         };
         _http = new HttpClient(handler) { Timeout = LinkPreviews.Timeout };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Islet/0.1 (link preview)");
-        _http.DefaultRequestHeaders.Accept.ParseAdd("text/html,application/xhtml+xml");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36");
+        _http.DefaultRequestHeaders.Accept.ParseAdd("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+        _http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-US,en;q=0.9");
     }
+
+    /// <summary>Why a link has no preview, in a few words (after a fetch that found none).</summary>
+    public string? Why(string link) => _why.GetValueOrDefault(link);
 
     /// <summary>A preview already fetched this session, if any (no network).</summary>
     public bool TryCached(string link, out ShownPreview? preview) => _cache.TryGetValue(link, out preview);
@@ -104,6 +109,7 @@ public sealed class LinkPreviewService : IDisposable
             if (!Uri.TryCreate(link, UriKind.Absolute, out var page) || !LinkPreviews.MayFetch(page))
             {
                 _logger.LogDebug("Link preview: not fetched (not a public web address)");
+                _why[link] = "not a public web page";
                 return null;
             }
 
@@ -111,6 +117,13 @@ public sealed class LinkPreviewService : IDisposable
             if (!response.IsSuccessStatusCode || response.Content.Headers.ContentType?.MediaType is not ("text/html" or "application/xhtml+xml"))
             {
                 _logger.LogDebug("Link preview: no page to read ({Status})", (int)response.StatusCode);
+                _why[link] = response.StatusCode switch
+                {
+                    HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized => "the site didn't allow it",
+                    HttpStatusCode.NotFound or HttpStatusCode.Gone => "the page wasn't found",
+                    _ when !response.IsSuccessStatusCode => "the site didn't answer",
+                    _ => "not a web page",
+                };
                 return null;
             }
 
@@ -120,6 +133,7 @@ public sealed class LinkPreviewService : IDisposable
             var preview = LinkPreviews.Parse(encoding.GetString(bytes), response.RequestMessage?.RequestUri ?? page);
             if (preview.IsEmpty)
             {
+                _why[link] = "the page has no title";
                 return null;
             }
 
@@ -132,6 +146,7 @@ public sealed class LinkPreviewService : IDisposable
             // A timeout or network error isn't an answer: the next hover tries again.
             answered = false;
             _logger.LogDebug("Link preview: not fetched ({Error})", ex.GetType().Name);
+            _why[link] = ex is TaskCanceledException ? "the site took too long" : "offline or unreachable";
             return null;
         }
         finally

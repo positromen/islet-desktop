@@ -246,6 +246,11 @@ public sealed class ClipboardWindow : Window
         {
             var link = entry.Content.Text!;
             row.ToolTip = link;
+            if (_previews.Why(link) is { } why)
+            {
+                text.Text = $"{Preview(entry)} · no preview: {why}";
+            }
+
             row.MouseEnter += (_, _) =>
             {
                 // A pointer passing over isn't a hover: wait 0.4 s, then fetch if it's still there.
@@ -253,9 +258,25 @@ public sealed class ClipboardWindow : Window
                 wait.Tick += async (_, _) =>
                 {
                     wait.Stop();
-                    if (row.IsMouseOver && !_closing && await _previews.GetAsync(link) is not null && !_closing)
+                    if (!row.IsMouseOver || _closing || _previews.TryCached(link, out _))
+                    {
+                        return;
+                    }
+
+                    text.Text = $"{Preview(entry)} · loading preview…";
+                    var found = await _previews.GetAsync(link);
+                    if (_closing)
+                    {
+                        return;
+                    }
+
+                    if (found is not null)
                     {
                         Refresh();
+                    }
+                    else
+                    {
+                        text.Text = $"{Preview(entry)} · no preview: {_previews.Why(link) ?? "none found"}";
                     }
                 };
                 wait.Start();
